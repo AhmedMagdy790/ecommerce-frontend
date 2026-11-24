@@ -36,6 +36,7 @@ export default function ProductPage() {
         handleRestore,
         handleStatusChange,
         openCreateModal,
+        isLoading
     } = useProductsPage();
 
     const productFilters = useMemo(() =>
@@ -75,6 +76,7 @@ export default function ProductPage() {
                 data={showTrashed ? trashedProducts : products}
                 showTrashed={showTrashed}
                 meta={pagination}
+                loading={isLoading ?? false}
                 paginationMode={pagination.type}
                 filterSideServer={handleFilterServer}
                 columns={columns}

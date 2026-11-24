@@ -9,6 +9,7 @@ export function useProductsPage() {
     const [showTrashed, setShowTrashed] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product<TranslatedText> | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     
     const isFetching = useRef(false);
 
@@ -25,13 +26,12 @@ export function useProductsPage() {
     } = useProductStore();
 
 
-
-
     const activeCount = items.filter(p => p.status === 'active').length;
 
     const loadData = useCallback(async () => {
         if (isFetching.current) return;
         isFetching.current = true;
+        setIsLoading(true);
 
         try {
             if (showTrashed) {
@@ -41,6 +41,7 @@ export function useProductsPage() {
             }
         } finally {
             isFetching.current = false;
+            setIsLoading(false);
         }
     }, [showTrashed, fetchTrashed, fetch]);
 
@@ -102,6 +103,7 @@ export function useProductsPage() {
 
     return {
         showTrashed,
+        isLoading,
         setShowTrashed,
         selectedProduct,
         isModalOpen,
