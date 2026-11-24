@@ -52,19 +52,19 @@ export default function ProfileButton() {
         to={ROUTES.LOGIN}
         dir={isRTL ? "rtl" : "ltr"}
         aria-label={t("auth.login")}
+        title={t("auth.login")}
         className={[
-          "inline-flex h-10 shrink-0 items-center justify-center",
-          "rounded-control bg-primary px-5",
-          "text-sm font-semibold text-text-inverse",
-          "shadow-sm transition-colors",
-          "hover:bg-primary-hover",
+          "inline-flex size-10 shrink-0 items-center justify-center",
+          "rounded-full border border-border",
+          "bg-surface text-text-primary shadow-sm",
+          "transition-colors duration-200",
+          "hover:border-primary hover:bg-surface-hover hover:text-primary",
           "focus-visible:outline-2 focus-visible:outline-offset-2",
           "focus-visible:outline-primary",
-          "active:bg-primary-active",
+          "active:scale-95",
         ].join(" ")}
-        style={{ fontFamily }}
       >
-        {t("auth.login")}
+        <UserRound size={20} aria-hidden="true" />
       </Link>
     );
   }

@@ -16,10 +16,19 @@ interface MobileMenuProps {
   currentSlug?: string;
 }
 
+
 const USER_LINKS = [
+  {
+    name: { ar: "البحث", en: "Search" },
+    href: "/shop",
+  },
   {
     name: { ar: "المفضلة", en: "Wishlist" },
     href: "/wishlist",
+  },
+  {
+    name: { ar: "سلة التسوق", en: "Cart" },
+    href: "/cart",
   },
   {
     name: { ar: "الملف الشخصي", en: "Profile" },
@@ -30,6 +39,7 @@ const USER_LINKS = [
     href: "/orders",
   },
 ] as const;
+
 
 function normalizePath(path: string): string {
   const pathname = path.split(/[?#]/, 1)[0] ?? "";

@@ -1,3 +1,4 @@
+
 import { useLang } from "@/shared/context/LanguageContext";
 
 import CartButton from "./CartButton";
@@ -5,22 +6,24 @@ import ProfileButton from "./ProfileButton";
 import SearchButton from "../../../features/search/component/SearchButton";
 import WishlistButton from "./WishlistButton";
 import NavbarMoreMenu from "./NavbarMoreMenu";
+import { useTranslation } from "react-i18next";
 
 export default function NavbarActions() {
-  const { lang, isRTL } = useLang();
+  const { isRTL} = useLang();
+  const { t } = useTranslation("common");
 
   return (
     <div
       dir={isRTL ? "rtl" : "ltr"}
       className="flex shrink-0 items-center gap-1 sm:gap-1.5"
     >
-      <SearchButton
-        aria-label={lang === "ar" ? "بحث" : "Search"}
-      />
-
-      <WishlistButton />
-
-      <CartButton />
+      <div className="hidden sm:flex items-center gap-1 sm:gap-1.5">
+        <SearchButton
+          aria-label={t('search')}
+        />
+        <WishlistButton />
+        <CartButton />
+      </div>
 
       <div
         aria-hidden="true"
@@ -28,7 +31,6 @@ export default function NavbarActions() {
       />
 
       <ProfileButton />
-
       <NavbarMoreMenu />
     </div>
   );
