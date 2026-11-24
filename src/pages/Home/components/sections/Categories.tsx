@@ -21,7 +21,7 @@ export default function Categories({ section }: CategoriesProps) {
     id: item.id || index,
     name: item.name,
     image: item.image || item.media?.[0]?.url || "https://images.unsplash.com/photo-1523275335684-37898b6baf30",
-    link: item.link || `/categories/${item.slug || item.id}`,
+    link: item.link || `/shop?category_id=${item.id}`,
   }));
 
   const sectionTitle = section.name;
@@ -45,7 +45,7 @@ export default function Categories({ section }: CategoriesProps) {
           </div>
 
           <a
-            href="/categories"
+            href="/shop"
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary transition-all hover:opacity-80 group w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-control"
           >
             <span>{lang === "ar" ? "عرض كل التصنيفات" : "View All Categories"}</span>

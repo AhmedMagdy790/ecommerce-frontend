@@ -10,15 +10,22 @@ if (!UI_STRINGS[DEFAULT_LANGUAGE]) {
 }
 
 const supportedLanguages = Object.keys(UI_STRINGS);
+const normalizeLanguage = (lng?: string): string | undefined => {
+  if (!lng) return undefined;
+
+  const baseLanguage = lng.split("-")[0].toLowerCase();
+  return supportedLanguages.includes(baseLanguage)
+    ? baseLanguage
+    : undefined;
+};
 
 const savedLanguage =
   localStorage.getItem("language") ??
-  localStorage.getItem("app_lang");
+  localStorage.getItem("app_lang") ??
+  undefined;
 
 const initialLanguage =
-  savedLanguage && supportedLanguages.includes(savedLanguage)
-    ? savedLanguage
-    : DEFAULT_LANGUAGE;
+  normalizeLanguage(savedLanguage) ?? DEFAULT_LANGUAGE;
 
 const namespaces = Object.keys(
   UI_STRINGS[DEFAULT_LANGUAGE] || {},
@@ -43,12 +50,14 @@ i18n.use(initReactI18next).init({
 });
 
 i18n.on("languageChanged", (lng) => {
-  const direction = getLanguageDirection(lng);
+  const normalizedLanguage = normalizeLanguage(lng) ?? DEFAULT_LANGUAGE;
+  const direction = getLanguageDirection(normalizedLanguage);
 
-  localStorage.setItem("language", lng);
+  localStorage.setItem("language", normalizedLanguage);
+  localStorage.setItem("app_lang", normalizedLanguage);
   localStorage.setItem("direction", direction);
 
-  document.documentElement.lang = lng;
+  document.documentElement.lang = normalizedLanguage;
   document.documentElement.dir = direction;
 });
 

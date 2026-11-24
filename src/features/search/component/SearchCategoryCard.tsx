@@ -16,7 +16,7 @@ export default function SearchCategoryCard({
 }: SearchCategoryCardProps) {
   return (
     <Link
-      to={`/categories/${category.slug}`}
+      to={`/shop?category_id=${category.id}`}
       className="
         flex
         items-center

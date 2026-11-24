@@ -1,16 +1,17 @@
 import React from "react";
 import {
-  BoxCubeIcon,
-  CalenderIcon,
   GridIcon,
   ListIcon,
   PageIcon,
-  PieChartIcon,
-  PlugInIcon,
-  TableIcon,
   UserCircleIcon,
 } from "@/assets/icons";
-import { CreditCardIcon, PackageIcon, ShieldAlertIcon, TruckIcon, UsersIcon } from "lucide-react";
+import {
+  CreditCardIcon,
+  PackageIcon,
+  ShieldAlertIcon,
+  TruckIcon,
+  UsersIcon,
+} from "lucide-react";
 
 export type SubItem = {
   name: string;
@@ -30,7 +31,7 @@ export const navItems: NavItem[] = [
   {
     icon: React.createElement(GridIcon),
     name: "Dashboard",
-    subItems: [{ name: "Ecommerce", path: "/", pro: false }],
+    path: "/admin",
   },
   {
     icon: React.createElement(UserCircleIcon),
@@ -47,7 +48,6 @@ export const navItems: NavItem[] = [
       { name: "Orders", path: "/admin/orders" },
       { name: "Products", path: "/admin/products" },
       { name: "Categories", path: "/admin/categories" },
-      { name: "Product Variants", path: "/admin/products/variants" },
     ],
   },
   {
@@ -56,7 +56,7 @@ export const navItems: NavItem[] = [
     subItems: [
       { name: "Pages", path: "/admin/cms/pages" },
       { name: "Sections", path: "/admin/cms/sections" },
-      { name: "Navigation", path: "/admin/cms/navigation" }
+      { name: "Navigation", path: "/admin/cms/navigation" },
     ],
   },
   {
@@ -65,47 +65,32 @@ export const navItems: NavItem[] = [
     subItems: [
       { name: "Couriers", path: "/admin/shipping" },
       { name: "Rates", path: "/admin/shipping/rates" },
-      { name: "Cities", path: "/admin/shipping/cities" },
     ],
   },
   {
     icon: React.createElement(CreditCardIcon, { className: "size-5" }),
     name: "Payment Gateways",
-    subItems: [
-      { name: "All Gateways", path: "/admin/payment-gateways" },
-      { name: "Countries", path: "/admin/countries" }, // إضافة رابط الدول هنا
-    ],
+    subItems: [{ name: "All Gateways", path: "/admin/payment-gateways" }],
   },
   {
-  icon: React.createElement(UsersIcon, { className: "size-5" }),
+    icon: React.createElement(UsersIcon, { className: "size-5" }),
     name: "Managers",
-    subItems: [
-      { name: "All Managers", path: "/admin/managers" },
-      { name: "Add Manager", path: "/admin/managers/create" },
-    ],
+    subItems: [{ name: "All Managers", path: "/admin/managers" }],
   },
   {
     icon: React.createElement(UsersIcon, { className: "size-5" }),
     name: "Customers",
-    subItems: [
-      { name: "All Customers", path: "/admin/users" },
-      { name: "Customer Groups", path: "/admin/users/groups" },
-    ],
+    subItems: [{ name: "All Customers", path: "/admin/users" }],
   },
   {
     icon: React.createElement(ShieldAlertIcon, { className: "size-5" }),
     name: "Access Control",
-    subItems: [
-      { name: "Roles & Permissions", path: "/admin/roles" },
-      { name: "Admin Users", path: "/admin/admins" },
-    ],
+    subItems: [{ name: "Roles & Permissions", path: "/admin/roles" }],
   },
   {
     icon: React.createElement(PackageIcon),
     name: "Inventory",
-    subItems: [
-      { name: "Stock Overview", path: "/admin/inventory" },
-    ],
+    subItems: [{ name: "Stock Overview", path: "/admin/inventory" }],
   },
   {
     icon: React.createElement(PageIcon),
@@ -115,45 +100,6 @@ export const navItems: NavItem[] = [
       { name: "Cities", path: "/admin/locations/cities" },
     ],
   },
-  {
-    icon: React.createElement(CalenderIcon),
-    name: "Calendar",
-    path: "/calendar",
-  },
-  {
-    name: "Tables",
-    icon: React.createElement(TableIcon),
-    subItems: [{ name: "Basic Tables", path: "/basic-tables" }],
-  },
 ];
 
-export const othersItems: NavItem[] = [
-  {
-    icon: React.createElement(PieChartIcon),
-    name: "Charts",
-    subItems: [
-      { name: "Line Chart", path: "/line-chart", pro: false },
-      { name: "Bar Chart", path: "/bar-chart", pro: false },
-    ],
-  },
-  {
-    icon: React.createElement(BoxCubeIcon),
-    name: "UI Elements",
-    subItems: [
-      { name: "Alerts", path: "/alerts", pro: false },
-      { name: "Avatar", path: "/avatars", pro: false },
-      { name: "Badge", path: "/badge", pro: false },
-      { name: "Buttons", path: "/buttons", pro: false },
-      { name: "Images", path: "/images", pro: false },
-      { name: "Videos", path: "/videos", pro: false },
-    ],
-  },
-  {
-    icon: React.createElement(PlugInIcon),
-    name: "Authentication",
-    subItems: [
-      { name: "Sign In", path: "/signin", pro: false },
-      { name: "Sign Up", path: "/signup", pro: false },
-    ],
-  },
-];
+export const othersItems: NavItem[] = [];

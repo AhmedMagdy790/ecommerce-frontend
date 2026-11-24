@@ -90,7 +90,7 @@ export const getSectionColumns = ({
       <div className="flex items-center gap-1.5">
         {/* زر الانتقال لعناصر القسم (Items) */}
         <Link
-          to={`/cms/sections/${row.id}/items`}
+          to={`/admin/cms/sections/${row.id}/items`}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 transition-colors"
           title={lang === "ar" ? "إدارة العناصر" : "Manage Items"}
         >

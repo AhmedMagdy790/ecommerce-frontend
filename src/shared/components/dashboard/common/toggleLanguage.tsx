@@ -5,7 +5,7 @@ export default function LanguageToggler() {
   const { lang, changeLanguage } = useLang();
 
   const toggleLanguage = () => {
-    changeLanguage(lang === "en" ? "ar" : "en");
+    void changeLanguage(lang === "en" ? "ar" : "en");
   };
 
   return (

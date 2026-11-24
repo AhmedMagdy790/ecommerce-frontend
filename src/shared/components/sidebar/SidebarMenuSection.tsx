@@ -2,6 +2,7 @@ import React from "react";
 import { HorizontaLDots } from "@/assets/icons";
 import type { NavItem } from "../../../constants/sidebarData";
 import { SidebarItemRow } from "./SidebarItemRow";
+import { useLang } from "@/shared/context/LanguageContext";
 
 type OpenSubmenuState = {
   type: "main" | "others";
@@ -31,7 +32,10 @@ export const SidebarMenuSection: React.FC<SidebarMenuSectionProps> = React.memo(
   isActive,
   onSubmenuToggle,
 }) => {
+  const { lang } = useLang();
   const showText = isExpanded || isHovered || isMobileOpen;
+
+  if (items.length === 0) return null;
 
   return (
     <div>
@@ -40,7 +44,11 @@ export const SidebarMenuSection: React.FC<SidebarMenuSectionProps> = React.memo(
           !showText ? "justify-center" : "justify-start"
         }`}
       >
-        {showText ? title : <HorizontaLDots className="size-6" />}
+        {showText
+          ? lang === "ar"
+            ? (title === "Menu" ? "القائمة" : "أخرى")
+            : title
+          : <HorizontaLDots className="size-6" />}
       </h2>
       <ul className="flex flex-col gap-4">
         {items.map((nav, index) => {

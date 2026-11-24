@@ -19,6 +19,7 @@ import {
   type Paths,
 } from "./typeLanguageContext";
 import i18n from "@/i18n";
+import { useLanguageStore } from "@/features/language/store/useLanguageStore";
 
 type TranslationPaths = Paths<TranslationSchema>;
 
@@ -44,9 +45,19 @@ const getNestedValue = (obj: any, path: string): string => {
 const getInitialLanguage = (): Language => {
   const currentLanguage =
     i18n.resolvedLanguage ?? i18n.language;
+  const baseLanguage = currentLanguage?.split("-")[0];
 
-  if (langKeys.includes(currentLanguage as Language)) {
-    return currentLanguage as Language;
+  if (langKeys.includes(baseLanguage as Language)) {
+    return baseLanguage as Language;
+  }
+
+  const savedLanguage =
+    localStorage.getItem("language") ??
+    localStorage.getItem("app_lang");
+  const savedBaseLanguage = savedLanguage?.split("-")[0];
+
+  if (langKeys.includes(savedBaseLanguage as Language)) {
+    return savedBaseLanguage as Language;
   }
 
   return "en" as Language;
@@ -73,8 +84,10 @@ export const LanguageProvider = ({
 
   useEffect(() => {
       const handleLanguageChanged = (lng: string) => {
-        if (langKeys.includes(lng as Language)) {
-          setLang(lng as Language);
+        const baseLanguage = lng?.split("-")[0];
+
+        if (langKeys.includes(baseLanguage as Language)) {
+          setLang(baseLanguage as Language);
         }
       };
 
@@ -89,31 +102,42 @@ export const LanguageProvider = ({
       document.documentElement.dir = dir;
       document.documentElement.lang = lang;
       document.body.classList.toggle("is-rtl", isRTL);
+      useLanguageStore.getState().setCurrentLangCode(lang);
     }, [lang, dir, isRTL]);
 
     const changeLanguage = useCallback(
-    async (newLang: Language): Promise<void> => {
-      if (
-        !langKeys.includes(newLang) ||
-        newLang === lang ||
-        isChangingRef.current
-      ) {
-        return;
-      }
+      async (newLang: Language): Promise<void> => {
+        if (
+          !langKeys.includes(newLang) ||
+          isChangingRef.current
+        ) {
+          return;
+        }
 
-      isChangingRef.current = true;
-      setIsChangingLanguage(true);
+        isChangingRef.current = true;
+        setIsChangingLanguage(true);
 
-      try {
-        await i18n.changeLanguage(newLang);
-      } catch (error) {
-        console.error("Failed to change language:", error);
-        throw error;
-      } finally {
-        setIsChangingLanguage(false);
-        isChangingRef.current = false;
-      }
-    },
+        try {
+          setLang(newLang);
+          localStorage.setItem("language", newLang);
+          localStorage.setItem("app_lang", newLang);
+          await i18n.changeLanguage(newLang);
+        } catch (error) {
+          const activeLanguage =
+            i18n.resolvedLanguage?.split("-")[0] ??
+            i18n.language?.split("-")[0];
+
+          if (langKeys.includes(activeLanguage as Language)) {
+            setLang(activeLanguage as Language);
+          }
+
+          console.error("Failed to change language:", error);
+          throw error;
+        } finally {
+          setIsChangingLanguage(false);
+          isChangingRef.current = false;
+        }
+      },
     [lang],
   );
 

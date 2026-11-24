@@ -22,6 +22,8 @@ import SecurityPage from "@/pages/Profile/Pages/SecurityPage";
 import MyOrdersPage from "@/pages/Profile/Pages/MyOrdersPage";
 import AddressPage from "@/pages/Profile/Pages/AddressPage";
 import AddressFormPage from "@/pages/Profile/Pages/AddressFormPage";
+import WishlistPage from "@/features/wishlist/pages/WishlistPage";
+import CategoryRoute from "./CategoryRoute";
 
 export const publicRoutes = {
   path: "/",
@@ -30,6 +32,8 @@ export const publicRoutes = {
     { index: true, element: <DynamicCmsPage /> },
     { path: "shop", element: <ShopPage /> },
     { path: "products", element: <ShopPage /> },
+    { path: "categories", element: <ShopPage /> },
+    { path: "categories/:slug", element: <CategoryRoute /> },
     { path: "products/:slug", element: <ProductPage /> },
     { path: "cart", element: <CartPage /> },
 
@@ -52,6 +56,14 @@ export const publicRoutes = {
       element: <AuthGuard />,
       children: [
         {
+          path: "wishlist",
+          element: <WishlistPage />,
+        },
+        {
+          path: "profile",
+          element: <ProfileOverviewPage />,
+        },
+        {
           path: "settings",
           element: <ProfileOverviewPage />,
         },
@@ -65,6 +77,10 @@ export const publicRoutes = {
         },
         {
           path: "settings/orders",
+          element: <MyOrdersPage />,
+        },
+        {
+          path: "orders",
           element: <MyOrdersPage />,
         },
         {

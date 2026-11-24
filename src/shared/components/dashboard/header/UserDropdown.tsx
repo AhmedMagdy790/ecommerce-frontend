@@ -185,7 +185,7 @@ function UserDropdownComponent() {
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
-              to="/dashboard/profile"
+              to="/settings"
               className={menuItemClass}
             >
               {t("settings.title")}
@@ -195,7 +195,7 @@ function UserDropdownComponent() {
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
-              to="/dashboard/profile"
+              to="/settings/profile"
               className={menuItemClass}
             >
               {t("profile.title")}
@@ -205,7 +205,7 @@ function UserDropdownComponent() {
             <DropdownItem
               onItemClick={closeDropdown}
               tag="a"
-              to="/dashboard/profile"
+              to="/pages/help"
               className={menuItemClass}
             >
               {t("support.title")}

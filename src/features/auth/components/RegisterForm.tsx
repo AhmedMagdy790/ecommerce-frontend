@@ -222,7 +222,7 @@ export const RegisterForm = () => {
           {/* Terms Notice */}
           <p className="text-xs text-text-secondary text-center">
             {t('termsNotice', 'By signing up, you agree to our')}{' '}
-            <Link to="/terms" className="text-primary hover:underline font-semibold">
+            <Link to="/pages/terms-and-conditions" className="text-primary hover:underline font-semibold">
               {t('termsOfService', 'Terms of Service')}
             </Link>
           </p>
