@@ -20,15 +20,12 @@ export default function ProfileButton() {
 
   const { user, isAuthenticated, logout } = useAuth();
   const { t } = useTranslation("common");
-  const { lang, isRTL } = useLang();
+  const { isRTL } = useLang();
   const navigate = useNavigate();
 
   const userName = typeof user?.name === "string" ? user.name : "";
   const avatar = user?.avatar;
   const avatarError = Boolean(avatar && failedAvatar === avatar);
-
-  const fontFamily =
-    lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)";
 
 
   const closeDropdown = () => {

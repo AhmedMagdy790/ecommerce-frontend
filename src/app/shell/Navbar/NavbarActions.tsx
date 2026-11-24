@@ -19,7 +19,7 @@ export default function NavbarActions() {
     >
       <div className="hidden sm:flex items-center gap-1 sm:gap-1.5">
         <SearchButton
-          aria-label={t('search')}
+          aria-label={t('buttons.search')}
         />
         <WishlistButton />
         <CartButton />
