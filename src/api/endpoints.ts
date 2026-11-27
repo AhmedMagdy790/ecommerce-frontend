@@ -2,6 +2,7 @@ export const API_ENDPOINTS = {
   
   auth: {
     login: "/auth/login",
+    google: "/auth/google",
     register: "/auth/register",
     logout: "/auth/logout",
     refresh: "/auth/refresh",

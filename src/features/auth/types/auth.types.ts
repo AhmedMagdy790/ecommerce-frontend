@@ -28,6 +28,7 @@ export interface AuthState {
   login(data: LoginDto): Promise<void>;
   createAcount(data: import("../model/types/auth.dto").RegisterDto): Promise<void>;
   forgotPassword(data: import("../model/types/auth.dto").ForgotPasswordDto): Promise<void>;
+  loginWithGoogle(credential: string): Promise<void>;
   logout(): Promise<void>;
   fetchUser(): Promise<void>;
   updateAccessToken(): Promise<string>;

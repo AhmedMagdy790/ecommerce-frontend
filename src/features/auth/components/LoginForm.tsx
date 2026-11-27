@@ -2,21 +2,73 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Mail, LockKeyhole, ArrowRight, LoaderCircle } from "lucide-react";
 import { useLoginForm } from "../hooks/useLoginForm";
+import { useGoogleLogin } from "../hooks/useGoogleLogin";
+import { useCallback, useEffect, useRef } from "react";
+import { env } from "@/config/config";
 
 export const LoginForm = () => {
   const { t } = useTranslation("auth");
   const { methods, onSubmit, isLoading, submitError } = useLoginForm();
 
   const {
+    handleGoogleCredential,
+    googleError,
+    isGoogleLoading,
+  } = useGoogleLogin();
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+
+  const {
     register,
     formState: { errors },
   } = methods;
 
-  // دالة تسجيل الدخول بجوجل (يمكن ربطها بالـ API أو الـ Store لاحقاً)
-  const handleGoogleLogin = () => {
-    // مثال: window.location.href = `${API_URL}/auth/google`;
-    console.log("Redirecting to Google Auth...");
-  };
+  const handleGoogleResponse = useCallback(
+    async (response: { credential: string }) => {
+      await handleGoogleCredential(response.credential);
+    },
+    [handleGoogleCredential]
+  );
+
+  useEffect(() => {
+    const clientId = env.VITE_GOOGLE_CLIENT_ID || import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId || !googleButtonRef.current) return;
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const initializeGoogle = () => {
+      if (cancelled) return;
+
+      if (!window.google) {
+        attempts += 1;
+        if (attempts < 30) {
+          window.setTimeout(initializeGoogle, 100);
+        }
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleGoogleResponse,
+      });
+
+      googleButtonRef.current?.replaceChildren();
+      window.google.accounts.id.renderButton(googleButtonRef.current!, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        width: 380,
+      });
+    };
+
+    initializeGoogle();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [handleGoogleResponse]);
 
   return (
     <div className="w-full">
@@ -49,34 +101,18 @@ export const LoginForm = () => {
           </div>
         )}
 
+        {googleError && (
+          <div role="alert" className="rounded-xl border border-error/20 bg-error-bg p-3 text-sm text-error">
+            {googleError}
+          </div>
+        )}
+
         {/* 2. Google Authentication Button */}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={isLoading}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-secondary px-4 py-3.5 text-sm font-semibold text-text-primary transition hover:bg-surface-hover hover:border-border-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {/* Google SVG Icon */}
-          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.15v3.14C3.15 21.32 7.23 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.62H1.15C.42 8.1 0 9.77 0 11.5s.42 3.4 1.15 4.88l4.12-3.14z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.15 6.62l4.12 3.14c.95-2.85 3.6-4.91 6.73-4.91z"
-            />
-          </svg>
-          {t("continueWithGoogle", "Continue with Google")}
-        </button>
+        <div
+          ref={googleButtonRef}
+          aria-busy={isGoogleLoading}
+          className="flex min-h-11 w-full justify-center overflow-hidden [&>div]:!w-full [&_iframe]:!w-full"
+        />
 
         {/* 3. Divider (Or continue with email) */}
         <div className="flex items-center gap-4">

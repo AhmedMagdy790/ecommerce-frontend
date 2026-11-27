@@ -19,6 +19,13 @@ export const authServices = {
     >(payload);
   },
 
+  loginWithGoogle(payload: { credential: string }) {
+    return authApi.loginWithGoogle<
+      SuccessApiResponse<AuthResponse>,
+      { credential: string }
+    >(payload);
+  },
+
   register(payload: RegisterDto) {
     return authApi.register<
       SuccessApiResponse<AuthResponse>,

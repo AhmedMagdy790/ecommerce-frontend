@@ -147,6 +147,41 @@ export const useAuthStore = create<IAuthState>()(
             }
         },
 
+        loginWithGoogle: async (credential: string) => {
+            set({ isLoading: true });
+
+            try {
+                const response = await authService.loginWithGoogle({
+                    credential,
+                });
+
+                const { user, accessToken, expires_in } = response.data;
+
+                const expiresInSeconds = Number(expires_in);
+
+                if (
+                    !accessToken ||
+                    !user ||
+                    !Number.isFinite(expiresInSeconds) ||
+                    expiresInSeconds <= 0
+                ) {
+                    throw new Error("Google login response is incomplete");
+                }
+
+                set({
+                    accessToken,
+                    user,
+                    lastTokenActivityAt: saveLastTokenActivity(),
+                    accessTokenExpiresAt: getTokenExpiration(expiresInSeconds),
+                    isAuthenticated: true,
+                    isInitialized: true,
+                });
+
+                broadcastAuthEvent("LOGIN");
+            } finally {
+                set({ isLoading: false });
+            }
+        },
 
         logout: async () => {
             set({ isLoggingOut: true });
