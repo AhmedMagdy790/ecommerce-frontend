@@ -86,6 +86,7 @@ export const setupInterceptors = (apiClient: AxiosInstance) => {
       const excludedEndpoints = [
         "/auth/login",
         "/auth/register",
+        "/auth/google",
         "/auth/get-access-token",
         "/auth/rotate-refresh",
         "/auth/me",
