@@ -49,8 +49,7 @@ export const ProductStatsCards = memo(
           return (
             <div
               key={item.key}
-              className={`cursor-pointer p-4 rounded-xl border transition-all duration-200 bg-[var(--color-surface)] shadow-sm flex items-center justify-between 
-                border-[var(--color-border)] hover:border-gray-400 dark:hover:border-gray-600`}
+              className="cursor-pointer p-4 rounded-xl border transition-all duration-200 bg-[var(--color-surface)] shadow-sm flex items-center justify-between border-[var(--color-border)] hover:border-[var(--color-border-hover)]"
             >
               <div>
                 <GlobalStatusBadge

@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 import type { TranslatedText } from "../types/types";
 import { useLanguageStore } from "@/features/language/store/useLanguageStore";
@@ -15,33 +16,44 @@ export function createTranslatedSchema(
 export function createTranslatedSchema(
   isRequired: boolean = true,
   customMessage?: string
-): z.ZodType<TranslatedText> | z.ZodType<TranslatedText | null | undefined> {
+):
+  | z.ZodType<TranslatedText>
+  | z.ZodType<TranslatedText | null | undefined> {
 
-  const { activeLanguages, languages } = useLanguageStore.getState();
-  
-  // استخراج الـ code الخاص باللغة الافتراضية من قائمة اللغات الأساسية
-  const defaultLangCode = languages.find((l) => l.isDefault)?.code || "ar";
+  const { activeLanguages } = useLanguageStore.getState();
+
+  const defaultLanguage =
+    activeLanguages.find((language) => language.isDefault) ??
+    activeLanguages[0];
 
   const shape: Record<string, z.ZodTypeAny> = {};
 
-  activeLanguages.forEach((lang) => {
-    const isDefault = lang.code === defaultLangCode;
+  activeLanguages.forEach((language) => {
+    const isDefault = language.code === defaultLanguage?.code;
 
     if (isDefault && isRequired) {
       const message =
-        customMessage ?? `هذا الحقل مطلوب (${lang.nativeName || lang.code})`;
+        customMessage ??
+        `هذا الحقل مطلوب (${language.nativeName || language.code})`;
 
-      shape[lang.code] = z.string({ message }).trim().min(1, message);
+      shape[language.code] = z
+        .string({ message })
+        .trim()
+        .min(1, message);
     } else {
-      shape[lang.code] = z
+      shape[language.code] = z
         .string()
         .nullable()
         .optional()
-        .transform((val) => val ?? "");
+        .transform((value) => value ?? "");
     }
   });
 
-  const baseSchema = z.object(shape) as unknown as z.ZodType<TranslatedText>;
+  const schema = z.object(shape);
 
-  return isRequired ? baseSchema : baseSchema.nullable().optional();
+  return isRequired
+    ? (schema as unknown as z.ZodType<TranslatedText>)
+    : (schema.nullable().optional() as unknown as z.ZodType<
+        TranslatedText | null | undefined
+      >);
 }

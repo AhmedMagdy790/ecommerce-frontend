@@ -42,7 +42,7 @@ export default function LanguageSwitcher() {
         language: currentLangName,
         defaultValue: `Current language: ${currentLangName}`,
       })}
-      className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border bg-background px-3 text-text-primary shadow-sm transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border bg-background px-3 text-text-primary shadow-sm transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
     >
       {isChangingLanguage ? (
         <LoaderCircle

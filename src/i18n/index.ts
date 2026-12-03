@@ -1,22 +1,29 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { UI_STRINGS } from "@/locales/languages";
+import { ACTIVE_UI_STRINGS } from "@/locales/languages";
+import {
+  DEFAULT_LANGUAGE_CODE,
+  SUPPORTED_LANGUAGE_CODES,
+  type SupportedLanguageCode,
+} from "@/locales/supportedLanguages";
 
-const DEFAULT_LANGUAGE = "en";
-
-if (!UI_STRINGS[DEFAULT_LANGUAGE]) {
-  throw new Error(`Default language "${DEFAULT_LANGUAGE}" is not configured.`);
+if (!ACTIVE_UI_STRINGS[DEFAULT_LANGUAGE_CODE]) {
+  throw new Error(
+    `Default language "${DEFAULT_LANGUAGE_CODE}" is not supported.`,
+  );
 }
 
-const supportedLanguages = Object.keys(UI_STRINGS);
-const normalizeLanguage = (lng?: string): string | undefined => {
+const supportedLanguages = [...SUPPORTED_LANGUAGE_CODES];
+const normalizeLanguage = (
+  lng?: string,
+): SupportedLanguageCode | undefined => {
   if (!lng) return undefined;
 
   const baseLanguage = lng.split("-")[0].toLowerCase();
-  return supportedLanguages.includes(baseLanguage)
-    ? baseLanguage
-    : undefined;
+  return SUPPORTED_LANGUAGE_CODES.find(
+    (language) => language === baseLanguage,
+  );
 };
 
 const savedLanguage =
@@ -25,22 +32,22 @@ const savedLanguage =
   undefined;
 
 const initialLanguage =
-  normalizeLanguage(savedLanguage) ?? DEFAULT_LANGUAGE;
+  normalizeLanguage(savedLanguage) ?? DEFAULT_LANGUAGE_CODE;
 
 const namespaces = Object.keys(
-  UI_STRINGS[DEFAULT_LANGUAGE] || {},
+  ACTIVE_UI_STRINGS[DEFAULT_LANGUAGE_CODE] || {},
 ).filter((namespace) => namespace !== "_config");
 
 const getLanguageDirection = (
-  lng: string,
+  lng: SupportedLanguageCode,
 ): "ltr" | "rtl" => {
-  return UI_STRINGS[lng]?._config?.dir ?? "ltr";
+  return ACTIVE_UI_STRINGS[lng]?._config?.dir ?? "ltr";
 };
 
 i18n.use(initReactI18next).init({
-  resources: UI_STRINGS,
+  resources: ACTIVE_UI_STRINGS,
   lng: initialLanguage,
-  fallbackLng: DEFAULT_LANGUAGE,
+  fallbackLng: DEFAULT_LANGUAGE_CODE,
   supportedLngs: supportedLanguages,
   defaultNS: "common",
   ns: namespaces,
@@ -50,7 +57,8 @@ i18n.use(initReactI18next).init({
 });
 
 i18n.on("languageChanged", (lng) => {
-  const normalizedLanguage = normalizeLanguage(lng) ?? DEFAULT_LANGUAGE;
+  const normalizedLanguage =
+    normalizeLanguage(lng) ?? DEFAULT_LANGUAGE_CODE;
   const direction = getLanguageDirection(normalizedLanguage);
 
   localStorage.setItem("language", normalizedLanguage);

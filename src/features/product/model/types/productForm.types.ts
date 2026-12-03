@@ -4,8 +4,9 @@ import type { ProductVariant } from "@/features/product-variants/model/types/pro
 import type { Category } from "@/features/category/model/types/category.types";
 import type { Brand } from "@/features/brand/types/brand.types";
 import type { Media } from "@/shared/types/media";
+import type { ProductGalleryItem } from "./product.types";
 
-export type InitialProductData = Partial<ProductFormData> & {
+export type InitialProductData = Omit<Partial<ProductFormData>, "gallery_urls"> & {
   id?: number | string;
   name: TranslatedText;
   description?: TranslatedText | null;
@@ -24,7 +25,9 @@ export type InitialProductData = Partial<ProductFormData> & {
   // Media & Gallery assets from API
   media?: Media[];
   featured_image?: Media | string | null;
-  gallery?: { images: string[] } | any[];
+  gallery?: ProductGalleryItem[];
+  featured_image_url?: string | null;
+  gallery_urls?: string[];
 
   // Status & Metadata
   status?: "active" | "inactive" | "draft" | string;

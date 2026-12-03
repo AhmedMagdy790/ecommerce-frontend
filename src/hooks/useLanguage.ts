@@ -2,7 +2,8 @@
 import { useCallback, useMemo } from "react";
 
 import { useLang } from "@/shared/context/LanguageContext";
-import { UI_STRINGS } from "@/locales/languages";
+import { langKeys } from "@/shared/utils/langHelpers";
+import type { Language } from "@/shared/context/typeLanguageContext";
 
 export function useLanguage() {
   const {
@@ -16,7 +17,7 @@ export function useLanguage() {
   } = useLang();
 
   const availableLanguages = useMemo(
-    () => Object.keys(UI_STRINGS) as Array<keyof typeof UI_STRINGS>,
+    () => langKeys as Language[],
     [],
   );
 

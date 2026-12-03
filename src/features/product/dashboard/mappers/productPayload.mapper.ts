@@ -1,4 +1,3 @@
-// src/features/product/mappers/productPayload.mapper.ts
 
 import type { ProductFormData } from "../../model/schema/productSchema";
 import type { CreateProductDto } from "../../model/types/product.dto";
@@ -19,21 +18,22 @@ export function buildProductPayload(
     };
   });
 
-  const newGalleryFiles = (data.gallery || []).filter(
-    (item): item is File => item instanceof File
+  const newGalleryItems = (data.gallery || []).filter(
+    (item): item is File | string =>
+      item instanceof File || typeof item === "string"
   );
 
-  const featuredImage =
-    data.featured_image instanceof File ? data.featured_image : undefined;
+    const featuredImage =
+    data.featured_image instanceof File ||
+    typeof data.featured_image === "string"
+      ? data.featured_image
+      : undefined;
 
   return {
     name: data.name,
     description: data.description,
 
-    brand_id: data.brand_id
-      ? Number(data.brand_id)
-      : undefined,
-
+    brand_id: data.brand_id ? Number(data.brand_id) : undefined,
     category_id: Number(data.category_id),
 
     status: data.status ?? "active",
@@ -42,7 +42,9 @@ export function buildProductPayload(
     variants,
 
     featured_image: featuredImage,
-    gallery: newGalleryFiles,
+    remove_featured_image: data.remove_featured_image || undefined,
+
+    gallery: newGalleryItems,
 
     remove_images: data.remove_images || [],
   };

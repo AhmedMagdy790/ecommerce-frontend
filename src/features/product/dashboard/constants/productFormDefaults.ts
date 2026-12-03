@@ -11,6 +11,9 @@ export const defaultValues: ProductFormData = {
   category_id: "",
   variants: [],
   featured_image: null,
+  featured_image_url: "",
+  remove_featured_image: false,
   gallery: [],
+  gallery_urls: "",
   remove_images: [],
 };

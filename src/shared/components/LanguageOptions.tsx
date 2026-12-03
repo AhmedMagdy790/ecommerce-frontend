@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { getLanguageOptions } from "../utils/languageOptions";
 import type { TFunction } from "i18next";
 import { Globe } from "lucide-react";
 import CustomSelect, { type Option } from "./CustomSelect";
@@ -20,10 +19,14 @@ export const LanguageOptions = ({
   // 1. جلب الحالة والدوال مباشرة من المتجر المركزي
   const currentLangCode = useLanguageStore((state) => state.currentLangCode);
   const setCurrentLangCode = useLanguageStore((state) => state.setCurrentLangCode);
+  const activeLanguages = useLanguageStore((state) => state.activeLanguages);
 
   const languageOptions = useMemo(
-    () => getLanguageOptions(t),
-    [t]
+    () => activeLanguages.map((language) => ({
+      label: language.nativeName,
+      value: language.code,
+    })),
+    [activeLanguages]
   );
 
   const hasAnyError = useMemo(() => {

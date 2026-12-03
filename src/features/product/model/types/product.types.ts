@@ -15,7 +15,9 @@ export type ProductStatus =
 export interface ProductGalleryItem {
   id: number | string;
   url: string;
+  thumbnail_url?: string;
   name: string;
+  source?: "upload" | "url";
 }
 
 export interface ProductStats {
@@ -45,8 +47,10 @@ export interface Product<TText = Record<string, string> | string> {
   variants?: ProductVariant<TText>[];
 
   featured_image: string | null;
+  featured_image_url?: string | null;
   thumbnail: string | null;
   gallery?: ProductGalleryItem[];
+  gallery_urls?: string[];
 
   created_at?: string | null;
   updated_at?: string | null;

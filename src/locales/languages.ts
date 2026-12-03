@@ -1,4 +1,8 @@
 // src/locales/languages.ts
+import {
+  SUPPORTED_LANGUAGE_CODES,
+  type SupportedLanguageCode,
+} from "./supportedLanguages";
 
 interface LanguageConfig {
   dir: "ltr" | "rtl";
@@ -42,7 +46,25 @@ const buildUIStrings = (): Record<string, LanguageResources> => {
   return result as Record<string, LanguageResources>;
 };
 
-export const UI_STRINGS = buildUIStrings();
+const discoveredStrings = buildUIStrings();
+
+export const UI_STRINGS = discoveredStrings;
+
+export const ACTIVE_UI_STRINGS = SUPPORTED_LANGUAGE_CODES.reduce(
+  (languages, code) => {
+    const resources = discoveredStrings[code];
+
+    if (!resources) {
+      throw new Error(
+        `Language "${code}" is enabled but has no locale resources.`,
+      );
+    }
+
+    languages[code] = resources;
+    return languages;
+  },
+  {} as Record<SupportedLanguageCode, LanguageResources>,
+);
 
 export type TranslationSchema =
   (typeof UI_STRINGS)[keyof typeof UI_STRINGS];

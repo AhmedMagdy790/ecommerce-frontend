@@ -4,6 +4,14 @@ import { createTranslatedSchema } from "@/shared/utils/schemas";
 import { z } from "zod";
 import { ProductStatus } from "../types/product.types";
 
+export const ProductGalleryItemSchema = z.object({
+  id: z.number().or(z.string()),
+  url: z.string().url(),
+  thumbnail_url: z.string().url().optional(),
+  name: z.string().optional(),
+  source: z.enum(["upload", "url"]).optional(),
+});
+
 
 // ==========================================
 // 3. Main Product Schema (Dynamic & Unified)
@@ -27,9 +35,19 @@ export const productSchema = z.object({
   is_featured: z.boolean().default(false).transform((val) => Boolean(val)),
   
   variants: z.array(variantSchema).min(1, "يجب إضافة متغير واحد على الأقل للمنتج"),
-  
-  featured_image: z.any().nullable().optional(),
-  gallery: z.array(z.any()).default([]),
+
+  featured_image: z.instanceof(File).nullable().optional(),
+  featured_image_url: z.string().url().optional().or(z.literal("")),
+  featured_image_id: z.number().nullable().optional(),
+
+  gallery: z.array(
+    z.union([
+      z.instanceof(File),
+      z.string().url(),
+      ProductGalleryItemSchema,
+    ])
+  ),
+  remove_featured_image: z.boolean().default(false),
   remove_images: z.array(z.number()).default([]),
 });
 

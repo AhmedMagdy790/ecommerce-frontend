@@ -3,6 +3,8 @@ import { defaultValues } from "../constants/productFormDefaults";
 
 import type { ProductFormData } from "../../model/schema/productSchema";
 import type { InitialProductData } from "../../model/types/productForm.types";
+import type { TranslatedText } from "@/shared/types/types";
+import { resolveImageUrl } from "@/shared/utils/image-helper";
 
 interface VariantAttributeSourceItem {
   key?: string;
@@ -20,26 +22,40 @@ type VariantAttributesInput =
   | null
   | undefined;
 
+function normalizeTranslatedText(
+  value: TranslatedText | null | undefined,
+): TranslatedText {
+  if (!value || Array.isArray(value)) {
+    return defaultTranslatedText;
+  }
+
+  return value;
+}
+
 function normalizeVariantAttributes(
-  attributes: VariantAttributesInput
+  attributes: VariantAttributesInput,
 ): NormalizedVariantAttribute[] {
   if (!attributes) return [];
 
   if (Array.isArray(attributes)) {
-    return attributes.map(({ key, value }): NormalizedVariantAttribute => ({
-      key: key ?? "",
-      value: value ?? "",
-    }));
+    return attributes.map(
+      ({ key, value }): NormalizedVariantAttribute => ({
+        key: key ?? "",
+        value: value ?? "",
+      }),
+    );
   }
 
-  return Object.entries(attributes).map(([key, value]): NormalizedVariantAttribute => ({
-    key,
-    value: String(value ?? ""),
-  }));
+  return Object.entries(attributes).map(
+    ([key, value]): NormalizedVariantAttribute => ({
+      key,
+      value: String(value ?? ""),
+    }),
+  );
 }
 
 export function mapProductToForm(
-  product?: InitialProductData | null
+  product?: InitialProductData | null,
 ): ProductFormData {
   if (!product) return defaultValues;
 
@@ -50,16 +66,17 @@ export function mapProductToForm(
   const result: ProductFormData = {
     ...defaultValues,
     id: product.id,
-    name: product.name || defaultTranslatedText,
-    description: product.description || defaultTranslatedText,
-    
+    name: normalizeTranslatedText(product.name),
+    description: normalizeTranslatedText(product.description),
+
     // Ensure status matches the form status type.
     status: product.status || defaultValues.status || "active",
-    
+
     is_featured: product.is_featured ?? false,
 
     brand_id: brandId !== undefined && brandId !== null ? String(brandId) : "",
-    category_id: categoryId !== undefined && categoryId !== null ? String(categoryId) : "",
+    category_id:
+      categoryId !== undefined && categoryId !== null ? String(categoryId) : "",
 
     variants:
       product.variants?.map((variant) => ({
@@ -71,8 +88,16 @@ export function mapProductToForm(
         attributes: normalizeVariantAttributes(variant.attributes),
       })) ?? defaultValues.variants,
 
-    featured_image: product.featured_image ?? null,
-    gallery: product.gallery ?? defaultValues.gallery,
+    featured_image: null,
+    featured_image_url: resolveImageUrl(product.featured_image),
+    remove_featured_image: false,
+
+    gallery: (product.gallery ?? []).filter(
+      (item) =>
+        typeof item === "object" &&
+        !(item instanceof File)
+    ),
+
     remove_images: defaultValues.remove_images,
   };
 

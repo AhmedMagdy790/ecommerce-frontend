@@ -13,6 +13,7 @@ import {
   UI_STRINGS,
   type TranslationSchema,
 } from "@/locales/languages";
+import { DEFAULT_LANGUAGE_CODE } from "@/locales/supportedLanguages";
 import { langKeys } from "@/shared/utils/langHelpers";
 import {
   type Language,
@@ -60,7 +61,7 @@ const getInitialLanguage = (): Language => {
     return savedBaseLanguage as Language;
   }
 
-  return "en" as Language;
+  return DEFAULT_LANGUAGE_CODE as Language;
 };
 
 export const LanguageProvider = ({
@@ -153,7 +154,10 @@ export const LanguageProvider = ({
 
       return (
         value ||
-        getNestedValue(UI_STRINGS.en, path as string) ||
+        getNestedValue(
+          UI_STRINGS[DEFAULT_LANGUAGE_CODE],
+          path as string,
+        ) ||
         path
       );
     },
@@ -166,7 +170,7 @@ export const LanguageProvider = ({
 
       return (
         value[lang] ||
-        value.en ||
+        value[DEFAULT_LANGUAGE_CODE] ||
         Object.values(value)[0] ||
         ""
       );

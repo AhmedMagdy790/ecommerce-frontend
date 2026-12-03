@@ -10,7 +10,6 @@ import MediaStep from "./steps/MediaStep";
 import { FormProvider } from "react-hook-form";
 import { useProductForm } from "@/features/product/dashboard/hook/useProductForm";
 import { useMemo } from "react";
-import { mapProductToForm } from "../../mappers/productForm.mapper";
 import { LanguageOptions } from "@/shared/components/LanguageOptions";
 import { checkLanguageError } from "@/shared/utils/helper";
 import type { InitialProductData } from "@/features/product/model/types/productForm.types";
@@ -27,14 +26,6 @@ export default function BaseProductModal({ isOpen, closeModal, product }: Props)
   
   const { currentLangCode } = useLanguageStore();
 
-  // const currentLangName = getCurrentLangName();
-
-  // Memoize the mapped initial form data safely
-  const initialFormData = useMemo(
-    () => (product ? mapProductToForm(product) : null),
-    [product?.id]
-  );
-
   const {
     methods,
     currentStep,
@@ -46,12 +37,7 @@ export default function BaseProductModal({ isOpen, closeModal, product }: Props)
     resetForm,
     formError,
     isEditMode,
-  } = useProductForm(
-    // The mapper returns the form shape; the hook accepts the persisted product shape.
-    initialFormData as InitialProductData | null, // Pass the pre-mapped form data here
-    closeModal,
-    isOpen
-  );
+  } = useProductForm(product ?? null, closeModal, isOpen);
 
   const hasLanguageError = (lang: string) => {
     return checkLanguageError(methods.formState.errors, lang, ["name", "description"]);

@@ -7,6 +7,7 @@ import { Dropdown } from "@/shared/components/dashboard/ui/dropdown/Dropdown";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
 import CountrySelector from "./CountrySelector";
+import { useLanguageStore } from "@/features/language/store/useLanguageStore";
 
 export default function NavbarMoreMenu() {
   const { t } = useTranslation("common");
@@ -14,6 +15,14 @@ export default function NavbarMoreMenu() {
 
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const activeLanguages = useLanguageStore(
+    (state) => state.activeLanguages
+  );
+
+  console.log("activeLanguages", activeLanguages)
+
+  const showLanguageSwitcher = activeLanguages.length > 1;
 
   const closeDropdown = () => setIsOpen(false);
 
@@ -80,14 +89,16 @@ export default function NavbarMoreMenu() {
           </div>
 
           {/* Language */}
-          <div className="flex min-h-12 items-center justify-between gap-3">
-            <span className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
-              <Languages size={18} aria-hidden="true" />
-              {t("navbar.language", "اللغة")}
-            </span>
+          {showLanguageSwitcher && (
+            <div className="flex min-h-12 items-center justify-between gap-3">
+              <span className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
+                <Languages size={18} aria-hidden="true" />
+                {t("navbar.language", "اللغة")}
+              </span>
 
-            <LanguageSwitcher />
-          </div>
+              <LanguageSwitcher />
+            </div>
+          )}
 
           {/* Country Selection */}
           <div className="flex min-h-12 items-center justify-between gap-3">

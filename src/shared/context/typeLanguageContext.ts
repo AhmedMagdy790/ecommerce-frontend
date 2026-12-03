@@ -1,8 +1,8 @@
 // src/context/typeLanguageContext.ts
 import type { UI_STRINGS } from "@/locales/languages";
+import { DEFAULT_LANGUAGE_CODE } from "@/locales/supportedLanguages";
 
-// 1. استخراج أنواع اللغات ديناميكياً بناءً على الكائنات الموجودة في UI_STRINGS
-export type Language = keyof typeof UI_STRINGS;
+export type Language = string;
 
 // Keep these generic so they don't depend on specific UI_STRINGS
 type Join<K, P> = K extends string | number ?
@@ -16,7 +16,7 @@ export type Paths<T> = T extends object ?
         : never
     }[keyof T] : "";
 
-type TranslationPaths = Paths<typeof UI_STRINGS.en>;
+type TranslationPaths = Paths<typeof UI_STRINGS[typeof DEFAULT_LANGUAGE_CODE]>;
 
 // Updated Interface including 'translate'
 export interface LanguageContextType {

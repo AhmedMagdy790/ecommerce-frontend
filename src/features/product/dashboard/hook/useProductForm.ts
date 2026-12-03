@@ -44,6 +44,8 @@ export const useProductForm = (
     formState: { isSubmitting, errors }, 
   } = methods;
 
+  console.log("errors", errors)
+
   const formError = getFirstFormError(errors);
 
   const { currentStep, nextStep, prevStep, resetStep, isLastStep } = useProductStepper(trigger);
@@ -52,7 +54,7 @@ export const useProductForm = (
 
   const sanitizedInitialValues = useMemo(
       () => mapProductToForm(initialData),
-      [initialData?.id]
+      [initialData]
   );
 
   // Keep track of the previous initialData id to detect when async data arrives
@@ -86,11 +88,10 @@ export const useProductForm = (
           : create(payload);
 
   const onFormSubmit = async (data: ProductFormData) => {
-
-
+    // console.log("data", data)
     try {
       const payload = buildProductPayload(data);
-      console.log(payload)
+      console.log("payload", payload)
       const success = await submitProduct(payload);
 
       if (success) {
