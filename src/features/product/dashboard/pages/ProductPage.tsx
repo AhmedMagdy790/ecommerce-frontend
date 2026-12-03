@@ -80,6 +80,7 @@ export default function ProductPage() {
                 paginationMode={pagination.type}
                 filterSideServer={handleFilterServer}
                 columns={columns}
+                pageSize={5}
                 filterFields={productFilters as unknown as never}
                 onDelete={(item) => handleDelete(item.id)}
                 onEdit={(item) => handleEdit(item)}
