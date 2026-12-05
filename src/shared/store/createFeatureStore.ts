@@ -316,8 +316,8 @@ export function createFeatureStore<
             ...state.filters,
             ...filters,
 
-            page: state.page,
-            per_page: state.perPage,
+            page: filters?.page ?? state.page,
+            per_page: filters?.per_page ?? state.perPage,
 
             search: filters?.search ?? state.search,
           } as TFilters;
