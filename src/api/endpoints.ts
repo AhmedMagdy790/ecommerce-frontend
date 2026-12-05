@@ -105,6 +105,7 @@ export const API_ENDPOINTS = {
       list: "/admin/products",
       store: "/admin/products",
       trashed: "/admin/products/trashed",
+      show: (id: string | number) => `/admin/products/${id}`,
       update: (id: string | number) => `/admin/products/${id}`,
       destroy: (id: string | number) => `/admin/products/${id}`,
       forceDelete: (id: string | number) => `/admin/products/${id}/force`,

@@ -1,14 +1,13 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Package } from "lucide-react";
 import { Input } from "@/shared/components/ui/Input";
 import { Textarea } from "@/shared/components/Textarea";
 import CustomSelect from "@/shared/components/CustomSelect";
-import { useCategoryStore } from "@/features/category/model/store/useCategoryStore";
-import { getLocalizedName } from "@/shared/utils/localizeName";
 import type { ProductFormData } from "@/features/product/model/schema/productSchema";
 import { getTranslatedError } from "@/shared/utils/helper";
+import { useCategoryOptions } from "@/features/category/dashboard/hook/useCategoryOptions";
 
 const statusOptions = [
   { label: "🟢 Active", value: "active" },
@@ -29,11 +28,7 @@ export default function BasicInfoStep({ activeLang }: BasicInfoStepProps) {
     formState: { errors },
   } = useFormContext();
 
-  const { items: adminCategories, fetch } = useCategoryStore();
-
-  useEffect(() => {
-    fetch();
-  }, [fetch]);
+  const { categoryOptions, isCategoriesLoading } = useCategoryOptions();
 
 
   const fields = useMemo(() => ({
@@ -53,12 +48,6 @@ export default function BasicInfoStep({ activeLang }: BasicInfoStepProps) {
     descPlaceholder: t(`modal.basic.desc_placeholder_${activeLang}`),
   }), [t, activeLang]);
 
-  const categoryOptions = useMemo(() => {
-    return (adminCategories || []).map((cat) => ({
-      label: getLocalizedName(cat.name, activeLang),
-      value: cat.id.toString(),
-    }));
-  }, [adminCategories, activeLang]);
 
   return (
     <>
@@ -92,6 +81,7 @@ export default function BasicInfoStep({ activeLang }: BasicInfoStepProps) {
             <CustomSelect
               label={labels.categoryLabel}
               options={categoryOptions}
+              disabled={isCategoriesLoading}
               value={field.value?.toString() || ""}
               onChange={field.onChange}
               error={getTranslatedError<ProductFormData>(errors.category_id, activeLang)}

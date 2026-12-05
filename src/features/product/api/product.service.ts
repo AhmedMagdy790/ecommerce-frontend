@@ -19,12 +19,17 @@ import type {
 import type { TranslatedText } from "@/shared/types/types";
 
 import type {
-  ProductListResponse,
+  ProductDetailsResponse,
+  ProductListResponse
 } from "../model/types/product.api";
 
 export const productServices = {
   getAll(params?: ProductFilters) {
     return adminApi.getProducts<ProductListResponse>(params);
+  },
+
+  getById(id: number | string) {
+    return adminApi.getProductById<ProductDetailsResponse>(id);
   },
 
   getTrashed(params?: ProductFilters) {

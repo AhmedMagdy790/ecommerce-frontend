@@ -45,6 +45,8 @@ export const useProductStore = createFeatureStore<
 
   defaultSortBy: "createdAt",
 
+  defaultPerPage: 5,
+
   hooks: {
     onFetched: (response) => {
       const stats =

@@ -1,10 +1,11 @@
-// src/features/product/dashboard/constants/productFilters.ts
 import { type TFunction } from "i18next";
 import { type FilterField } from "@/shared/components/DataTable/FiltterDataTable";
-import type { Product } from "../../model/types/product.types";
-import type { TranslatedText } from "@/shared/types/types";
+import type { ProductFilters } from "../../model/types/product.types";
 
-export const getProductFilters = (t: TFunction): FilterField<Product<TranslatedText>>[] => [
+export const getProductFilters = (
+    t: TFunction,
+    categoryOptions: { label: string; value: number }[]
+): FilterField<ProductFilters>[] => [
     {
         key: "name",
         label: t("filters.name"),
@@ -12,23 +13,32 @@ export const getProductFilters = (t: TFunction): FilterField<Product<TranslatedT
         placeholder: t("filters.search_placeholder"),
     },
     {
-        key: "brand",
-        label: t("filters.brand"),
-        type: "text",
-        placeholder: "Apple...",
+        key: "category_id",
+        label: t("filters.category"),
+        type: "select",
+        options: [
+            { label: t("filters.all_categories"), value: null },
+            ...categoryOptions,
+        ],
     },
     {
-        key: "price",
+        key: "min_price",
         label: t("filters.min_price"),
         type: "text",
-        placeholder: "",
+        placeholder: "10",
+    },
+    {
+        key: "max_price",
+        label: t("filters.max_price"),
+        type: "text",
+        placeholder: "1000",
     },
     {
         key: "status",
         label: t("filters.status"),
         type: "select",
         options: [
-            { label: t("status.all"), value: null },
+            { label: t("status.all"), value: "" },
             { label: t("status.active"), value: "active" },
             { label: t("status.archived"), value: "archived" },
             { label: t("status.draft"), value: "draft" },

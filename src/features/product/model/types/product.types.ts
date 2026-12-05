@@ -45,6 +45,7 @@ export interface Product<TText = Record<string, string> | string> {
   brand?: Brand<TText> | null;
   category?: Category<TText> | null;
   variants?: ProductVariant<TText>[];
+  variants_count?: number;
 
   featured_image: string | null;
   featured_image_url?: string | null;
@@ -58,23 +59,15 @@ export interface Product<TText = Record<string, string> | string> {
 
 export type ProductSummary = Product;
 
+
 export interface ProductFilters {
   search?: string;
-  name?: string;
   status?: ProductStatus | null;
 
-  brand?: string;
   brand_id?: number | string;
   category_id?: number | string;
 
   min_price?: number;
   max_price?: number;
-
-  page?: number;
-  per_page?: number;
-  limit?: number;
-
-  sort?: string;
-  order?: "asc" | "desc";
   [key: string]: any;
 }

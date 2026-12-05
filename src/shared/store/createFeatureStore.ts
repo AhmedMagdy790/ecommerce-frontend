@@ -132,6 +132,8 @@ interface FeatureStoreConfig<
 
   defaultSortBy?: string;
 
+  defaultPerPage?: number;
+
   customActions?: CustomActionsCreator<
     CombinedFeatureState<TModel, TCreateDto, TUpdateDto, TFilters> &
       TCustomState,
@@ -145,7 +147,7 @@ interface FeatureStoreConfig<
     onFetched?: (response: TListRes) => void;
     onCreated?: (item: TModel, response: TSingleRes) => void;
     onUpdated?: (item: TModel, response: TUpdateRes) => void;
-    
+
     onDeleted?: (id: EntityId, previousItem?: TModel) => void;
 
     onTrashed?: (id: EntityId, previousItem?: TModel) => void;
@@ -276,10 +278,8 @@ export function createFeatureStore<
          * ===============================================*/
 
         const tableCreator = createTableStore<TFilters, FeatureState>({
-          defaultPerPage: 10,
-
+          defaultPerPage: config.defaultPerPage ?? 10,
           defaultSortBy: config.defaultSortBy ?? "createdAt",
-
           defaultFilters: config.defaultFilters,
         });
 
@@ -301,10 +301,34 @@ export function createFeatureStore<
           },
 
           onDeleted: (id, previousItem) => {
-
             config.hooks?.onDeleted?.(id, previousItem);
           },
         });
+
+        /* =================================================
+         * Feature Fetch
+         * ===============================================*/
+
+        const featureFetch = async (filters?: TFilters) => {
+          const state = get();
+
+          const params = {
+            ...state.filters,
+            ...filters,
+
+            page: state.page,
+            per_page: state.perPage,
+
+            search: filters?.search ?? state.search,
+          } as TFilters;
+
+          await crudSlice.fetch(params);
+        };
+
+        const featureCrudSlice = {
+          ...crudSlice,
+          fetch: featureFetch,
+        };
 
         /* =================================================
          * Soft Delete Slice
@@ -363,7 +387,7 @@ export function createFeatureStore<
          * ===============================================*/
 
         return {
-          ...crudSlice,
+          ...featureCrudSlice,
           ...softDeleteSlice,
           ...tableSlice,
           ...toggleInstance,

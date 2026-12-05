@@ -4,6 +4,7 @@ import type { PaginationMeta, SuccessApiResponse } from "@/shared/types/api.type
 import type { ProductFormData } from "../schema/productSchema";
 import type { Product, ProductStats } from "./product.types";
 import type { TranslatedText } from "@/shared/types/types";
+import type { InitialProductData } from "./productForm.types";
 
 export type ProductListResponse =
   SuccessApiResponse<{
@@ -16,3 +17,7 @@ export type ProductUpdateDto = Partial<ProductFormData>;
 export type ProductDeleteResponse = SuccessApiResponse<null>;
 
 export type ProductRestoreResponse = SuccessApiResponse<Product<TranslatedText>>;
+
+export type ProductDetailsResponse = SuccessApiResponse<{
+  product: InitialProductData;
+}>;

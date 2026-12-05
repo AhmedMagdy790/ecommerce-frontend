@@ -66,7 +66,7 @@ export function createTableStore<
     perPage: defaultPerPage,
     sortBy: defaultSortBy,
     sortDirection: defaultSortDirection,
-    filters: defaultFilters,
+    filters: structuredClone(defaultFilters),
     search: "",
     selectedIds: [],
     showTrashed: false,

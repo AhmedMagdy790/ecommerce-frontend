@@ -14,11 +14,12 @@ import { getLocalizedName } from "@/shared/utils/localizeName";
 import { useLang } from "@/shared/context/LanguageContext";
 import { HeaderDashboard } from "@/shared/components/HeaderDashboard";
 import ProductStatusCards from "../components/ProductStatusCards";
-import type { InitialProductData } from "../../model/types/productForm.types";
+import { useCategoryOptions } from "@/features/category/dashboard/hook/useCategoryOptions";
 
 export default function ProductPage() {
     const { t } = useTranslation("product");
     const { lang } = useLang();
+    const { categoryOptions } = useCategoryOptions();
 
 
     const {
@@ -39,11 +40,9 @@ export default function ProductPage() {
         isLoading
     } = useProductsPage();
 
-    const productFilters = useMemo(() =>
-        getProductFilters(t),
-        [
-            t
-        ]
+    const productFilters = useMemo(
+        () => getProductFilters(t, categoryOptions),
+        [t, categoryOptions]
     );
 
     const columns = useMemo(() => getProductColumns({
@@ -81,7 +80,7 @@ export default function ProductPage() {
                 filterSideServer={handleFilterServer}
                 columns={columns}
                 pageSize={5}
-                filterFields={productFilters as unknown as never}
+                filterFields={productFilters}
                 onDelete={(item) => handleDelete(item.id)}
                 onEdit={(item) => handleEdit(item)}
                 onRestore={(item) => handleRestore(item.id)}
@@ -100,7 +99,7 @@ export default function ProductPage() {
             <BaseModalProduct
                 isOpen={isModalOpen}
                 closeModal={() => setIsModalOpen(false)}
-                product={selectedProduct as InitialProductData | null}
+                product={selectedProduct}
             />
         </div>
     );

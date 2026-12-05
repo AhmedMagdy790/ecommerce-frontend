@@ -59,24 +59,25 @@ export function mapProductToForm(
 ): ProductFormData {
   if (!product) return defaultValues;
 
+  console.log("product", product)
+
   // Fallback helper for IDs that could be number, string, or inside an object
   const categoryId = product.category?.id ?? product.category_id;
   const brandId = product.brand?.id ?? product.brand_id;
 
   const result: ProductFormData = {
     ...defaultValues,
+
     id: product.id,
     name: normalizeTranslatedText(product.name),
     description: normalizeTranslatedText(product.description),
 
-    // Ensure status matches the form status type.
     status: product.status || defaultValues.status || "active",
 
-    is_featured: product.is_featured ?? false,
+    is_featured: Boolean(product.is_featured),
 
-    brand_id: brandId !== undefined && brandId !== null ? String(brandId) : "",
-    category_id:
-      categoryId !== undefined && categoryId !== null ? String(categoryId) : "",
+    brand_id: brandId != null ? String(brandId) : "",
+    category_id: categoryId != null ? String(categoryId) : "",
 
     variants:
       product.variants?.map((variant) => ({
@@ -92,11 +93,7 @@ export function mapProductToForm(
     featured_image_url: resolveImageUrl(product.featured_image),
     remove_featured_image: false,
 
-    gallery: (product.gallery ?? []).filter(
-      (item) =>
-        typeof item === "object" &&
-        !(item instanceof File)
-    ),
+    gallery: product.gallery ?? [],
 
     remove_images: defaultValues.remove_images,
   };

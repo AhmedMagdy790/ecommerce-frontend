@@ -28,7 +28,6 @@ export const useProductForm = (
   isOpen?: boolean
 ) => {
   const { create, update } = useProductStore();
-  const prevIsOpenRef = useRef(isOpen);
 
   const methods = useForm<ProductFormInput, unknown, ProductFormData>({
     resolver: zodResolver(productSchema),
@@ -44,7 +43,6 @@ export const useProductForm = (
     formState: { isSubmitting, errors }, 
   } = methods;
 
-  console.log("errors", errors)
 
   const formError = getFirstFormError(errors);
 
@@ -57,25 +55,33 @@ export const useProductForm = (
       [initialData]
   );
 
-  // Keep track of the previous initialData id to detect when async data arrives
-  const prevInitialDataIdRef = useRef(initialData?.id);
+
+  const prevIsOpenRef = useRef(false);
+  const prevProductIdRef = useRef(initialData?.id);
 
   useEffect(() => {
-    const justOpened = isOpen && !prevIsOpenRef.current;
-    const dataArrived = isOpen && initialData?.id && initialData.id !== prevInitialDataIdRef.current;
+    const justOpened = Boolean(isOpen && !prevIsOpenRef.current);
+    const productChanged = initialData?.id !== prevProductIdRef.current;
 
-    prevIsOpenRef.current = isOpen;
-    prevInitialDataIdRef.current = initialData?.id;
+    prevIsOpenRef.current = Boolean(isOpen);
+    prevProductIdRef.current = initialData?.id;
 
-    if (justOpened || dataArrived) {
+    if (!isOpen) return;
+
+    if (justOpened || productChanged) {
       reset(sanitizedInitialValues);
+
       if (justOpened) {
         resetStep();
       }
     }
-  }, [isOpen, initialData, sanitizedInitialValues, reset, resetStep]);
-    
-
+  }, [
+    isOpen,
+    initialData?.id,
+    sanitizedInitialValues,
+    reset,
+    resetStep,
+  ]);
 
   const resetForm = () => {
     reset(defaultValues);

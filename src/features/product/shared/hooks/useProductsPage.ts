@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { confirm } from "@/shared/components/confirmModal/confirm";
 import { useProductStore } from "../../model/store/useProductStore";
+import type { InitialProductData } from "../../model/types/productForm.types";
+import productServices from "../../api/product.service";
 import type { Product } from "../../model/types/product.types";
 import type { TranslatedText } from "@/shared/types/types";
 
 export function useProductsPage() {
     const [showTrashed, setShowTrashed] = useState(false);
-    const [selectedProduct, setSelectedProduct] = useState<Product<TranslatedText> | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<InitialProductData | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     
@@ -56,11 +58,24 @@ export function useProductsPage() {
         fetch(filters);
     }, [showTrashed, fetch, fetchTrashed]); 
 
-    const handleEdit = (product: Product<TranslatedText>) => {
-        console.log("Selected Product:", product);
+    const handleEdit = async (product: Product<TranslatedText>) => {
+        try {
+            setIsLoading(true);
 
-        setSelectedProduct(product);
-        setIsModalOpen(true);
+            const response = await productServices.getById(product.id);
+
+            if (response.status !== "success" || !response.data?.product) {
+                throw new Error("Failed to load product details");
+            }
+
+            setSelectedProduct(response.data.product);
+            setIsModalOpen(true);
+
+        } catch (error) {
+            console.error("Failed to load product details:", error);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleDelete = async (id: number | string) => {

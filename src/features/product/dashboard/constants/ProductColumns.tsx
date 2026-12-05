@@ -68,9 +68,9 @@ export function getProductColumns({
         {
             header: t("columns.variants"),
             accessor: (item: LocalizedProduct) => (
-                <span className="inline-flex items-center gap-1.5 text-[var(--color-text-secondary)] bg-[var(--color-surface-secondary)] border border-[var(--color-border)] px-2.5 py-1 rounded-[var(--radius-md)] text-xs font-medium shadow-[var(--shadow-xs)]">
+                 <span className="inline-flex items-center gap-1.5 text-[var(--color-text-secondary)] bg-[var(--color-surface-secondary)] border border-[var(--color-border)] px-2.5 py-1 rounded-[var(--radius-md)] text-xs font-medium shadow-[var(--shadow-xs)]">
                     <LayersIcon className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-                    {item.variants?.length || 0}
+                    {item.variants_count ?? 0}
                 </span>
             ),
         },

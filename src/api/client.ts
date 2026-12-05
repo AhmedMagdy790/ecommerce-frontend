@@ -159,6 +159,10 @@ export const adminApi = {
   // Products
   getProducts: <T = any>(params?: Record<string, any>) => 
     request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.products.list, { params })),
+  getProductById: <T = any>(id: string | number) =>
+    request<T>(() =>
+        axiosInstance.get(API_ENDPOINTS.admin.products.show(id))
+    ),
   getTrashedProducts: <T = any>(params?: Record<string, any>) => 
     request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.products.trashed, { params })),
   createProduct: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.store, data), { showSuccess: true}),
