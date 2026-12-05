@@ -69,7 +69,8 @@
     "outOfStock": "Out of stock"
   },
   "cart": {
-    "addedSuccess": "Product added to cart successfully"
+    "addedSuccess": "Product added to cart successfully",
+    "adding": "Adding..."
   },
   "actions": {
     "addToCart": "Add to cart",
@@ -87,7 +88,8 @@
   },
   "errors": {
     "selectSize": "Please select a size",
-    "selectColor": "Please select a color"
+    "selectColor": "Please select a color",
+    "addToCart": "Could not add this product to your cart. Please try again."
   },
   "badges": {
     "authentic": "Authentic product",

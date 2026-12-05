@@ -12,7 +12,7 @@ interface CartState {
   // Actions
   fetchCart: () => Promise<void>;
   addToCart: (payload: { product_variant_id: number | string; quantity: number }) => Promise<void>;
-  updateQuantity: (cartItemId: number | string, variantId: number | string, newQuantity: number) => Promise<void>;
+  updateQuantity: (cartItemId: number | string, newQuantity: number) => Promise<void>;
   removeFromCart: (id: number | string) => Promise<void>;
   clearCart: () => Promise<void>;
   
@@ -51,14 +51,14 @@ export const useCartStore = create<CartState>((set, get) => ({
     }
   },
 
-  updateQuantity: async (cartItemId, variantId, newQuantity) => {
+  updateQuantity: async (cartItemId, newQuantity) => {
     try {
       // تحديث محلي فوري (Optimistic Update) لتجربة مستخدم سريعة
       set((state) => ({
         items: state.items.map((i) => (i.id === cartItemId ? { ...i, quantity: newQuantity } : i)),
       }));
 
-      await cartService.addToCart({ product_variant_id: variantId, quantity: newQuantity });
+      await cartService.updateQuantity(cartItemId, newQuantity);
       
       // مزامنة نهائية مع السيرفر
       const items = await cartService.getCartItems();

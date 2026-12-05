@@ -92,6 +92,7 @@ export const storeApi = {
   
   getCart: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.cart.list)),
   addToCart: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.cart.add, data)),
+  updateCartItem: <T = unknown>(id: string | number, data: { quantity: number }) => request<T>(() => axiosInstance.put(API_ENDPOINTS.cart.update(id), data)),
   removeFromCart: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.cart.destroy(id))),
   clearCart: <T = any>() => request<T>(() => axiosInstance.delete(API_ENDPOINTS.cart.clear)),
   

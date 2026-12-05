@@ -1,6 +1,7 @@
 // src/features/cart/services/cartService.ts
 
 import { storeApi } from "@/api/client";
+import type { SuccessApiResponse } from "@/shared/types/api.types";
 import type { ICartItem } from "../model/types/cart.types";
 
 export const cartService = {
@@ -14,10 +15,21 @@ export const cartService = {
     },
 
     /**
-     * Add or update an item variant in the cart.
+     * Add the requested quantity to an item variant in the cart.
      */
     addToCart: async (payload: { product_variant_id: number | string; quantity: number }): Promise<ICartItem> => {
         const response = await storeApi.addToCart(payload);
+
+        return response.data.cart_item;
+    },
+
+    /**
+     * Set the exact quantity of an existing cart item.
+     */
+    updateQuantity: async (id: string | number, quantity: number): Promise<ICartItem> => {
+        const response = await storeApi.updateCartItem<
+            SuccessApiResponse<{ cart_item: ICartItem }>
+        >(id, { quantity });
 
         return response.data.cart_item;
     },

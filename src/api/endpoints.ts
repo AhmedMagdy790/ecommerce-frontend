@@ -44,6 +44,7 @@ export const API_ENDPOINTS = {
   cart: {
     list: "/cart",
     add: "/cart",
+    update: (id: string | number) => `/cart/${id}`,
     destroy: (id: string | number) => `/cart/${id}`,
     clear: "/cart/clear"
   },

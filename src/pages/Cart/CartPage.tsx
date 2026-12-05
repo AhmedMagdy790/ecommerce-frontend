@@ -19,10 +19,11 @@ export default function CartPage() {
   const {
     cartItems,
     isLoading,
-    addToCart,
+    updateQuantity,
     removeFromCart,
     clearCart,
     isAdding,
+    isUpdating,
     isRemoving,
     isClearing,
   } = useCart();
@@ -32,9 +33,9 @@ export default function CartPage() {
   // Handlers المدعومة بالتحديث الفوري عبر الـ Hook
   const handleIncrease = async (cartItemId: number | string) => {
     const item = cartItems.find((i: ICartItem) => i.id === cartItemId);
-    if (item && item.variant) {
-      await addToCart({
-        product_variant_id: Number(item.variant.id),
+    if (item) {
+      await updateQuantity({
+        id: item.id,
         quantity: item.quantity + 1,
       });
     }
@@ -42,14 +43,14 @@ export default function CartPage() {
 
   const handleDecrease = async (cartItemId: number | string) => {
     const item = cartItems.find((i: ICartItem) => i.id === cartItemId);
-    if (item && item.variant) {
+    if (item) {
       if (item.quantity <= 1) {
         await removeFromCart(cartItemId);
         return;
       }
 
-      await addToCart({
-        product_variant_id: Number(item.variant.id),
+      await updateQuantity({
+        id: item.id,
         quantity: item.quantity - 1,
       });
     }
@@ -130,7 +131,7 @@ export default function CartPage() {
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_400px]">
           {/* Cart Items List */}
           <section className="w-full relative">
-            {(isAdding || isRemoving || isClearing) && (
+            {(isAdding || isUpdating || isRemoving || isClearing) && (
               <div className="absolute inset-0 bg-black/5 dark:bg-white/5 z-10 rounded-panel transition-all backdrop-blur-[1px]" />
             )}
 
@@ -151,7 +152,7 @@ export default function CartPage() {
               discount={discount}
               total={total}
               currency="EGP"
-              loading={isLoading || isAdding || isRemoving}
+              loading={isLoading || isAdding || isUpdating || isRemoving}
             />
           </aside>
         </div>

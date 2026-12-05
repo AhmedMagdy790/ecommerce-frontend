@@ -56,16 +56,16 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
 
   const isStockAvailable = stock > 0;
 
-  const { addToCart } = useCart();
+  const { addToCart, isAdding } = useCart();
 
   const handleAddToCart = async (payload: { productId: string | number; quantity: number; variants?: { size?: string; color?: string } }) => {
     if (availableSizes.length > 0 && !selectedSize) {
       setErrorMessage(t("errors.selectSize", { defaultValue: lang === "ar" ? "يرجى اختيار المقاس المناسب" : "Please select a size" }));
-      return;
+      return false;
     }
     if (availableColors.length > 0 && !selectedColor) {
       setErrorMessage(t("errors.selectColor", { defaultValue: lang === "ar" ? "يرجى اختيار اللون المناسب" : "Please select a color" }));
-      return;
+      return false;
     }
 
 
@@ -75,13 +75,14 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
           ? "يرجى اختيار نسخة متاحة من المنتج"
           : "Please select an available product variant",
       );
-      return;
+      return false;
     }
 
     await addToCart({
       product_variant_id: selectedVariant.id,
       quantity: payload.quantity,
     });
+    return true;
   };
 
 
@@ -227,6 +228,7 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
         productId={String(product.id)}
         stock={isStockAvailable}
         maxStock={stock}
+        isAdding={isAdding}
         variants={{
           size: selectedSize,
           color: selectedColor,

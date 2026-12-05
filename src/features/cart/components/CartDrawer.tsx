@@ -16,9 +16,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
     cartItems: items,
     totalItems,
     isLoading,
-    addToCart,
+    updateQuantity,
     removeFromCart,
     isAdding,
+    isUpdating,
     isRemoving,
     isClearing,
   } = useCart();
@@ -54,10 +55,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
     return sum + price * Number(item.quantity || 1);
   }, 0);
 
-  const handleUpdateQuantity = async (variantId: number | string, newQuantity: number) => {
+  const handleUpdateQuantity = async (cartItemId: number | string, newQuantity: number) => {
     if (newQuantity <= 0) return;
-    await addToCart({
-      product_variant_id: variantId,
+    await updateQuantity({
+      id: cartItemId,
       quantity: newQuantity,
     });
   };
@@ -97,7 +98,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
           {/* Cart Items List */}
           <div className="flex-1 overflow-y-auto p-4 custom-scrollbar relative">
-            {(isLoading || isAdding || isRemoving || isClearing) && (
+            {(isLoading || isAdding || isUpdating || isRemoving || isClearing) && (
               <div className="absolute inset-0 bg-black/5 dark:bg-white/5 z-10 flex items-center justify-center backdrop-blur-[1px]">
                 <Loader2 className="animate-spin text-primary" size={32} />
               </div>
@@ -175,7 +176,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                             <button
                               type="button"
                               onClick={() =>
-                                handleUpdateQuantity(variant?.id ?? item.product_variant_id, item.quantity - 1)
+                                handleUpdateQuantity(item.id, item.quantity - 1)
                               }
                               className="px-2 py-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
                             >
@@ -187,7 +188,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                             <button
                               type="button"
                               onClick={() =>
-                                handleUpdateQuantity(variant?.id ?? item.product_variant_id, item.quantity + 1)
+                                handleUpdateQuantity(item.id, item.quantity + 1)
                               }
                               className="px-2 py-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
                             >

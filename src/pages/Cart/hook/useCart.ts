@@ -43,7 +43,9 @@ export function useCart() {
       // تحديث مؤقت في الكاش المحلي لكي يظهر المنتج فوراً
       queryClient.setQueryData<ICartItem[]>(CART_QUERY_KEY, (old = []) => {
         const existingIndex = old.findIndex(
-          (item) => item.variant?.id === newItem.product_variant_id || item.id === newItem.product_variant_id
+          (item) =>
+            Number(item.product_variant_id ?? item.variant?.id) ===
+            Number(newItem.product_variant_id)
         );
 
         if (existingIndex > -1) {
@@ -51,7 +53,7 @@ export function useCart() {
           const updated = [...old];
           updated[existingIndex] = {
             ...updated[existingIndex],
-            quantity: newItem.quantity,
+            quantity: updated[existingIndex].quantity + newItem.quantity,
           };
           return updated;
         }
@@ -62,13 +64,56 @@ export function useCart() {
 
       return { previousCart };
     },
+    onSuccess: (addedItem) => {
+      queryClient.setQueryData<ICartItem[]>(CART_QUERY_KEY, (currentCart = []) => {
+        const existingIndex = currentCart.findIndex(
+          (item) =>
+            Number(item.product_variant_id ?? item.variant?.id) ===
+            Number(addedItem.product_variant_id ?? addedItem.variant?.id)
+        );
+
+        if (existingIndex === -1) {
+          return [...currentCart, addedItem];
+        }
+
+        const updatedCart = [...currentCart];
+        updatedCart[existingIndex] = addedItem;
+        return updatedCart;
+      });
+    },
     onError: (_err, _newItem, context) => {
       if (context?.previousCart) {
         queryClient.setQueryData(CART_QUERY_KEY, context.previousCart);
       }
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
+  });
+
+  const updateQuantityMutation = useMutation({
+    mutationFn: ({ id, quantity }: { id: string | number; quantity: number }) =>
+      cartService.updateQuantity(id, quantity),
+    onMutate: async ({ id, quantity }) => {
+      await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY });
+      const previousCart = queryClient.getQueryData<ICartItem[]>(CART_QUERY_KEY);
+
+      queryClient.setQueryData<ICartItem[]>(CART_QUERY_KEY, (old = []) =>
+        old.map((item) =>
+          item.id === id ? { ...item, quantity } : item
+        )
+      );
+
+      return { previousCart };
+    },
+    onSuccess: (updatedItem) => {
+      queryClient.setQueryData<ICartItem[]>(CART_QUERY_KEY, (currentCart = []) =>
+        currentCart.map((item) =>
+          item.id === updatedItem.id ? updatedItem : item
+        )
+      );
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousCart) {
+        queryClient.setQueryData(CART_QUERY_KEY, context.previousCart);
+      }
     },
   });
 
@@ -126,6 +171,9 @@ export function useCart() {
     
     addToCart: addToCartMutation.mutateAsync,
     isAdding: addToCartMutation.isPending,
+
+    updateQuantity: updateQuantityMutation.mutateAsync,
+    isUpdating: updateQuantityMutation.isPending,
     
     removeFromCart: removeFromCartMutation.mutateAsync,
     isRemoving: removeFromCartMutation.isPending,
