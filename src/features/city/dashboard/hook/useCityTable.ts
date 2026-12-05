@@ -1,14 +1,14 @@
 // src/features/cities/hook/useCityTable.ts
 
-import { useCallback, useMemo, useEffect, useRef } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { FilterField } from "@/shared/components/DataTable/FiltterDataTable";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useCityStore } from "../../model/store/city.store";
 import type { CityFilters } from "../../model/types/city.types";
 import { getCityFilters } from "../constants/getCityFilters";
-import { useCountryStore } from "@/features/country/model/store/useCountryStore";
 import { cityStatsStore } from "../../model/store/CityStatusHooks";
+import { useCountryOptions } from "@/features/country/hooks/useCountryOptions";
 
 export function useCityTable() {
   const { t } = useTranslation("common");
@@ -25,6 +25,7 @@ export function useCityTable() {
     sortDirection,
     setSearch,
     setFilters,
+    resetFilters,
     setPage,
     showTrashed,
     setShowTrashed,
@@ -39,89 +40,63 @@ export function useCityTable() {
       (state) => state.stats
     );
 
-  const {
-    fetch: fetchCountry,
-    items: itemsCountry
-  } = useCountryStore();
-
-  useEffect(() => {
-    const params: CityFilters = {
-      page,
-      per_page: perPage,
-      search,
-      sort_by: sortBy,
-      sort_direction: sortDirection,
-      ...filters,
-    };
-
-    fetchCountry();
-    fetch(params);
-  }, [
-    page,
-    perPage,
-    search,
-    sortBy,
-    sortDirection,
-    filters,
-    fetch,
-    fetchCountry
-  ]);
-
-  const lastFiltersRef = useRef(JSON.stringify(filters));
-  const pageRef = useRef(page);
-  const perPageRef = useRef(perPage);
-  const searchRef = useRef(search);
-  const filtersRef = useRef(filters);
-
-  useEffect(() => {
-    pageRef.current = page;
-    perPageRef.current = perPage;
-    searchRef.current = search;
-    filtersRef.current = filters;
-  }, [page, perPage, search, filters]);
+  const { countryOptions } = useCountryOptions();
 
   const handleServerFilterOrPageChange = useCallback(
     (params: unknown) => {
-      const queryParams = (params as Record<string, any>) || {};
-      const currentPage = pageRef.current;
-      const currentPerPage = perPageRef.current;
-      const currentSearch = searchRef.current;
-      const currentFilters = filtersRef.current;
+      const queryParams = (params as Record<string, unknown> | null) ?? {};
 
-      if (queryParams.page !== undefined && Number(queryParams.page) !== currentPage) {
-        setPage(Number(queryParams.page));
-        return;
-      }
+      const {
+        page: nextPage,
+        per_page: nextPerPage,
+        search: nextSearch,
+        ...incomingFilters
+      } = queryParams;
 
-      if (queryParams.per_page !== undefined && Number(queryParams.per_page) !== currentPerPage) {
-        setPerPage(Number(queryParams.per_page));
-        setPage(1);
-        return;
-      }
+      const normalizedFilters: CityFilters = {};
+      Object.entries(incomingFilters).forEach(([key, value]) => {
+        if (value !== "" && value !== null && value !== undefined) {
+          normalizedFilters[key] = value;
+        }
+      });
 
-      if (queryParams.search !== undefined && queryParams.search !== currentSearch) {
-        setSearch(queryParams.search);
-        setPage(1);
-        return;
-      }
+      const targetPage = Number(nextPage ?? 1);
+      const targetPerPage = Number(nextPerPage ?? perPage);
+      const targetSearch =
+        typeof nextSearch === "string" ? nextSearch : search;
 
-      const { search: _, page: __, per_page: ___, filters: explicitFilters, ...restFilters } = queryParams;
-      const incomingFilters = explicitFilters ?? restFilters;
-      const incomingFiltersString = JSON.stringify(incomingFilters);
-      const currentFiltersString = JSON.stringify(currentFilters);
+      resetFilters();
+      setFilters(normalizedFilters);
+      setPerPage(targetPerPage);
+      setPage(targetPage);
+      setSearch(targetSearch);
 
-      if (incomingFiltersString !== currentFiltersString && incomingFiltersString !== lastFiltersRef.current) {
-        lastFiltersRef.current = incomingFiltersString;
-        setFilters(incomingFilters);
-        setPage(1);
-      }
+      fetch({
+        page: targetPage,
+        per_page: targetPerPage,
+        search: targetSearch,
+        sort_by: sortBy,
+        sort_direction: sortDirection,
+        ...normalizedFilters,
+      });
     },
-    [setSearch, setPage, setPerPage, setFilters]
-  );
+    [
+      perPage,
+      search,
+      sortBy,
+      sortDirection,
+      setFilters,
+      resetFilters,
+      setPage,
+      setPerPage,
+      setSearch,
+      fetch,
+    ]
+);
 
   const cityFilters: FilterField<CityFilters>[] = useMemo(
-    () => getCityFilters(t, itemsCountry, lang),
-    [t, itemsCountry, lang]
+    () => getCityFilters(t, countryOptions, lang),
+    [t, countryOptions, lang]
   );
 
   return {
@@ -135,17 +110,14 @@ export function useCityTable() {
     stats: countryStats,
     handleServerFilterOrPageChange,
     reload: () => {
-      const params: CityFilters = {
+      fetch({
         page,
-        per_per: perPage, // ملاحظة: تأكد إن كانت per_per أو per_page بحسب الـ interface لديك
         per_page: perPage,
         search,
         sort_by: sortBy,
         sort_direction: sortDirection,
         ...filters,
-      };
-       
-      fetch(params);
+      });
     },
   };
 }
