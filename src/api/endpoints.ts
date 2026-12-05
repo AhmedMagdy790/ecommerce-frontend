@@ -65,6 +65,7 @@ export const API_ENDPOINTS = {
 
   shipping: {
     options: "/shipping/options",
+    couriers: "/shipping/couriers",
     calculate: "/shipping/calculate",
     availableRates: (cityId: string | number) => `/shipping/cities/${cityId}/rates`,
   },
@@ -176,6 +177,7 @@ export const API_ENDPOINTS = {
 
     couriers: {
       list: "/admin/couriers",
+      options: "/admin/couriers/options",
       store: "/admin/couriers",
       trashed: "/admin/couriers/trashed",
       update: (id: string | number) => `/admin/couriers/${id}`,

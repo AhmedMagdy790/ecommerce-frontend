@@ -95,7 +95,6 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
                 handleCountryChange(Number(countryId));
                 setValue("city_id", 0);
               }}
-              error={errors.city_id?.message}
             />
 
             {/* 2. اختيار شركة الشحن */}

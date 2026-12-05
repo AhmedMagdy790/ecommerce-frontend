@@ -8,5 +8,8 @@ export type ShippingCourierListResponse = SuccessApiResponse<{
     pagination: PaginationMeta,
     stats: ShippingStats
 }>;
+export type ShippingCourierOptionsResponse = SuccessApiResponse<{
+  couriers: ShippingCourier<TranslatedText>[];
+}>;
 export type ShippingCourierSingleResponse = SuccessApiResponse<{ courier: ShippingCourier<TranslatedText> }>;
 export type ShippingCourierDeleteResponse = SuccessApiResponse<null>;  

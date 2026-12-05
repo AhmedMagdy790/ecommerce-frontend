@@ -105,6 +105,7 @@ export const storeApi = {
 
 
   // Shipping
+  optionsShippingAll: <T = any>() => request<T>(() => axiosInstance.get( API_ENDPOINTS.shipping.couriers)),
   optionsShipping: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post( API_ENDPOINTS.shipping.options, data)),
   calculateShipping: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.shipping.calculate, data)),
   availableRatesShipping: <T = any>(
@@ -234,6 +235,7 @@ export const adminApi = {
 
   // Couriers
   getCouriers: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.couriers.list, { params })),
+  getCouriersOptions: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.couriers.options)),
   createCourier: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.couriers.store, data)),
   getTrashedCouriers: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.couriers.trashed, { params })),
   updateCourier: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.put(API_ENDPOINTS.admin.couriers.update(id), data), { showSuccess: true}),

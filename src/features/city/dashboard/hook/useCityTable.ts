@@ -3,7 +3,6 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { FilterField } from "@/shared/components/DataTable/FiltterDataTable";
-import { useLang } from "@/shared/context/LanguageContext";
 import { useCityStore } from "../../model/store/city.store";
 import type { CityFilters } from "../../model/types/city.types";
 import { getCityFilters } from "../constants/getCityFilters";
@@ -12,7 +11,6 @@ import { useCountryOptions } from "@/features/country/hooks/useCountryOptions";
 
 export function useCityTable() {
   const { t } = useTranslation("common");
-  const { lang } = useLang();
 
 
   const {
@@ -95,8 +93,8 @@ export function useCityTable() {
 );
 
   const cityFilters: FilterField<CityFilters>[] = useMemo(
-    () => getCityFilters(t, countryOptions, lang),
-    [t, countryOptions, lang]
+    () => getCityFilters(t, countryOptions),
+    [t, countryOptions]
   );
 
   return {

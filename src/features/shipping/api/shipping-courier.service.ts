@@ -8,12 +8,16 @@ import type {
 import type { ShippingCourier, ShippingFilters } from "../model/types/shipping.types";
 import type { CreateShippingCourierDto, UpdateShippingCourierDto } from "../model/types/shipping.dto";
 import type { TranslatedText } from "@/shared/types/types";
-import type { ShippingCourierListResponse } from "../model/types/shipping.api";
+import type { ShippingCourierListResponse, ShippingCourierOptionsResponse } from "../model/types/shipping.api";
 
 export const shippingCourierServices = {
 
   getAll(params?: ShippingFilters) {
     return adminApi.getCouriers<ShippingCourierListResponse>(params);
+  },
+
+  options() {
+    return adminApi.getCouriersOptions<ShippingCourierOptionsResponse>();
   },
 
   getTrashed(params?: ShippingFilters) {
