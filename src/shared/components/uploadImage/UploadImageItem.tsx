@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { X, Image as ImageIcon } from "lucide-react";
 
 import type { UploadImageEntry } from "./types";
@@ -6,7 +6,7 @@ import { useObjectUrl } from "./useObjectUrl";
 
 type Props = {
   item: UploadImageEntry;
-  onRemove: () => void;
+  onRemove: (index?: number) => void;
   index?: number;
 };
 
@@ -19,7 +19,7 @@ function getImageUrl(item: UploadImageEntry): string {
   return typeof item === "string" ? item : item.url;
 }
 
-export default function UploadImageItem({
+function UploadImageItem({
   item,
   onRemove,
   index = 0,
@@ -63,7 +63,7 @@ export default function UploadImageItem({
 
       <button
         type="button"
-        onClick={onRemove}
+        onClick={() => onRemove(index)}
         className="absolute end-1.5 top-1.5 rounded-md bg-red-500 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
         aria-label="Remove image"
       >
@@ -78,3 +78,5 @@ export default function UploadImageItem({
     </div>
   );
 }
+
+export default memo(UploadImageItem);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { UploadCloud } from "lucide-react";
 
 import UploadImageItem from "./UploadImageItem";
@@ -21,6 +21,7 @@ function isFile(value: UploadImageEntry): value is File {
 }
 
 export default function UploadImage(props: UploadImageProps) {
+  const { mode, value, onChange } = props;
   const {
     label,
     accept = "image/*",
@@ -28,6 +29,18 @@ export default function UploadImage(props: UploadImageProps) {
   } = props;
 
   const [urlInput, setUrlInput] = useState("");
+  const removeImage = useCallback((index?: number) => {
+    if (mode === "single") {
+      onChange(null);
+      return;
+    }
+
+    if (index !== undefined) {
+      onChange(
+        value.filter((_, currentIndex) => currentIndex !== index)
+      );
+    }
+  }, [mode, onChange, value]);
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -73,17 +86,6 @@ export default function UploadImage(props: UploadImageProps) {
     setUrlInput("");
   };
 
-  const removeImage = (index?: number) => {
-    if (props.mode === "single") {
-      props.onChange(null);
-      return;
-    }
-
-    props.onChange(
-      props.value.filter((_, currentIndex) => currentIndex !== index)
-    );
-  };
-
   const hasImages =
     props.mode === "single"
       ? props.value !== null
@@ -107,7 +109,7 @@ export default function UploadImage(props: UploadImageProps) {
             <div className="h-full w-full">
               <UploadImageItem
                 item={props.value}
-                onRemove={() => removeImage()}
+                onRemove={removeImage}
               />
             </div>
           ) : (
@@ -142,7 +144,7 @@ export default function UploadImage(props: UploadImageProps) {
               }
               item={item}
               index={index}
-              onRemove={() => removeImage(index)}
+              onRemove={removeImage}
             />
           ))}
 

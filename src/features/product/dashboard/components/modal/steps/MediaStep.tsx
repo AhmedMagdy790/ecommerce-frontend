@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -66,30 +67,29 @@ export default function MediaStep() {
   };
 
   // Gallery
-  const handleGalleryChange = (nextGallery: UploadImageEntry[]) => {
+  const handleGalleryChange = useCallback((nextGallery: UploadImageEntry[]) => {
     const currentGallery = getValues("gallery") ?? [];
 
-    const nextExistingIds = new Set(
-      nextGallery
-        .filter(isExistingImage)
-        .map((item) => Number(item.id))
-    );
+    const nextExistingIds = new Set<number>();
+    const updatedRemovedIds = new Set(getValues("remove_images") ?? []);
+    for (const item of nextGallery) {
+      if (isExistingImage(item)) {
+        const id = Number(item.id);
+        nextExistingIds.add(id);
+        updatedRemovedIds.delete(id);
+      }
+    }
 
-    const removedExistingIds = currentGallery
-      .filter(isExistingImage)
-      .map((item) => Number(item.id))
-      .filter((id) => !nextExistingIds.has(id));
+    for (const item of currentGallery) {
+      if (!isExistingImage(item)) continue;
 
-    const currentRemovedIds = getValues("remove_images") ?? [];
+      const id = Number(item.id);
+      if (!nextExistingIds.has(id)) {
+        updatedRemovedIds.add(id);
+      }
+    }
 
-    const updatedRemovedIds = [
-      ...new Set([
-        ...currentRemovedIds,
-        ...removedExistingIds,
-      ]),
-    ];
-
-    setValue("remove_images", updatedRemovedIds, {
+    setValue("remove_images", [...updatedRemovedIds], {
       shouldDirty: true,
     });
 
@@ -97,7 +97,7 @@ export default function MediaStep() {
       shouldValidate: true,
       shouldDirty: true,
     });
-  };
+  }, [getValues, setValue]);
 
   return (
     <div className="space-y-8 py-4">

@@ -28,6 +28,7 @@ export default function ProductGallery({
           src={activeImage}
           alt={t("productGallery.mainImage")}
           className="h-full w-full object-cover object-center transition-transform duration-700 ease-[var(--ease-default)] group-hover:scale-105"
+          decoding="async"
         />
 
         <div className="pointer-events-none absolute end-4 top-4 rounded-full bg-black/40 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
@@ -56,11 +57,13 @@ export default function ProductGallery({
                 }`}
               >
                 <img
-                  src={image.url}
+                  src={image.thumbnail_url || image.url}
                   alt={t("productGallery.thumbnailAlt", {
                     number: index + 1,
                   })}
                   className="h-full w-full object-cover object-center"
+                  loading="lazy"
+                  decoding="async"
                 />
               </button>
             );

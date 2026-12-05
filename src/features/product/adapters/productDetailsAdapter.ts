@@ -105,6 +105,10 @@ export function mapProductDetails(
     ]),
   ];
 
+  const galleryByUrl = new Map(
+    (product.gallery ?? []).map((image) => [image.url, image]),
+  );
+
   const sizes = [
     ...new Set(
       variants
@@ -145,11 +149,15 @@ export function mapProductDetails(
     image: product.image || images[0] || PLACEHOLDER,
     gallery:
       images.length > 0
-        ? images.map((url, index) => ({
-            id: `gallery-${index}`,
-            url,
-            name: `Product image ${index + 1}`,
-          }))
+        ? images.map((url, index) => {
+            const source = galleryByUrl.get(url);
+            return {
+              id: source?.id ?? `gallery-${index}`,
+              url,
+              thumbnail_url: source?.thumbnail_url,
+              name: source?.name ?? `Product image ${index + 1}`,
+            };
+          })
         : [
             {
               id: "placeholder",
