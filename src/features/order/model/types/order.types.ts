@@ -66,6 +66,12 @@ export interface Order<TText = TranslatedText | string> {
     attempts: PaymentAttempt[];
   };
 
+  payment_id: number | null;
+  payment_method: string;
+  payment_status: GatewayPaymentStatus;
+  paymentAttempts?: PaymentAttempt[];
+  latestPaymentAttempt?: PaymentAttempt | null;
+
   notes: string | null;
   cancel_reason: string | null;
 

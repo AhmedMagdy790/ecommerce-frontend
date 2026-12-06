@@ -41,21 +41,7 @@ export const OrderPaymentsModal: React.FC<OrderPaymentsModalProps> = ({
 
 
   const handleRetry = (gatewayId?: number | null) => {
-    const parsedGatewayId =  Number(gatewayId);
-    
-    retryPayment(
-      { orderId, paymentGatewayId: parsedGatewayId },
-      {
-        onSuccess: (response: any) => {
-
-
-          const checkoutUrl = response?.data?.payment?.checkout_url;
-          if (checkoutUrl) {
-            window.location.href = checkoutUrl;
-          }
-        },
-      }
-    );
+    retryPayment({ orderId, paymentGatewayId: gatewayId ?? undefined });
   };
 
   return (
@@ -120,7 +106,7 @@ export const OrderPaymentsModal: React.FC<OrderPaymentsModalProps> = ({
                 {/* 🟢 زر إعادة الدفع المخصص لهذه البوابة المحددة */}
                 <div className="flex justify-end pt-1 border-t border-[var(--color-border)]/50">
                   <button
-                    onClick={() => handleRetry(Number(attempt.payment_gateway_id))}
+                    onClick={() => handleRetry(attempt.payment_gateway_id)}
                     disabled={isRetrying}
                     className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold rounded-lg transition disabled:opacity-50"
                   >
@@ -142,7 +128,7 @@ export const OrderPaymentsModal: React.FC<OrderPaymentsModalProps> = ({
           </button>
 
           <button
-            onClick={() => handleRetry(null)}
+            onClick={() => handleRetry()}
             disabled={isRetrying}
             className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow transition disabled:opacity-50"
           >

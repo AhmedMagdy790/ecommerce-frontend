@@ -1,4 +1,3 @@
-// src/pages/Checkout/hooks/useShippingOptions.ts
 
 import { useQuery } from "@tanstack/react-query";
 import { storeApi } from "@/api/client";
@@ -10,47 +9,49 @@ export function useShippingOptions(cityId?: number | string) {
     queryFn: async () => {
       if (!cityId) return [];
 
-      const response = await storeApi.optionsShipping({ 
-        city_id: cityId 
+      const response = await storeApi.optionsShipping({
+        city_id: cityId,
       });
-      
-      const rawData = response?.data ?? response;
-      const optionsArray = rawData?.shipping_options || rawData?.rsg || rawData?.data?.shipping_options || rawData?.data || rawData;
+
+      const rawData = response?.data;
+
+      const optionsArray =
+        rawData?.shipping_options ??
+        rawData?.data?.shipping_options ??
+        [];
 
       return Array.isArray(optionsArray) ? optionsArray : [];
     },
     enabled: !!cityId,
-    staleTime: 1000 * 60 * 5, 
+    staleTime: 1000 * 60 * 5,
   });
 
-  const options: ShippingOption<string>[] = (data || []).map((item) => {
-    // استخراج السعر والتكلفة بأمان من الجذر أو من كائن rates الداخلي
-    const rateData = item.rates || {};
-    const cost = item.cost ?? rateData.cost ?? "0.00";
-    const currency = item.currency ?? rateData.currency ?? "EG";
-    const deliveryDays = rateData.delivery_days ?? item.delivery?.from ?? 1;
+  const options: ShippingOption<string>[] = (data ?? []).map((item) => {
+    const courier = item.courier;
 
     return {
       id: item.id,
-      shipping_rate_id: item.shipping_rate_id ?? item.id ?? rateData.id,
-      code: item.code,
-      name: item.name ?? "Standard Shipping",
-      description: item.description,
-      logo: item.logo,
-      logo_url: item.logo_url,
-      phone: item.phone,
-      email: item.email,
-      supports_cod: item.supports_cod ?? false,
-      is_active: item.is_active ?? true,
-      cost: cost,
-      cod_fee: item.cod_fee ?? rateData.cod_fee ?? "0.00",
-      currency: currency,
+      shipping_rate_id: item.shipping_rate_id ?? item.id,
+
+      code: courier?.code,
+      name: courier?.name ?? "",
+      description: courier?.description,
+      logo: courier?.logo,
+      logo_url: courier?.logo_url,
+      phone: courier?.phone,
+      email: courier?.email,
+
+      supports_cod: courier?.supports_cod ?? false,
+      is_active: item.is_active && courier?.is_active,
+
+      cost: item.cost,
+      cod_fee: item.cod_fee,
+      currency: item.currency,
+
       delivery: {
-        from: deliveryDays,
-        to: rateData.delivery_time ?? deliveryDays,
+        from: item.delivery?.from,
+        to: item.delivery?.to,
       },
-      rates: rateData,
-      shipping_details: item.shipping_details,
     };
   });
 

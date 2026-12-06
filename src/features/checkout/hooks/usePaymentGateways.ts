@@ -16,10 +16,11 @@ export function usePaymentGateways(countryId: number | null) {
       setLoading(true);
       setError(null);
 
-
       try {
         const result =
           await paymentService.getPaymentGateways(Number(countryId));
+
+          console.log("Payment gateways API result:", result);
 
         if (isActive) {
           setGateways(result ?? []);

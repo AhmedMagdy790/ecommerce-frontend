@@ -9,9 +9,11 @@ import {
   type CheckoutFormValues, 
   type CheckoutFormInput 
 } from "../types/checkout";
+import { useRegion } from "@/shared/context/RegionContext";
 
 export function useCheckoutForm() {
   const { cartItems } = useCart();
+  const { selectedCountry, isLoading } = useRegion();
 
   const form = useForm<CheckoutFormInput, unknown, CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
@@ -47,6 +49,14 @@ export function useCheckoutForm() {
       form.setValue("items", formattedItems, { shouldValidate: true });
     }
   }, [cartItems, form]);
+
+  useEffect(() => {
+    if (!isLoading && selectedCountry) {
+      form.setValue("country_id", selectedCountry.id, {
+        shouldValidate: false,
+      });
+    }
+  }, [selectedCountry, isLoading, form]);
 
   return form;
 }

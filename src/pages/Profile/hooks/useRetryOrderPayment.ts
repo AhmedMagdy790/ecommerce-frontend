@@ -6,14 +6,26 @@ interface RetryPaymentVariables {
   paymentGatewayId?: number;
 }
 
+interface RetryPaymentResponse {
+  data?: {
+    payment?: {
+      checkout_url?: string | null;
+    };
+  };
+}
+
 export function useRetryOrderPayment() {
   return useMutation({
     mutationFn: ({ orderId, paymentGatewayId }: RetryPaymentVariables) =>
-      orderApi.retryPayment<{ data: { checkout_url: string }}>(orderId, { payment_gateway_id: paymentGatewayId }),
+      orderApi.retryPayment<RetryPaymentResponse>(
+        orderId,
+        paymentGatewayId === undefined
+          ? {}
+          : { payment_gateway_id: paymentGatewayId },
+      ),
 
     onSuccess: (response) => {
-
-      const checkoutUrl = response?.data?.checkout_url;
+      const checkoutUrl = response?.data?.payment?.checkout_url;
 
       if (checkoutUrl) {
         window.location.assign(checkoutUrl);

@@ -17,7 +17,6 @@ export default function ShippingStep({ onNext, onBack }: ShippingStepProps) {
 
   const cityId = watch("city_id");
   const selectedShippingId = watch("shipping_method_id");
-  const currency = watch("currency") || "USD";
 
   // استخدام ShippingOption | null بوضوح تام ودون تعقيد
   const handleShippingChange = (option: ShippingOption | null) => {
@@ -40,7 +39,6 @@ export default function ShippingStep({ onNext, onBack }: ShippingStepProps) {
         cityId={cityId}
         value={selectedShippingId}
         onChange={handleShippingChange}
-        currency={currency}
       />
 
       {errors.shipping_method_id && (

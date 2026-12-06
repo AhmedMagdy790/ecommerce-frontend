@@ -27,6 +27,7 @@ export interface RawOrder {
     shipping_cost: number;
     sub_total: number;
     total_amount: number;
+    is_shipping_free: boolean;
   };
   city: {
     id: number;
@@ -41,8 +42,8 @@ export interface RawOrder {
       name: string;
       code: string;
       logo: string | null;
-      tracking_url: string;
-    };
+      tracking_url: string | null;
+    } | null;
     address: string;
     tracking_number: string | null;
   };
@@ -51,7 +52,7 @@ export interface RawOrder {
   cancel_reason: string | null;
   created_at: string;
   updated_at: string;
-  items: OrderItem;
+  items: OrderItem[];
 }
 
 
@@ -82,13 +83,12 @@ export interface MappedOrderViewModel {
 }
 
 export function mapOrderToViewModel(order: Order<string>): MappedOrderViewModel {
-
   const amounts = order?.amounts;
   const shipping = order?.shipping;
-  const courier = order?.shipping?.courier;
+  const courier = shipping?.courier;
   const customer = order?.customer;
   const cityName = order?.city?.name ?? "";
-  const rawItems = order?.items || [];
+  const rawItems = order?.items ?? [];
 
   const items: OrderItem[] = rawItems.map((item: OrderItem) => ({
     id: item.id,
@@ -108,10 +108,10 @@ export function mapOrderToViewModel(order: Order<string>): MappedOrderViewModel 
     id: order?.id ?? "",
     orderNumber: order?.order_number ?? "",
     status: order?.status ?? "pending",
-    paymentStatus: order.status ?? "unpaid",
-    paymentMethod: order.payment.method ?? "online",
+    paymentStatus: order?.payment_status ?? "unpaid",
+    paymentMethod: order?.payment_method ?? "online",
     shippingAddress: shipping?.address ?? "-",
-    cityName: cityName ?? "",
+    cityName,
     courierName: courier?.name ?? null,
     customerName: customer?.name ?? "-",
     customerEmail: customer?.email ?? null,

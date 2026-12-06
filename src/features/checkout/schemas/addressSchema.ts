@@ -14,7 +14,14 @@ export const addressSchema = z.object({
     .optional()
     .or(z.literal('')),
 
-  city_id: z.number().int().positive(),
+  country_id: z.number().int().positive(),
+
+  city_id: z
+    .number({
+      error: "Please select a city",
+    })
+    .int()
+    .positive(),
 });
 
 export type AddressFormValues = z.infer<typeof addressSchema>;

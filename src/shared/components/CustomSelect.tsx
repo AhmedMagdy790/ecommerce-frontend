@@ -48,7 +48,7 @@ export default function CustomSelect({
 
   // تحديد الخيارات المحددة (سواء كانت قيمة مفردة أو مصفوفة)
   const selectedOptions = useMemo(() => {
-    console.log("value selct", value)
+
     if (value === undefined || value === null || value === "") return [];
     if (isMulti && Array.isArray(value)) {
       return options?.filter((o) => value.map(String).includes(String(o.value).trim())) || [];

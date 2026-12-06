@@ -64,15 +64,27 @@ export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressF
                 onChange={(val) => {
                   const countryId = val ? Number(val) : undefined;
                   field.onChange(countryId);
-                  
-                  const selectedCountry = countries.find((c) => c.id === countryId);
-                  const countryName = selectedCountry?.name;
 
-                  if (setValue) {
-                    setValue("country", countryName, { shouldValidate: true });
-                    setValue("city_id", undefined, { shouldValidate: true });
-                    setValue("city", "", { shouldValidate: true });
-                  }
+                  const selectedCountry = countries.find((c) => c.id === countryId);
+
+                  setValue("country", selectedCountry?.name ?? "", {
+                    shouldValidate: false,
+                    shouldDirty: true,
+                  });
+
+                  setValue("city_id", undefined, {
+                    shouldValidate: false,
+                    shouldDirty: true,
+                  });
+
+                  setValue("city", "", {
+                    shouldValidate: false,
+                    shouldDirty: true,
+                  });
+
+                  // إزالة أي خطأ قديم متعلق بالمدينة
+                  // دون تشغيل التحقق مرة أخرى
+                  // clearErrors("city_id");
                 }}
                 error={errors.country_id?.message ? String(errors.country_id.message) : countriesError || undefined}
               />

@@ -11,36 +11,28 @@ interface ShippingMethodProps {
   cityId?: number | string;
   value?: number | string | null;
   onChange: (option: ShippingOption | null) => void;
-  currency?: string;
 }
 
 export default function ShippingMethod({
   cityId,
   value,
-  onChange,
-  currency = "USD",
+  onChange
 }: ShippingMethodProps) {
   const { t } = useTranslation("checkout");
-  const { isRTL, lang } = useLang();
+  const { isRTL } = useLang();
   const { options, loading, error } = useShippingOptions(cityId);
 
   if (!cityId) {
     return (
-      <section 
-        dir={isRTL ? "rtl" : "ltr"} 
+      <section
+        dir={isRTL ? "rtl" : "ltr"}
         className="rounded-panel border border-border bg-surface p-6 shadow-xs"
       >
-        <h2 
-          className="mb-4 text-xl font-bold text-text-primary"
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-        >
-          {t("shipping.title", { defaultValue: lang === "ar" ? "طريقة الشحن" : "Shipping Method" })}
+        <h2 className="mb-4 text-xl font-bold text-text-primary">
+          {t("shipping.title")}
         </h2>
-        <p 
-          className="text-sm text-text-secondary"
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-        >
-          {t("shipping.selectCityFirst", { defaultValue: lang === "ar" ? "يرجى تحديد المدينة أولاً لعرض خيارات الشحن المتاحة." : "Please select a city first to view shipping options." })}
+        <p className="text-sm text-text-secondary">
+          {t("shipping.selectCityFirst")}
         </p>
       </section>
     );
@@ -48,15 +40,12 @@ export default function ShippingMethod({
 
   if (loading) {
     return (
-      <section 
-        dir={isRTL ? "rtl" : "ltr"} 
+      <section
+        dir={isRTL ? "rtl" : "ltr"}
         className="rounded-panel border border-border bg-surface p-6 shadow-xs"
       >
-        <h2 
-          className="mb-6 text-xl font-bold text-text-primary"
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-        >
-          {t("shipping.title", { defaultValue: lang === "ar" ? "طريقة الشحن" : "Shipping Method" })}
+        <h2 className="mb-6 text-xl font-bold text-text-primary">
+          {t("shipping.title")}
         </h2>
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -67,40 +56,28 @@ export default function ShippingMethod({
 
   if (error) {
     return (
-      <section 
-        dir={isRTL ? "rtl" : "ltr"} 
+      <section
+        dir={isRTL ? "rtl" : "ltr"}
         className="rounded-panel border border-border bg-surface p-6 shadow-xs"
       >
-        <h2 
-          className="mb-4 text-xl font-bold text-text-primary"
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-        >
-          {t("shipping.title", { defaultValue: lang === "ar" ? "طريقة الشحن" : "Shipping Method" })}
+        <h2 className="mb-4 text-xl font-bold text-text-primary">
+          {t("shipping.title")}
         </h2>
         <p className="text-sm text-red-600 dark:text-red-400 font-medium">{error}</p>
       </section>
     );
   }
 
-  const radioOptions: RadioOption[] = options.map((option: ShippingOption<string>) => {
+  const radioOptions: RadioOption[] = options.map((option) => {
     const optionId = option.shipping_rate_id ?? option.id;
-    const courierName = option.name || t("shipping.defaultCourier", { defaultValue: lang === "ar" ? "الشحن القياسي" : "Standard Shipping" });
 
-    const cost = Number(option.cost ?? 0);
-    const currencySymbol = option.currency || currency;
-
-    const deliveryFrom = option.delivery?.from ?? 1;
-    const deliveryTo = option.delivery?.to ?? deliveryFrom;
-
-    const formattedCost = cost === 0
-      ? t("shipping.free", { defaultValue: lang === "ar" ? "مجاني" : "Free" })
-      : `${currencySymbol} ${cost.toFixed(2)}`;
-
-    const estimatedDaysText = t("shipping.estimatedDays", {
-      defaultValue: lang === "ar" ? `التوصيل المتوقع: ${deliveryFrom} - ${deliveryTo} أيام` : `Estimated delivery: ${deliveryFrom} - ${deliveryTo} days`,
-      from: deliveryFrom,
-      to: deliveryTo,
-    });
+    const cost = Number(option.cost);
+    const deliveryFrom = option.delivery?.from;
+    const deliveryTo = option.delivery?.to;
+    const days =
+      deliveryFrom === deliveryTo
+        ? deliveryFrom
+        : `${deliveryFrom} - ${deliveryTo}`;
 
     return {
       value: optionId,
@@ -110,54 +87,56 @@ export default function ShippingMethod({
             <div className="text-primary p-2 rounded-card bg-surface-secondary border border-border">
               <Truck size={20} />
             </div>
-            <span 
-              className="font-semibold text-text-primary"
-              style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-            >
-              {courierName}
+            <span className="font-semibold text-text-primary">
+              {option.name}
             </span>
           </div>
-
           <span className="font-bold text-text-primary">
-            {formattedCost}
+            {Number.isFinite(cost)
+              ? cost === 0
+                ? t("shipping.free")
+                : `${option.currency} ${cost.toFixed(2)}`
+              : ""}
           </span>
         </div>
       ),
-      description: estimatedDaysText,
+      description: t("shipping.estimatedDays", { days }),
     };
   });
 
   const handleRadioChange = (selectedId: string | number) => {
-    if (value !== undefined && value !== null && value !== "" && String(value) === String(selectedId)) {
+    const matchedOption = options.find((option) =>
+      String(option.shipping_rate_id ?? option.id) === String(selectedId),
+    );
+
+    if (!matchedOption) {
       onChange(null);
       return;
     }
 
-    const matchedOption = options.find(
-      (opt) => String(opt.shipping_rate_id ?? opt.id) === String(selectedId)
-    );
+    if (
+      value != null &&
+      String(value) === String(selectedId)
+    ) {
+      onChange(null);
+      return;
+    }
 
-    onChange(matchedOption || null);
+    onChange(matchedOption);
   };
 
   return (
-    <section 
-      dir={isRTL ? "rtl" : "ltr"} 
+    <section
+      dir={isRTL ? "rtl" : "ltr"}
       className="rounded-panel border border-border bg-surface p-6 shadow-xs"
     >
-      <h2 
-        className="mb-6 text-xl font-bold text-text-primary border-b border-border pb-4"
-        style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-      >
-        {t("shipping.title", { defaultValue: lang === "ar" ? "طريقة الشحن" : "Shipping Method" })}
+      <h2 className="mb-6 text-xl font-bold text-text-primary border-b border-border pb-4">
+        {t("shipping.title")}
       </h2>
 
       {options.length === 0 ? (
-        <p 
-          className="text-sm text-text-secondary"
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
-        >
-          {t("shipping.noOptions", { defaultValue: lang === "ar" ? "لا توجد طرق شحن متاحة لهذه المدينة." : "No shipping methods available for this city." })}
+        <p className="text-sm text-text-secondary">
+          {t("shipping.noOptions")}
         </p>
       ) : (
         <RadioGroup

@@ -10,6 +10,9 @@ export const mapOrderData = (rawApiData: any): Order<string> => {
         id: rawApiData.id,
         user_id: rawApiData.user_id ?? null,
         coupon_id: rawApiData.coupon_id ?? null,
+        payment_id: rawApiData.payment_id ?? null,
+        payment_method: rawApiData.payment_method ?? rawApiData.payment?.method ?? "online",
+        payment_status: rawApiData.payment_status ?? rawApiData.payment?.status ?? "unpaid",
         order_number: rawApiData.order_number ?? "",
         idempotency_key: "",
 

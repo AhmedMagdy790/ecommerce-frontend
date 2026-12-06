@@ -112,7 +112,6 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
         cityId={currentCityId}
         value={selectedShippingId}
         onChange={handleShippingChange}
-        currency={currency}
       />
 
       {errors.shipping_rate_id && (

@@ -20,8 +20,6 @@ export default function NavbarMoreMenu() {
     (state) => state.activeLanguages
   );
 
-  console.log("activeLanguages", activeLanguages)
-
   const showLanguageSwitcher = activeLanguages.length > 1;
 
   const closeDropdown = () => setIsOpen(false);
