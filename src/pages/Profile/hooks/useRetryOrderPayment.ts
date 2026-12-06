@@ -1,23 +1,50 @@
 import { orderApi } from "@/api/client";
-import { useMutation } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-interface RetryPaymentVariables {
-  orderId: string | number;
-  paymentGatewayId?: number;
+
+interface PaymentGateway {
+  id: number;
+  name: string;
+  slug: string;
+  type: string;
+  logo: string | null;
+  icon_name?: string | null;
+  extra_fees: number;
+  description?: string | null;
 }
 
-interface RetryPaymentResponse {
+interface PaymentGatewaysResponse {
   data?: {
-    payment?: {
-      checkout_url?: string | null;
-    };
+    gateways: PaymentGateway[];
   };
 }
 
-export function useRetryOrderPayment() {
-  return useMutation({
-    mutationFn: ({ orderId, paymentGatewayId }: RetryPaymentVariables) =>
-      orderApi.retryPayment<RetryPaymentResponse>(
+interface RetryPaymentVariables {
+  paymentGatewayId?: number;
+}
+
+
+export function useRetryOrderPayment(
+  orderId: string | number,
+  enabled = true
+) {
+  const queryClient = useQueryClient();
+
+  const gatewaysQuery = useQuery({
+    queryKey: ["orders", orderId, "payment-gateways"],
+    queryFn: () =>
+      orderApi.getPaymentGateways<PaymentGatewaysResponse>(orderId),
+    enabled: enabled && !!orderId,
+    staleTime: 0,
+  });
+
+  const retryMutation = useMutation({
+    mutationFn: ({ paymentGatewayId }: RetryPaymentVariables) =>
+      orderApi.retryPayment(
         orderId,
         paymentGatewayId === undefined
           ? {}
@@ -31,5 +58,21 @@ export function useRetryOrderPayment() {
         window.location.assign(checkoutUrl);
       }
     },
+    onError: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["my-orders"],
+      });
+    },
   });
+
+  return {
+    gateways: gatewaysQuery.data?.data?.gateways ?? [],
+    gatewaysLoading: gatewaysQuery.isLoading,
+    gatewaysError: gatewaysQuery.error,
+
+    retryPayment: retryMutation.mutate,
+    retryPaymentAsync: retryMutation.mutateAsync,
+    retryLoading: retryMutation.isPending,
+    retryError: retryMutation.error,
+  };
 }

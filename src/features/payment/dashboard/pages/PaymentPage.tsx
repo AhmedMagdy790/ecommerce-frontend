@@ -61,7 +61,7 @@ export default function PaymentGatewaysPage() {
       <div className="flex justify-between items-center">
         <h1 className="text-xl lg:text-2xl font-bold text-[var(--color-text-primary)] flex items-center gap-3">
           <CreditCard className="w-6 h-6 text-[var(--color-primary)] shrink-0" />
-          <span>{lang === "ar" ? "إدارة بوابات الدفع" : "Payment Gateways Management"}</span>
+          <span>{t("manageGateways")}</span>
         </h1>
 
         <div className="flex items-center gap-3">
@@ -75,7 +75,7 @@ export default function PaymentGatewaysPage() {
           {!showTrashed && (
             <Button onClick={openCreateModal} className="flex items-center gap-2">
               <PlusIcon className="w-4 h-4" />
-              <span>{lang === "ar" ? "إضافة بوابة دفع" : "Add Gateway"}</span>
+              <span>{t("addGateway")}</span>
             </Button>
           )}
         </div>

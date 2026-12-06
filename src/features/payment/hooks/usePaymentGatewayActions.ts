@@ -37,7 +37,7 @@ export function usePaymentGatewayActions(showTrashed?: boolean) {
         cancelText: t("common.cancel", "إلغاء"),
       });
 
-      if (!result || !id) return;
+      if (!result || id == null) return;
 
       if (isPermanentDelete) {
         await forceDelete(id);

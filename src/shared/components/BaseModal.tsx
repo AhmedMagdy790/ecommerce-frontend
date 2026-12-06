@@ -72,6 +72,18 @@ export default function BaseModel({
     return () => window.removeEventListener("keydown", handleEsc);
   }, [closeModal]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+    };
+
+    window.addEventListener("keydown", handleEsc);
+
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [isOpen, closeModal]);
+
   if (!isMounted) return null;
 
   return createPortal(
@@ -79,7 +91,7 @@ export default function BaseModel({
       onClick={closeModal}
       className={` 
         fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center p-3
-        bg-black/60 backdrop-blur-md
+        bg-[var(--overlay)] backdrop-blur-md
         transition-all duration-200
         ${show ? "opacity-100" : "opacity-0"}
         ${isExpanded || isHovered ? "lg:ms-[290px]" : "lg:ms-[90px]"}

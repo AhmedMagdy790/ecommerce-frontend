@@ -1,6 +1,37 @@
 {
   "title": "Account Settings",
   "description": "Manage your personal account preferences and control security and order settings",
+  "paymentAttempts": {
+    "title": "Payment attempts and transaction history",
+    "description": "Review payment status or retry order #{{orderId}}",
+    "empty": "No payment attempts have been recorded for this order yet.",
+    "amount": "Amount:",
+    "attemptReference": "Attempt reference:",
+    "providerReference": "Payment provider reference:",
+    "failureReason": "Failure reason:",
+    "selectGateway": "Choose a payment gateway",
+    "payWithGateway": "Pay with {{gateway}}",
+    "retryError": "Unable to start a payment attempt. Please try again.",
+    "loadingGateways": "Loading available payment gateways...",
+    "gatewayLoadError": "Could not load compatible payment gateways.",
+    "noAvailableGateways": "No active payment gateways support this order.",
+    "retryingShort": "Retrying...",
+    "retrying": "Processing...",
+    "close": "Close",
+    "retryPayment": "Retry payment",
+    "continuePayment": "Continue payment",
+    "unresolvedPayment": "This payment attempt is still in progress. Resolve it before retrying or switching gateways.",
+    "resumeExistingPayment": "Continue the existing payment session. No new payment attempt will be created.",
+    "status": {
+      "pending": "Pending",
+      "processing": "Processing",
+      "requires_action": "Action required",
+      "succeeded": "Succeeded",
+      "success": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
+  },
   "tabs": {
     "info": {
       "label": "Personal Information",

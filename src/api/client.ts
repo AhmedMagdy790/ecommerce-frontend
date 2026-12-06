@@ -323,10 +323,14 @@ export const adminApi = {
 
   // Payment Gateways
   getPaymentGateways: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.paymentGateways.list, { params })),
+  getTrashedPaymentGateways: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.paymentGateways.trashed, { params })),
   createPaymentGateway: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.paymentGateways.store, data)),
   updatePaymentGateway: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.put(API_ENDPOINTS.admin.paymentGateways.update(id), data)),
   editPaymentGateway: <T = any>(id: string | number) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.paymentGateways.edit(id))),
-  deletePaymentGateway: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.paymentGateways.destroy(id))),
+  deletePaymentGateway: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.paymentGateways.destroy(id)), { showSuccess: true}),
+  forceDeletePaymentGateway: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.paymentGateways.forceDestroy(id)), { showSuccess: true}),
+  restorePaymentGateway: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.paymentGateways.restore(id)), { showSuccess: true}),
+
   togglePaymentGatewayStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.paymentGateways.toggleStatus(id))),
   togglePaymentGatewayTestMode: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.paymentGateways.toggleTestMode(id))),
   getPaymentGatewayOptions: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.paymentGateways.paymentGatewayOptions)),
@@ -358,6 +362,11 @@ export const profileApi = {
 export const orderApi = {
   getMyOrders: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.orders.myOrders)),
   retryPayment: <T = any, D = Record<string, any>>(id: string | number, data?: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.orders.retryPayment(id), data)),
+  getPaymentGateways: <T = any>(id: string | number) =>
+  request<T>(() =>
+    axiosInstance.get(API_ENDPOINTS.orders.paymentGateways(id))
+  ),
   getOrderById: <T = any>(id: string | number) => request<T>(() => axiosInstance.get(API_ENDPOINTS.orders.details(id))),
   cancelOrder: <T = any, D = Record<string, any>>(id: string | number, data?: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.orders.cancel(id), data)),
+
 };

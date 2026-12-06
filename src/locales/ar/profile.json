@@ -1,6 +1,37 @@
 {
   "title": "إعدادات الحساب",
   "description": "إدارة إعدادات حسابك الشخصية والتحكم في الأمان وسجل الطلبات",
+  "paymentAttempts": {
+    "title": "محاولات الدفع وسجل المعاملات",
+    "description": "يمكنك متابعة حالة الدفع أو إعادة المحاولة للطلب رقم {{orderId}}",
+    "empty": "لا توجد محاولات دفع مسجلة لهذا الطلب حتى الآن.",
+    "amount": "المبلغ:",
+    "attemptReference": "مرجع المحاولة:",
+    "providerReference": "المرجع لدى مزود الدفع:",
+    "failureReason": "سبب الفشل:",
+    "selectGateway": "اختر بوابة الدفع",
+    "payWithGateway": "الدفع بواسطة {{gateway}}",
+    "retryError": "تعذرت محاولة الدفع. يرجى المحاولة مرة أخرى.",
+    "loadingGateways": "جارٍ تحميل بوابات الدفع المتاحة...",
+    "gatewayLoadError": "تعذر تحميل بوابات الدفع المتوافقة.",
+    "noAvailableGateways": "لا توجد بوابات دفع نشطة تدعم هذا الطلب.",
+    "retryingShort": "جارٍ...",
+    "retrying": "جارٍ المعالجة...",
+    "close": "إغلاق",
+    "retryPayment": "إعادة محاولة الدفع",
+    "continuePayment": "متابعة الدفع",
+    "unresolvedPayment": "محاولة الدفع ما زالت قيد المعالجة. تحقّق من حالتها قبل إعادة المحاولة أو تغيير البوابة.",
+    "resumeExistingPayment": "يمكنك متابعة جلسة الدفع الحالية دون إنشاء محاولة دفع جديدة.",
+    "status": {
+      "pending": "قيد الانتظار",
+      "processing": "قيد المعالجة",
+      "requires_action": "يتطلب إجراء",
+      "succeeded": "ناجحة",
+      "success": "ناجحة",
+      "failed": "فشلت",
+      "cancelled": "ملغاة"
+    }
+  },
   "tabs": {
     "info": {
       "label": "المعلومات الشخصية",

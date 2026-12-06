@@ -15,7 +15,7 @@ interface PaymentFormProps {
 }
 
 export default function PaymentForm({ onNext, onBack }: PaymentFormProps) {
-  console.log("Here")
+
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
   const { register, watch, setValue, formState: { errors } } = useFormContext();

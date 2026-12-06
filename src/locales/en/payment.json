@@ -1,5 +1,7 @@
 {
     "cash": "Cash",
+    "manageGateways": "Payment Gateways Management",
+    "addGateway": "Add Gateway",
     "online": "Online payment",
     "wallet": "Mobile wallet",
     "test": "Test mode",

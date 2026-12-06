@@ -37,10 +37,20 @@ export interface PaymentGateway<TText = TranslatedText | string> {
 export interface PaymentAttempt {
     id: number;
     gateway: string;
+    gateway_slug?: string | null;
     payment_gateway_id: number | null;
+    provider_payment_id?: string | null;
+    can_resume?: boolean;
     amount: string;
     currency: string;
-    status: 'pending' | 'success' | 'failed' | 'cancelled';
+    status:
+        | 'pending'
+        | 'processing'
+        | 'requires_action'
+        | 'succeeded'
+        | 'success'
+        | 'failed'
+        | 'cancelled';
     failure_reason: string | null;
     created_at: string;
 }

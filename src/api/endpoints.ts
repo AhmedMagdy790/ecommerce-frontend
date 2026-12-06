@@ -75,7 +75,10 @@ export const API_ENDPOINTS = {
     myOrders: "/orders/my-orders",
     details: (id: string | number) => `/orders/${id}`,
     cancel: (id: string | number) => `/orders/${id}/cancel`,
-    retryPayment: (id: string | number) => `/orders/${id}/retry-payment`,
+    paymentGateways: (id: string | number) =>
+      `/orders/${id}/payment-gateways`,
+    retryPayment: (id: string | number) =>
+      `/orders/${id}/retry-payment`,
   },
 
   pages: {

@@ -31,7 +31,10 @@ export const mapOrderData = (rawApiData: any): Order<string> => {
             attempts: (rawApiData.payment?.attempts || []).map((attempt: PaymentAttempt) => ({
                 id: attempt.id,
                 payment_gateway_id: attempt.payment_gateway_id,
+                provider_payment_id: attempt.provider_payment_id,
+                can_resume: attempt.can_resume,
                 gateway: attempt.gateway,
+                gateway_slug: attempt.gateway_slug,
                 amount: attempt.amount,
                 currency: attempt.currency,
                 status: attempt.status,

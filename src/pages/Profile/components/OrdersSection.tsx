@@ -18,9 +18,9 @@ import { Link } from "react-router-dom";
 
 import { useOrders } from "../hooks/useOrders";
 import { mapOrdersList } from "../../../features/order/dashboard/mappers/mapOrderData";
-import { OrderPaymentsModal } from "@/features/order/dashboard/components/OrderPaymentsModal";
 import type { Order } from "@/features/order/model/types/order.types";
 import { ROUTES } from "@/constants/navigation";
+import { OrderPaymentsModal } from "@/features/order/dashboard/components/OrderPayments/OrderPaymentsModal";
 
 const ORDER_STATUS_STYLES: Record<string, string> = {
   pending: "border-amber-200 bg-amber-50 text-amber-800",

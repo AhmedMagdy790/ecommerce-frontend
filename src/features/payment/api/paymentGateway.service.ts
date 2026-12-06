@@ -14,6 +14,10 @@ export const paymentGatewayService = {
     return adminApi.getPaymentGateways<PaymentGatewayListResponse>(params);
   },
 
+  getTrashed(params?: PaymentGatewayFilters) {
+    return adminApi.getTrashedPaymentGateways<PaymentGatewayListResponse>(params);
+  },
+
   create(payload: CreatePaymentGatewayDto) {
     return adminApi.createPaymentGateway<
       SuccessApiResponse<{ gateway: PaymentGateway }>,
@@ -42,6 +46,14 @@ export const paymentGatewayService = {
 
   delete(id: number | string) {
     return adminApi.deletePaymentGateway<SuccessApiResponse<null>>(id);
+  },
+
+  restore(id: number | string) {
+    return adminApi.restorePaymentGateway<SuccessApiResponse<{ gateway: PaymentGateway }>>(id);
+  },
+
+  forceDelete(id: number | string) {
+    return adminApi.forceDeletePaymentGateway<SuccessApiResponse<null>>(id);
   },
 
   getPaymentGatewayOptions() {
