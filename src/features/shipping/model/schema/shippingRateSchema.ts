@@ -7,6 +7,10 @@ export const shippingRateSchema = z.object({
     error: "validation.required",
   }).min(1, "validation.required"),
 
+  country_id: z.number({
+    error: "validation.required",
+  }).min(1, "validation.required"),
+
   shipping_courier_id: z.number({
     error: "validation.required",
   }).min(1, "validation.required"),

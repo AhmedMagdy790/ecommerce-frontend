@@ -14,11 +14,17 @@ export function mapShippingRateToForm(
     }
 
     return {
-        ...shippingRateDefaultValues,
+          ...shippingRateDefaultValues,
+
+        country_id:
+            rate.city?.country_id ?? shippingRateDefaultValues.country_id,
+
         city_id: rate.city_id ?? shippingRateDefaultValues.city_id,
 
-        shipping_courier_id: rate.shipping_courier_id ?? shippingRateDefaultValues.shipping_courier_id,
-        
+        shipping_courier_id:
+            rate.shipping_courier_id ??
+            shippingRateDefaultValues.shipping_courier_id,
+
         // قراءة الرسوم من كائن fees المتداخل
         shipping_fee: rate.fees?.shipping_fee ?? shippingRateDefaultValues.shipping_fee,
         cod_fee: rate.fees?.cod_fee ?? shippingRateDefaultValues.cod_fee,

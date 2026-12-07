@@ -33,9 +33,12 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
   const {
     control,
     register,
-    setValue, // لاستخدامها في تصفير المدينة عند تغيير الدولة
+    setValue,
+    watch,
     formState: { errors },
   } = methods;
+
+  const countryId = watch("country_id");
 
   const {
     countryOptions,
@@ -44,7 +47,6 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
     isCountriesLoading,
     isCitiesLoading,
     isCouriersLoading,
-    selectedCountryId,
     handleCountryChange,
   } = useShippingRateOptions(rate?.city?.country_id);
 
@@ -87,13 +89,27 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
             <CustomSelect
               label={t("country.select", "Country")}
               disabled={isSubmitting || isCountriesLoading}
-              placeholder={isCountriesLoading ? t("common.loading", "Loading...") : t("country.selectPlaceholder", "Select Country...")}
+              placeholder={
+                isCountriesLoading
+                  ? t("common.loading", "Loading...")
+                  : t("country.selectPlaceholder", "Select Country...")
+              }
               options={countryOptions}
-              value={selectedCountryId ?? ""}
-              onChange={(countryId) => {
+              value={countryId ?? ""}
+              onChange={(value) => {
+                const nextCountryId = Number(value);
 
-                handleCountryChange(Number(countryId));
-                setValue("city_id", 0);
+                setValue("country_id", nextCountryId, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+
+                handleCountryChange(nextCountryId);
+
+                setValue("city_id", 0, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
               }}
             />
 
