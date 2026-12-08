@@ -18,15 +18,14 @@ export default function ProfileButton() {
 
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, loading } = useAuth();
   const { t } = useTranslation("common");
   const { isRTL } = useLang();
   const navigate = useNavigate();
 
-  const userName = typeof user?.name === "string" ? user.name : "";
+  const userName = user?.name;
   const avatar = user?.avatar;
   const avatarError = Boolean(avatar && failedAvatar === avatar);
-
 
   const closeDropdown = () => {
     setIsOpen(false);
@@ -42,6 +41,19 @@ export default function ProfileButton() {
       console.error("Logout failed:", error);
     }
   };
+
+  if (loading) {
+    return (
+      <div
+        dir={isRTL ? "rtl" : "ltr"}
+        aria-label={t("loading", "Loading")}
+        aria-busy="true"
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
+      >
+        <span className="size-6 animate-pulse rounded-full bg-surface-hover" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
@@ -96,6 +108,7 @@ export default function ProfileButton() {
       >
         {avatar && !avatarError ? (
           <img
+            key={avatar}
             src={avatar}
             alt=""
             onError={() => setFailedAvatar(avatar)}
@@ -149,7 +162,7 @@ export default function ProfileButton() {
             </DropdownItem>
           </li>
 
-          {canAccessDashboard &&
+          {canAccessDashboard && (
             <li>
               <DropdownItem
                 onClick={() => {
@@ -169,7 +182,7 @@ export default function ProfileButton() {
                 </span>
               </DropdownItem>
             </li>
-          }
+          )}
 
           <li>
             <DropdownItem
@@ -191,10 +204,7 @@ export default function ProfileButton() {
             </DropdownItem>
           </li>
 
-          <li
-            aria-hidden="true"
-            className="my-1 border-t border-border"
-          />
+          <li aria-hidden="true" className="my-1 border-t border-border" />
 
           <li>
             <DropdownItem
