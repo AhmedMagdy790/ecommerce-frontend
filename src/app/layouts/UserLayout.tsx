@@ -6,6 +6,7 @@ import Topbar from "../shell/Topbar";
 import Navbar from "../shell/Navbar";
 import Footer from "../shell/Footer";
 import { Container } from "@/shared/components/layout/Container";
+import LoginRequiredModal from "@/features/auth/components/LoginRequiredModal";
 
 export default function UserLayout() {
   const { isRTL } = useLang();
@@ -27,6 +28,7 @@ export default function UserLayout() {
       </main>
 
       <Footer />
+      <LoginRequiredModal />
     </div>
   );
 }

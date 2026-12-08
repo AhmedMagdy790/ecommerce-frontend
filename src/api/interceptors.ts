@@ -100,6 +100,11 @@ export const setupInterceptors = (apiClient: AxiosInstance) => {
         return Promise.reject(error);
       }
 
+      const authState = useAuthStore.getState();
+      if (authState.isInitialized && !authState.accessToken) {
+        return Promise.reject(error);
+      }
+
       if (originalRequest._retry) {
 
         return Promise.reject(error);

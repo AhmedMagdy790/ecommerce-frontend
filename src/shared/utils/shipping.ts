@@ -47,10 +47,15 @@ export interface ShippingCalculationResponse {
   actual_shipping_cost: MoneyAmount;
   customer_shipping_cost: MoneyAmount;
   customer_total_shipping_cost?: MoneyAmount;
+
   payment_fee?: MoneyAmount;
+  cod_fee?: MoneyAmount;
+
   is_free_shipping: boolean;
   base_fee: MoneyAmount;
   extra_fee?: MoneyAmount;
+  extra_weight_fee?: MoneyAmount;
+
   breakdown?: ShippingCalculationBreakdown;
   delivery_days?: ShippingDeliveryDays;
 }

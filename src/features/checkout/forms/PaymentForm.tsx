@@ -68,26 +68,58 @@ export default function PaymentForm({ onNext, onBack }: PaymentFormProps) {
         payment_gateway_id: Number(gatewayId),
       })
         .then((calculation) => {
-          if (calculation) {
-            const totalShippingAndFee = 
-              Number(calculation.customer_total_shipping_cost?.amount) || 
-              Number(calculation.actual_shipping_cost?.amount) || 
-              Number(calculation.customer_shipping_cost?.amount) || 
-              0;
+          if (!calculation || !calculation.allowed) return;
 
-            const paymentFee = 
-              Number(calculation.payment_fee?.amount) || 
-              Number(calculation.breakdown?.payment_fee?.amount) || 
-              0;
+          const customerShippingAmount =
+            calculation.customer_total_shipping_cost?.amount ??
+            calculation.customer_shipping_cost?.amount;
 
-            const codFee = 
-              Number(calculation.breakdown?.cod_fee?.amount) || 
-              0;
-
-            setValue("shipping_cost", totalShippingAndFee, { shouldValidate: true, shouldDirty: true });
-            setValue("payment_fee", paymentFee, { shouldValidate: true, shouldDirty: true });
-            setValue("cod_fee", codFee, { shouldValidate: true, shouldDirty: true });
+          if (customerShippingAmount == null) {
+            console.error("Missing customer shipping amount", calculation);
+            return;
           }
+
+          const totalShippingAndFee = Number(customerShippingAmount);
+
+          const shippingCost = Number(
+            calculation.customer_shipping_cost?.amount ?? 0
+          );
+
+          const paymentFee = Number(
+            calculation.payment_fee?.amount ??
+            calculation.breakdown?.payment_fee?.amount ??
+            0
+          );
+
+          const codFee = Number(
+            calculation.cod_fee?.amount ??
+            calculation.breakdown?.cod_fee?.amount ??
+            0
+          );
+
+          if (
+            !Number.isFinite(totalShippingAndFee) ||
+            !Number.isFinite(paymentFee) ||
+            !Number.isFinite(codFee)
+          ) {
+            console.error("Invalid shipping calculation", calculation);
+            return;
+          }
+
+          setValue("shipping_cost", shippingCost, {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
+
+          setValue("payment_fee", paymentFee, {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
+
+          setValue("cod_fee", codFee, {
+            shouldValidate: true,
+            shouldDirty: true,
+          });
         })
         .catch(() => null)
         .finally(() => {

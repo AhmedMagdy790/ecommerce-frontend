@@ -21,7 +21,7 @@ export function formatCurrency(
   const symbol = getSymbol(settingsOrSymbol);
   const decimals = getDecimals(settingsOrSymbol);
 
-  return `${symbol}${numericAmount.toFixed(decimals)}`;
+  return `${symbol} ${numericAmount.toFixed(decimals)}`;
 }
 
 /**

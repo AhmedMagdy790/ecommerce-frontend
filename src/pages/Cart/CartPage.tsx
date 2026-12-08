@@ -11,10 +11,12 @@ import { useCartCalculations } from "@/hooks/useCartCalculations";
 import { useCart } from "./hook/useCart";
 import type { ICartItem } from "@/features/cart/model/types/cart.types";
 import { Container } from "@/shared/components/layout/Container";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function CartPage() {
   const { t } = useTranslation("cart");
   const { lang, isRTL } = useLang();
+  const { loading: lodingAuth } = useAuth();
 
   const {
     cartItems,
@@ -64,7 +66,7 @@ export default function CartPage() {
     await clearCart();
   };
 
-  if (isLoading && cartItems.length === 0) {
+  if (isLoading || lodingAuth && cartItems.length === 0) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center bg-background">
         <Loader2 className="animate-spin text-primary" size={48} strokeWidth={2} />

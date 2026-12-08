@@ -1,7 +1,14 @@
 import { useFormContext } from "react-hook-form";
 import { Button } from "@/shared/components/Button";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, MapPin, Truck, CreditCard, Mail, Phone } from "lucide-react";
+import {
+  CheckCircle2,
+  MapPin,
+  Truck,
+  CreditCard,
+  Mail,
+  Phone,
+} from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
 
 interface ReviewFormProps {
@@ -12,9 +19,23 @@ interface ReviewFormProps {
 export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
-  const { watch, formState: { isSubmitting } } = useFormContext();
+  const {
+    watch,
+    formState: { isSubmitting },
+  } = useFormContext();
 
   const values = watch();
+
+  const currency = values.currency || "EGP";
+
+  const shippingCost = Number(values.shipping_cost ?? 0);
+  const paymentFee = Number(values.payment_fee ?? 0);
+  const codFee = Number(values.cod_fee ?? 0);
+
+  const additionalCosts = shippingCost + paymentFee + codFee;
+
+  const formatAmount = (amount: number) =>
+    `${amount.toFixed(2)} ${currency}`;
 
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className="space-y-6">
@@ -37,13 +58,26 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
               <MapPin size={16} className="text-primary shrink-0" />
               {t("review.shippingAddress")}
             </h3>
+
             <div className="text-xs text-text-secondary space-y-1">
               <p className="font-bold text-text-primary text-sm">
                 {values.customer_name || "-"}
               </p>
-              <p>{values.shipping_address}</p>
-              {values.shipping_address2 && <p>{values.shipping_address2}</p>}
-              <p>{values.city ? (typeof values.city === "object" ? values.city.name : values.city) : "-"}</p>
+
+              <p>{values.shipping_address || "-"}</p>
+
+              {values.shipping_address2 && (
+                <p>{values.shipping_address2}</p>
+              )}
+
+              <p>
+                {values.city
+                  ? typeof values.city === "object"
+                    ? values.city.name
+                    : values.city
+                  : "-"}
+              </p>
+
               {values.country && <p>{values.country}</p>}
             </div>
 
@@ -52,6 +86,7 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
                 <Mail size={14} className="shrink-0" />
                 <span>{values.customer_email || "-"}</span>
               </div>
+
               <div className="flex items-center gap-2 text-xs text-text-secondary">
                 <Phone size={14} className="shrink-0" />
                 <span>{values.phone_primary || "-"}</span>
@@ -61,19 +96,51 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
 
           {/* Shipping Method & Payment */}
           <div className="rounded-card border border-border p-4 space-y-4 bg-surface-secondary">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <h3 className="font-bold flex items-center gap-2 text-sm text-text-primary">
                 <Truck size={16} className="text-primary shrink-0" />
                 {t("review.shippingMethod")}
               </h3>
+
               <p className="text-xs font-semibold text-text-primary">
                 {values.shipping_method_name || "-"}
               </p>
-              {values.shipping_cost !== undefined && (
-                <p className="text-xs text-text-secondary">
-                  {t("review.shippingCost")}: <span className="font-bold text-text-primary">{values.shipping_cost} {values.currency}</span>
-                </p>
-              )}
+
+              <div className="space-y-2 text-xs text-text-secondary">
+                <div className="flex justify-between gap-3">
+                  <span>{t("review.shippingCost")}</span>
+                  <span className="font-bold text-text-primary">
+                    {formatAmount(shippingCost)}
+                  </span>
+                </div>
+
+                {paymentFee > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span>رسوم الدفع</span>
+                    <span className="font-bold text-text-primary">
+                      {formatAmount(paymentFee)}
+                    </span>
+                  </div>
+                )}
+
+                {codFee > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span>رسوم الدفع عند الاستلام</span>
+                    <span className="font-bold text-text-primary">
+                      {formatAmount(codFee)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-between gap-3 border-t border-border pt-2">
+                  <span className="font-bold text-text-primary">
+                    إجمالي الشحن والرسوم
+                  </span>
+                  <span className="font-bold text-text-primary">
+                    {formatAmount(additionalCosts)}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="border-t border-border pt-3 space-y-2">
@@ -81,6 +148,7 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
                 <CreditCard size={16} className="text-primary shrink-0" />
                 {t("review.paymentMethod")}
               </h3>
+
               <p className="text-xs font-semibold text-text-primary">
                 {values.payment_method_name || values.payment_method || "-"}
               </p>
@@ -90,12 +158,23 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
       </section>
 
       <div className="flex items-center justify-between pt-4 border-t border-border">
-        <Button type="button" variant="secondary" onClick={onBack} disabled={isSubmitting}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onBack}
+          disabled={isSubmitting}
+        >
           {t("buttons.back")}
         </Button>
 
-        <Button type="submit" onClick={onSubmit} disabled={isSubmitting}>
-          {isSubmitting ? t("buttons.placingOrder") : t("buttons.placeOrder")}
+        <Button
+          type="submit"
+          onClick={onSubmit}
+          disabled={isSubmitting}
+        >
+          {isSubmitting
+            ? t("buttons.placingOrder")
+            : t("buttons.placeOrder")}
         </Button>
       </div>
     </div>

@@ -4,12 +4,16 @@ import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
 import type { ICartItem } from "@/features/cart/model/types/cart.types";
 import cartService from "@/features/cart/services/cartService";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
+import { useAuthModalStore } from "@/features/auth/model/store/useAuthModalStore";
 
 export const CART_QUERY_KEY = ["cart"];
 
 export function useCart() {
   const queryClient = useQueryClient();
-  const { user } = useAuthStore()
+  const { user, isInitialized } = useAuthStore();
+  const { t } = useTranslation("cart");
 
   // Fetch cart items
   const {
@@ -28,6 +32,10 @@ export function useCart() {
   const totalItems = cartItems.reduce(
     (sum, item) => sum + Number(item.quantity || 0),
     0
+  );
+
+  const openLoginModal = useAuthModalStore(
+    (state) => state.openLoginModal
   );
 
   // Add item mutation with Optimistic Update
@@ -162,6 +170,25 @@ export function useCart() {
     },
   });
 
+  const addToCart = async (data: {
+    product_variant_id: number | string;
+    quantity: number;
+  }): Promise<boolean> => {
+    if (!isInitialized) {
+      toast.error(t("authChecking"));
+      return false;
+    }
+
+    if (!user) {
+      console.log("login")
+      openLoginModal();
+      return false;
+    }
+
+    await addToCartMutation.mutateAsync(data);
+    return true;
+  };
+
   return {
     cartItems,
     totalItems,
@@ -169,7 +196,7 @@ export function useCart() {
     isError,
     error,
     
-    addToCart: addToCartMutation.mutateAsync,
+    addToCart,
     isAdding: addToCartMutation.isPending,
 
     updateQuantity: updateQuantityMutation.mutateAsync,

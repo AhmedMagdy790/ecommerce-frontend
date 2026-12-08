@@ -20,12 +20,27 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
 
   const currentCityId = watch("city_id");
   const selectedShippingId = watch("shipping_rate_id");
-  const currency = watch("currency") || "EGY";
   const { cartItems } = useCart();
+
+  const clearShippingSelection = () => {
+    setValue("shipping_rate_id", "", {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("shipping_cost", 0, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("shipping_method_name", "", {
+      shouldValidate: true,
+    });
+  };
 
   const handleShippingChange = async (option: ShippingOption | null) => {
     if (!option) {
-      setValue("shipping_rate_id", "", {
+      setValue("shipping_rate_id", 0, {
         shouldValidate: true,
         shouldDirty: true,
       });
@@ -76,34 +91,116 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
       city_id: Number(currentCityId),
       shipping_rate_id: Number(targetRateId),
       items,
-      payment_gateway_id: undefined,
     }).catch((err) => {
       console.error("Calculate shipping error:", err);
       return null;
     });
 
-    // Extract fee and currency accurately from API response objects
-    const fee = 
-      Number(calculation?.actual_shipping_cost?.amount) || 
-      Number(calculation?.customer_shipping_cost?.amount) || 
-      Number(calculation?.customer_total_shipping_cost?.amount) || 
-      Number(calculation?.base_fee?.amount) || 
-      Number(option.shipping_details?.shipping_fee) || 
-      Number(option.rates?.cost) || 
-      0;
+    if (!calculation || !calculation.allowed) {
+      clearShippingSelection();
+      return;
+    }
 
-    const optionCurrency = 
-      calculation?.customer_shipping_cost?.currency ?? 
-      calculation?.actual_shipping_cost?.currency ?? 
-      option.shipping_details?.currency ?? 
-      currency;
+    const customerShippingCost =
+      calculation.customer_total_shipping_cost ??
+      calculation.customer_shipping_cost;
+
+    if (!customerShippingCost) {
+      console.error("Missing customer shipping cost:", calculation);
+      clearShippingSelection();
+      return;
+    }
+
+    const fee = Number(customerShippingCost.amount);
+    const calculationCurrency = customerShippingCost.currency;
+
+    if (!Number.isFinite(fee) || !calculationCurrency) {
+      console.error("Invalid shipping calculation:", calculation);
+      clearShippingSelection();
+      return;
+    }
 
     const shippingName = option.name ?? `Shipping Method #${targetRateId}`;
 
-    // Update form context state
-    setValue("shipping_cost", Number(fee), { shouldValidate: true, shouldDirty: true });
-    setValue("currency", optionCurrency, { shouldValidate: true, shouldDirty: true });
-    setValue("shipping_method_name", shippingName, { shouldValidate: true });
+    setValue("shipping_cost", fee, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("currency", calculationCurrency, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("shipping_method_name", shippingName, {
+      shouldValidate: true,
+    });
+
+    if (!calculation) {
+      // فشل الحساب: لا تعتمد على سعر قديم أو تخميني
+      setValue("shipping_rate_id", "", {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+
+      setValue("shipping_cost", 0, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+
+      setValue("shipping_method_name", "", {
+        shouldValidate: true,
+      });
+
+      return;
+    }
+
+    if (!calculation.allowed) {
+      setValue("shipping_rate_id", "", {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+
+      setValue("shipping_cost", 0, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+
+      setValue("shipping_method_name", "", {
+        shouldValidate: true,
+      });
+
+      return;
+    }
+
+    const customerShippingAmount =
+      calculation.customer_total_shipping_cost?.amount ??
+      calculation.customer_shipping_cost?.amount;
+
+    if (customerShippingAmount == null || !calculationCurrency) {
+      console.error("Invalid shipping calculation response:", calculation);
+      return;
+    }
+
+    if (!Number.isFinite(fee)) {
+      console.error("Invalid shipping fee:", customerShippingAmount);
+      return;
+    }
+
+    setValue("shipping_cost", fee, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("currency", calculationCurrency, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("shipping_method_name", shippingName, {
+      shouldValidate: true,
+    });
+
   };
 
   return (

@@ -22,13 +22,13 @@ export default function NavbarActions() {
           aria-label={t('buttons.search')}
         />
         <WishlistButton />
-        <CartButton />
       </div>
 
       <div
         aria-hidden="true"
         className="mx-0.5 hidden h-5 w-px bg-border sm:block"
       />
+      <CartButton />
 
       <ProfileButton />
       <NavbarMoreMenu />

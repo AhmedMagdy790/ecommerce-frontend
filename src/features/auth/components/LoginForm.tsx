@@ -6,7 +6,12 @@ import { useGoogleLogin } from "../hooks/useGoogleLogin";
 import { useCallback, useEffect, useRef } from "react";
 import { env } from "@/config/config";
 
-export const LoginForm = () => {
+interface LoginFormProps {
+  variant?: "page" | "modal";
+}
+
+export const LoginForm = ({ variant = "page" }: LoginFormProps) => {
+  const isModal = variant === "modal";
   const { t } = useTranslation("auth");
   const { methods, onSubmit, isLoading, submitError } = useLoginForm();
 
@@ -73,16 +78,21 @@ export const LoginForm = () => {
   return (
     <div className="w-full">
       {/* 1. Header Section */}
-      <div className="mb-8">
-        <span className="mb-4 inline-flex rounded-full bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary">
-          {t("signInLabel", "ACCOUNT ACCESS")}
-        </span>
+      <div className={isModal ? "mb-5" : "mb-8"}>
+        {!isModal && (
+          <span className="mb-4 inline-flex rounded-full bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary">
+            {t("signInLabel", "ACCOUNT ACCESS")}
+          </span>
+        )}
 
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className={isModal
+          ? "text-xl font-bold tracking-tight"
+          : "text-3xl font-bold tracking-tight sm:text-4xl"
+        }>
           {t("welcomeBack", "Welcome back")}
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-text-secondary">
+        <p className="mt-2 text-sm leading-6 text-text-secondary">
           {t(
             "enterCredentials",
             "Enter your credentials to sign in to your account."
@@ -90,7 +100,13 @@ export const LoginForm = () => {
         </p>
       </div>
 
-      <div className="rounded-3xl border border-border bg-card p-5 shadow-xl sm:p-8 space-y-6">
+      <div
+        className={
+          isModal
+            ? "space-y-4"
+            : "rounded-3xl border border-border bg-card p-5 shadow-xl sm:p-8 space-y-6"
+        }
+      >
         {/* Error Alert */}
         {submitError && (
           <div
@@ -107,11 +123,12 @@ export const LoginForm = () => {
           </div>
         )}
 
-        {/* 2. Google Authentication Button */}
         <div
           ref={googleButtonRef}
           aria-busy={isGoogleLoading}
-          className="flex min-h-11 w-full justify-center overflow-hidden [&>div]:!w-full [&_iframe]:!w-full"
+          className={`flex min-h-11 w-full justify-center overflow-hidden [&>div]:!w-full [&_iframe]:!w-full ${
+            isModal ? "max-w-full" : ""
+          }`}
         />
 
         {/* 3. Divider (Or continue with email) */}
@@ -148,7 +165,7 @@ export const LoginForm = () => {
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? "login-email-error" : undefined}
                 disabled={isLoading}
-                className="w-full rounded-xl border border-input-border bg-input py-3.5 pe-4 ps-11 text-sm outline-none transition placeholder:text-text-muted focus:border-input-focus focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-60"
+                className={`w-full rounded-xl border border-input-border bg-input pe-4 ${isModal ? "py-3" : "py-3.5"} ps-11 text-sm outline-none transition placeholder:text-text-muted focus:border-input-focus focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-60`}
                 {...register("email")}
               />
             </div>
@@ -226,16 +243,17 @@ export const LoginForm = () => {
           </button>
         </form>
 
-        {/* 5. Footer Link */}
-        <p className="text-center text-sm text-text-secondary pt-2 border-t border-border">
-          {t("noAccount", "Don't have an account?")}{" "}
-          <Link
-            to="/auth/register"
-            className="font-semibold text-primary hover:underline"
-          >
-            {t("signUp", "Sign up")}
-          </Link>
-        </p>
+        {!isModal && (
+          <p className="text-center text-sm text-text-secondary pt-2 border-t border-border">
+            {t("noAccount", "Don't have an account?")}{" "}
+            <Link
+              to="/auth/register"
+              className="font-semibold text-primary hover:underline"
+            >
+              {t("signUp", "Sign up")}
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

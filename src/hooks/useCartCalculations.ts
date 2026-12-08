@@ -8,13 +8,16 @@ export function useCartCalculations(
   discountAmount: number = 0, 
   shippingCost: number = 0,
   taxRate: number = 0,
-  paymentFee: number = 0 // 🟢 إضافة رسوم بوابة الدفع هنا
+  paymentFee: number = 0
 ) {
   const rawSubtotal = items.reduce((acc, item: ICartItem) => {
     const price = Number(item.variant?.price ?? 0);
     const quantity = Number(item.quantity ?? 0);
     
-    const itemTotal = item.item_total ?? (price * quantity);
+    const itemTotal = Number(
+      item.item_total ?? price * quantity
+    );
+
     return acc + itemTotal;
   }, 0);
 

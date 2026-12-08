@@ -78,11 +78,10 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
       return false;
     }
 
-    await addToCart({
+    return addToCart({
       product_variant_id: selectedVariant.id,
       quantity: payload.quantity,
     });
-    return true;
   };
 
 

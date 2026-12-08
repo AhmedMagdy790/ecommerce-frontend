@@ -41,5 +41,7 @@
   },
   "badge": "Shopping cart",
   "itemsCount": "{{count}} items",
-  "clearCart": "Clear cart"
+  "clearCart": "Clear cart",
+  "loginRequiredToAdd": "Please sign in to add products to your cart.",
+  "authChecking": "Checking your sign-in status. Please try again shortly."
 }
