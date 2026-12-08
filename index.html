@@ -7,6 +7,19 @@
     <link rel="preload" href="/src/assets/images/logos/dark1-logo.svg" as="image" type="image/svg+xml" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        const savedTheme = localStorage.getItem("theme");
+        const theme =
+          savedTheme === "light" || savedTheme === "dark"
+            ? savedTheme
+            : window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <title>my-app</title>
   </head>

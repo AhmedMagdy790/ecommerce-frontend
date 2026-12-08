@@ -1,6 +1,5 @@
 import { useEffect, type ReactNode } from "react";
 
-import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
 import FullScreenLoader from "@/shared/components/ui/loding/FullScreenLoader";
 import { useTheme } from "@/hooks/useTheme";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -12,17 +11,10 @@ interface AppContentGateProps {
 export default function AppContentGate({
   children,
 }: AppContentGateProps) {
-  const isInitialized = useAuthStore(
-    (state) => state.isInitialized,
-  );
-
   const { isChangingTheme } = useTheme();
   const { isChangingLanguage } = useLanguage();
 
-  const isLoading =
-    !isInitialized ||
-    isChangingLanguage ||
-    isChangingTheme;
+  const isLoading = isChangingLanguage || isChangingTheme;
 
   useEffect(() => {
     if (!isLoading) return;
@@ -35,10 +27,6 @@ export default function AppContentGate({
       document.body.style.overflow = previousOverflow;
     };
   }, [isLoading]);
-
-  if (!isInitialized) {
-    return <FullScreenLoader message="جاري تهيئة التطبيق..." />;
-  }
 
   if (isChangingLanguage) {
     return <FullScreenLoader message="جاري تغيير اللغة..." />;
