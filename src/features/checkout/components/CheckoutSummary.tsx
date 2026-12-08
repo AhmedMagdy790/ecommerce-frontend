@@ -10,16 +10,18 @@ import {
 
 import { useCart } from "@/pages/Cart/hook/useCart";
 import { formatCurrency } from "@/shared/utils/currency";
-import { useShippingCalculation } from "../hooks/useShippingCalculation";
 import CheckoutSummarySkeleton from "./CheckoutSummarySkeleton";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useRegion } from "@/shared/context/RegionContext";
+import { useShippingCalculation } from "../forms/useShippingCalculation";
 
 interface CheckoutSummaryProps {
   loading?: boolean;
 }
 
 interface CheckoutCartItem {
+  id: number;
+  item_total?: number | string;
   variant?: {
     name?: string;
     price?: number | string | null;
@@ -51,14 +53,15 @@ export default function CheckoutSummary({
     shipping_cost = 0,
     payment_fee = 0,
     cod_fee = 0,
-    subtotal = 0,
     tax = 0,
     discount = 0,
     total = 0,
     currency: formCurrency,
   } = values;
 
-  const { calculatingShipping } = useShippingCalculation();
+  const {
+    isCalculating,
+  } = useShippingCalculation();
 
   const { currency: regionCurrency } = useRegion();
 
@@ -66,7 +69,16 @@ export default function CheckoutSummary({
 
   const { cartItems, isLoading: isCartLoading } = useCart();
 
-  const amount = (value: unknown) => Number(value) || 0;
+  const amount = (value: unknown) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const subtotal = cartItems?.reduce(
+    (sum, item) => sum + amount(item.item_total),
+    0
+  ) ?? 0;
+
 
   return (
     <section
@@ -101,9 +113,12 @@ export default function CheckoutSummary({
 
             const name = variant?.name || item.name || "Product Item";
 
-            const price = variant?.price ?? item.price ?? 0;
-
             const quantity = item.quantity ?? 1;
+
+            const itemTotal =
+              item.item_total != null
+                ? amount(item.item_total)
+                : amount(variant?.price ?? item.price) * quantity;
 
             const imageUrl =
               variant?.image_url || variant?.image || item.image;
@@ -152,10 +167,7 @@ export default function CheckoutSummary({
                 </div>
 
                 <span className="font-bold text-sm text-text-primary shrink-0">
-                  {formatCurrency(
-                    amount(price) * quantity,
-                    currency
-                  )}
+                  {formatCurrency(itemTotal, currency)}
                 </span>
               </div>
             );
@@ -226,7 +238,7 @@ export default function CheckoutSummary({
           </span>
 
           <span className="font-semibold text-text-primary">
-            {calculatingShipping ? (
+            {isCalculating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
             ) : (
               formatCurrency(amount(shipping_cost), currency)

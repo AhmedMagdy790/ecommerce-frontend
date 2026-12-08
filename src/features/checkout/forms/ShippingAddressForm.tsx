@@ -16,7 +16,7 @@ export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressF
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
   
-  const { register, control, watch, setValue, formState: { errors } } = useFormContext();
+  const { register, control, watch, setValue, clearErrors, formState: { errors } } = useFormContext();
 
   const selectedCountryId = watch("country_id");
 
@@ -63,9 +63,12 @@ export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressF
                 disabled={loadingCountries}
                 onChange={(val) => {
                   const countryId = val ? Number(val) : undefined;
+
                   field.onChange(countryId);
 
-                  const selectedCountry = countries.find((c) => c.id === countryId);
+                  const selectedCountry = countries.find(
+                    (country) => country.id === countryId
+                  );
 
                   setValue("country", selectedCountry?.name ?? "", {
                     shouldValidate: false,
@@ -82,9 +85,7 @@ export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressF
                     shouldDirty: true,
                   });
 
-                  // إزالة أي خطأ قديم متعلق بالمدينة
-                  // دون تشغيل التحقق مرة أخرى
-                  // clearErrors("city_id");
+                  clearErrors("city_id");
                 }}
                 error={errors.country_id?.message ? String(errors.country_id.message) : countriesError || undefined}
               />

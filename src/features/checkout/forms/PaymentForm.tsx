@@ -5,9 +5,8 @@ import { CreditCard, Wallet, Banknote, ShieldCheck } from "lucide-react";
 import { usePaymentGateways } from "../hooks/usePaymentGateways";
 import { useCart } from "@/pages/Cart/hook/useCart";
 import { RadioGroup, type RadioOption } from "@/shared/components/RadioGroup";
-import { shippingService } from "@/services/shippingService";
-import { useShippingCalculation } from "../hooks/useShippingCalculation";
 import { useLang } from "@/shared/context/LanguageContext";
+import { useShippingCalculation } from "./useShippingCalculation";
 
 interface PaymentFormProps {
   onNext: () => void;
@@ -27,106 +26,130 @@ export default function PaymentForm({ onNext, onBack }: PaymentFormProps) {
   
   const { cartItems } = useCart();
 
-  const { setCalculatingShipping } = useShippingCalculation();
+  const {
+    calculateShipping,
+    isCalculating,
+  } = useShippingCalculation();
 
-  const handlePaymentChange = (gatewayIdOption: unknown) => {
+  const clearPaymentSelection = () => {
+    setValue("payment_gateway_id", "", { shouldValidate: true });
+    setValue("payment_method", "", { shouldValidate: true });
+    setValue("payment_method_name", "", { shouldValidate: true });
+    setValue("payment_gateway_slug", "", { shouldValidate: true });
+
+    setValue("payment_fee", 0, { shouldValidate: true });
+    setValue("cod_fee", 0, { shouldValidate: true });
+  };
+
+  const handlePaymentChange = async (gatewayIdOption: unknown) => {
     if (!gatewayIdOption) {
-      setValue("payment_gateway_id", "", { shouldValidate: true });
-      setValue("payment_method", "", { shouldValidate: true });
-      setValue("payment_method_name", "", { shouldValidate: true });
-      setValue("payment_gateway_slug", "", { shouldValidate: true });
+      clearPaymentSelection();
       return;
     }
 
     const selectedGateway = gateways.find(
-      (g) => String(g.id) === String(gatewayIdOption) || String(g.slug) === String(gatewayIdOption)
+      (gateway) =>
+        String(gateway.id) === String(gatewayIdOption) ||
+        String(gateway.slug) === String(gatewayIdOption)
     );
 
     if (!selectedGateway) return;
 
-    const gatewayId = selectedGateway.id;
+    const gatewayId = Number(selectedGateway.id);
     const gatewaySlug = selectedGateway.slug;
-    const rawName = selectedGateway.name;
 
-    setValue("payment_gateway_id", Number(gatewayId), { shouldValidate: true, shouldDirty: true });
-    setValue("payment_method", gatewaySlug, { shouldValidate: true, shouldDirty: true });
-    setValue("payment_method_name", rawName, { shouldValidate: true });
-    setValue("payment_gateway_slug", gatewaySlug, { shouldValidate: true });
+    const cityId = Number(currentCityId);
+    const shippingRateId = Number(selectedShippingId);
 
-    if (currentCityId && selectedShippingId && cartItems) {
-      const items = cartItems.map(item => ({
-        product_variant_id: item.product_variant_id ?? item.id, 
-        quantity: item.quantity
-      }));
-
-      setCalculatingShipping(true);
-
-      shippingService.calculateShipping({
-        city_id: Number(currentCityId),
-        shipping_rate_id: Number(selectedShippingId),
-        items: items,
-        payment_gateway_id: Number(gatewayId),
-      })
-        .then((calculation) => {
-          if (!calculation || !calculation.allowed) return;
-
-          const customerShippingAmount =
-            calculation.customer_total_shipping_cost?.amount ??
-            calculation.customer_shipping_cost?.amount;
-
-          if (customerShippingAmount == null) {
-            console.error("Missing customer shipping amount", calculation);
-            return;
-          }
-
-          const totalShippingAndFee = Number(customerShippingAmount);
-
-          const shippingCost = Number(
-            calculation.customer_shipping_cost?.amount ?? 0
-          );
-
-          const paymentFee = Number(
-            calculation.payment_fee?.amount ??
-            calculation.breakdown?.payment_fee?.amount ??
-            0
-          );
-
-          const codFee = Number(
-            calculation.cod_fee?.amount ??
-            calculation.breakdown?.cod_fee?.amount ??
-            0
-          );
-
-          if (
-            !Number.isFinite(totalShippingAndFee) ||
-            !Number.isFinite(paymentFee) ||
-            !Number.isFinite(codFee)
-          ) {
-            console.error("Invalid shipping calculation", calculation);
-            return;
-          }
-
-          setValue("shipping_cost", shippingCost, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-
-          setValue("payment_fee", paymentFee, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-
-          setValue("cod_fee", codFee, {
-            shouldValidate: true,
-            shouldDirty: true,
-          });
-        })
-        .catch(() => null)
-        .finally(() => {
-          setCalculatingShipping(false);
-        });
+    if (
+      !Number.isFinite(cityId) ||
+      cityId <= 0 ||
+      !Number.isFinite(shippingRateId) ||
+      shippingRateId <= 0
+    ) {
+      return;
     }
+
+    setValue("payment_gateway_id", gatewayId, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("payment_method", gatewaySlug, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("payment_method_name", selectedGateway.name, {
+      shouldValidate: true,
+    });
+
+    setValue("payment_gateway_slug", gatewaySlug, {
+      shouldValidate: true,
+    });
+
+    // لا نحتفظ برسوم البوابة السابقة أثناء الحساب
+    setValue("payment_fee", 0);
+    setValue("cod_fee", 0);
+
+    const items = cartItems?.map((item) => ({
+      product_variant_id: item.product_variant_id ?? item.id,
+      quantity: item.quantity,
+    })) ?? [];
+
+    const calculation = await calculateShipping({
+      city_id: cityId,
+      shipping_rate_id: shippingRateId,
+      items,
+      payment_gateway_id: gatewayId,
+    });
+
+    if (!calculation || !calculation.allowed) {
+      clearPaymentSelection();
+      return;
+    }
+
+    const paymentFee = Number(
+      calculation.payment_fee?.amount ??
+      calculation.breakdown?.payment_fee?.amount ??
+      0
+    );
+
+    const codFee = Number(
+      calculation.cod_fee?.amount ??
+      calculation.breakdown?.cod_fee?.amount ??
+      0
+    );
+
+    const shippingCost = Number(
+      calculation.customer_shipping_cost?.amount
+    );
+
+    if (
+      !Number.isFinite(paymentFee) ||
+      !Number.isFinite(codFee) ||
+      !Number.isFinite(shippingCost)
+    ) {
+      clearPaymentSelection();
+      return;
+    }
+
+    setValue("shipping_cost", shippingCost, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("payment_fee", paymentFee, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    setValue("cod_fee", codFee, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
   };
+
 
   const getGatewayIcon = (slug: string) => {
     switch (slug?.toLowerCase()) {
@@ -227,9 +250,11 @@ export default function PaymentForm({ onNext, onBack }: PaymentFormProps) {
         <Button
           type="button"
           onClick={onNext}
-          disabled={!selectedGatewayId || loading}
+          disabled={!selectedGatewayId || loading || isCalculating}
         >
-          {t("buttons.reviewOrder")}
+          {isCalculating
+            ? t("shipping.calculating")
+            : t("buttons.reviewOrder")}
         </Button>
       </div>
     </section>

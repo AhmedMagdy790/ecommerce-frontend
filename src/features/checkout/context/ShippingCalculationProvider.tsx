@@ -1,5 +1,5 @@
-import { ShippingCalculationContext } from "@/features/checkout/hooks/useShippingCalculation";
 import { useState, type ReactNode } from "react";
+import { ShippingCalculationContext } from "./ShippingCalculationContext";
 
 
 export function ShippingCalculationProvider({

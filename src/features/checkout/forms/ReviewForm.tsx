@@ -116,7 +116,7 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
 
                 {paymentFee > 0 && (
                   <div className="flex justify-between gap-3">
-                    <span>رسوم الدفع</span>
+                    <span>{t("review.paymentFee")}</span>
                     <span className="font-bold text-text-primary">
                       {formatAmount(paymentFee)}
                     </span>
@@ -125,7 +125,7 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
 
                 {codFee > 0 && (
                   <div className="flex justify-between gap-3">
-                    <span>رسوم الدفع عند الاستلام</span>
+                    <span>{t("review.codFee")}</span>
                     <span className="font-bold text-text-primary">
                       {formatAmount(codFee)}
                     </span>

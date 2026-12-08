@@ -4,9 +4,10 @@ import { useTranslation } from "react-i18next";
 
 import { useCart } from "@/pages/Cart/hook/useCart";
 import ShippingMethod from "../components/ShippingMethod";
-import { shippingService } from "@/services/shippingService";
 import type { ShippingOption } from "@/features/shipping/model/types/shipping.types";
 import { useLang } from "@/shared/context/LanguageContext";
+import { useState } from "react";
+import { useShippingCalculation } from "./useShippingCalculation";
 
 interface ShippingMethodFormProps {
   onNext: () => void;
@@ -16,13 +17,25 @@ interface ShippingMethodFormProps {
 export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFormProps) {
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
+  const [freeShippingRateId, setFreeShippingRateId] =
+    useState<number | null>(null);
   const { watch, setValue, formState: { errors } } = useFormContext();
 
   const currentCityId = watch("city_id");
   const selectedShippingId = watch("shipping_rate_id");
   const { cartItems } = useCart();
 
+
+  const {
+    calculateShipping,
+    cancelCalculation,
+    isCalculating,
+  } = useShippingCalculation();
+
   const clearShippingSelection = () => {
+    cancelCalculation();
+    setFreeShippingRateId(null);
+
     setValue("shipping_rate_id", "", {
       shouldValidate: true,
       shouldDirty: true,
@@ -40,167 +53,93 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
 
   const handleShippingChange = async (option: ShippingOption | null) => {
     if (!option) {
-      setValue("shipping_rate_id", 0, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-      setValue("shipping_cost", 0, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-      setValue("shipping_method_name", "", {
-        shouldValidate: true,
-      });
-      return;
-    }
-
-    const targetRateId = option.shipping_rate_id ?? option.id;
-
-    // Check for deselection before updating the selected ID
-    if (
-      selectedShippingId != null &&
-      selectedShippingId !== "" &&
-      String(selectedShippingId) === String(targetRateId)
-    ) {
-      setValue("shipping_rate_id", "", {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-      setValue("shipping_cost", 0, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-      setValue("shipping_method_name", "", {
-        shouldValidate: true,
-      });
-      return;
-    }
-
-    // Set the selected rate before awaiting the calculation
-    setValue("shipping_rate_id", Number(targetRateId), {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-
-    const items = cartItems?.map(item => ({
-      product_variant_id: item.product_variant_id ?? item.id,
-      quantity: item.quantity,
-    })) ?? [];
-
-    const calculation = await shippingService.calculateShipping({
-      city_id: Number(currentCityId),
-      shipping_rate_id: Number(targetRateId),
-      items,
-    }).catch((err) => {
-      console.error("Calculate shipping error:", err);
-      return null;
-    });
-
-    if (!calculation || !calculation.allowed) {
       clearShippingSelection();
       return;
     }
 
-    const customerShippingCost =
-      calculation.customer_total_shipping_cost ??
-      calculation.customer_shipping_cost;
+    const targetRateId = Number(option.shipping_rate_id ?? option.id);
+
+    // إلغاء الاختيار الحالي
+    if (
+      selectedShippingId != null &&
+      selectedShippingId !== "" &&
+      Number(selectedShippingId) === targetRateId
+    ) {
+      clearShippingSelection();
+      return;
+    }
+
+    const cityId = Number(currentCityId);
+
+    if (!Number.isFinite(cityId) || cityId <= 0) {
+      clearShippingSelection();
+      return;
+    }
+
+    // لا نعرض حالة الشحن المجاني القديمة أثناء الحساب الجديد
+    setFreeShippingRateId(null);
+
+    setValue("shipping_rate_id", targetRateId, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    const items = cartItems?.map((item) => ({
+      product_variant_id: item.product_variant_id ?? item.id,
+      quantity: item.quantity,
+    })) ?? [];
+
+    const calculation = await calculateShipping({
+      city_id: cityId,
+      shipping_rate_id: targetRateId,
+      items,
+    });
+
+    // قد تكون نتيجة طلب قديم تم تجاهلها
+    if (!calculation) {
+      clearShippingSelection();
+      return;
+    }
+
+    if (!calculation.allowed) {
+      clearShippingSelection();
+      return;
+    }
+
+    const customerShippingCost = calculation.customer_shipping_cost;
 
     if (!customerShippingCost) {
-      console.error("Missing customer shipping cost:", calculation);
       clearShippingSelection();
       return;
     }
 
     const fee = Number(customerShippingCost.amount);
-    const calculationCurrency = customerShippingCost.currency;
+    const currency = customerShippingCost.currency;
 
-    if (!Number.isFinite(fee) || !calculationCurrency) {
-      console.error("Invalid shipping calculation:", calculation);
+    if (!Number.isFinite(fee) || !currency) {
       clearShippingSelection();
       return;
     }
 
-    const shippingName = option.name ?? `Shipping Method #${targetRateId}`;
-
     setValue("shipping_cost", fee, {
       shouldValidate: true,
       shouldDirty: true,
     });
 
-    setValue("currency", calculationCurrency, {
+    setValue("currency", currency, {
       shouldValidate: true,
       shouldDirty: true,
     });
 
-    setValue("shipping_method_name", shippingName, {
-      shouldValidate: true,
-    });
+    setValue(
+      "shipping_method_name",
+      option.name ?? `Shipping Method #${targetRateId}`,
+      { shouldValidate: true }
+    );
 
-    if (!calculation) {
-      // فشل الحساب: لا تعتمد على سعر قديم أو تخميني
-      setValue("shipping_rate_id", "", {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-
-      setValue("shipping_cost", 0, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-
-      setValue("shipping_method_name", "", {
-        shouldValidate: true,
-      });
-
-      return;
-    }
-
-    if (!calculation.allowed) {
-      setValue("shipping_rate_id", "", {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-
-      setValue("shipping_cost", 0, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-
-      setValue("shipping_method_name", "", {
-        shouldValidate: true,
-      });
-
-      return;
-    }
-
-    const customerShippingAmount =
-      calculation.customer_total_shipping_cost?.amount ??
-      calculation.customer_shipping_cost?.amount;
-
-    if (customerShippingAmount == null || !calculationCurrency) {
-      console.error("Invalid shipping calculation response:", calculation);
-      return;
-    }
-
-    if (!Number.isFinite(fee)) {
-      console.error("Invalid shipping fee:", customerShippingAmount);
-      return;
-    }
-
-    setValue("shipping_cost", fee, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-
-    setValue("currency", calculationCurrency, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-
-    setValue("shipping_method_name", shippingName, {
-      shouldValidate: true,
-    });
-
+    setFreeShippingRateId(
+      calculation.is_free_shipping ? targetRateId : null
+    );
   };
 
   return (
@@ -208,6 +147,7 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
       <ShippingMethod
         cityId={currentCityId}
         value={selectedShippingId}
+        freeShippingRateId={freeShippingRateId}
         onChange={handleShippingChange}
       />
 
@@ -225,9 +165,11 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
         <Button
           type="button"
           onClick={onNext}
-          disabled={!selectedShippingId}
+          disabled={!selectedShippingId || isCalculating}
         >
-          {t("buttons.continueToPayment")}
+          {isCalculating
+            ? t("shipping.calculating")
+            : t("buttons.continueToPayment")}
         </Button>
       </div>
     </div>

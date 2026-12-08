@@ -10,13 +10,15 @@ import { useLang } from "@/shared/context/LanguageContext";
 interface ShippingMethodProps {
   cityId?: number | string;
   value?: number | string | null;
+  freeShippingRateId?: number | null;
   onChange: (option: ShippingOption | null) => void;
 }
 
 export default function ShippingMethod({
   cityId,
   value,
-  onChange
+  freeShippingRateId,
+  onChange,
 }: ShippingMethodProps) {
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
@@ -70,10 +72,14 @@ export default function ShippingMethod({
 
   const radioOptions: RadioOption[] = options.map((option) => {
     const optionId = option.shipping_rate_id ?? option.id;
+    const isFreeShipping =
+      Number(freeShippingRateId) === Number(optionId);
 
     const cost = Number(option.cost);
+
     const deliveryFrom = option.delivery?.from;
     const deliveryTo = option.delivery?.to;
+
     const days =
       deliveryFrom === deliveryTo
         ? deliveryFrom
@@ -87,16 +93,18 @@ export default function ShippingMethod({
             <div className="text-primary p-2 rounded-card bg-surface-secondary border border-border">
               <Truck size={20} />
             </div>
+
             <span className="font-semibold text-text-primary">
               {option.name}
             </span>
           </div>
+
           <span className="font-bold text-text-primary">
-            {Number.isFinite(cost)
-              ? cost === 0
-                ? t("shipping.free")
-                : `${option.currency} ${cost.toFixed(2)}`
-              : ""}
+            {isFreeShipping
+              ? t("shipping.free")
+              : Number.isFinite(cost)
+                ? `${option.currency} ${cost.toFixed(2)}`
+                : ""}
           </span>
         </div>
       ),
