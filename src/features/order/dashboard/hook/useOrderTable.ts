@@ -7,6 +7,7 @@ import { getOrderFilters } from "../constants/orderFilters"; // دالة الف�
 import { useOrderStore } from "../../model/store/order.store";
 import type { OrderFilters } from "../../model/types/order.types";
 import { orderStatsStore } from "../../model/store/OrderStatusHooks";
+import echo from "@/lib/echo";
 
 export function useOrderTable() {
   const { t } = useTranslation("common");
@@ -38,6 +39,33 @@ export function useOrderTable() {
     (state) => state.stats
   );
 
+  const reload = useCallback(() => {
+    const params: OrderFilters = {
+      page,
+      per_page: perPage,
+      search,
+      sort_by: sortBy,
+      sort_direction: sortDirection,
+      ...filters,
+    };
+
+    if (showTrashed) {
+      fetchTrashed(params);
+    } else {
+      fetch(params);
+    }
+  }, [
+    page,
+    perPage,
+    search,
+    sortBy,
+    sortDirection,
+    filters,
+    showTrashed,
+    fetch,
+    fetchTrashed,
+  ]);
+
 
   useEffect(() => {
     const params: OrderFilters = {
@@ -65,6 +93,18 @@ export function useOrderTable() {
     fetch,
     fetchTrashed,
   ]);
+
+  useEffect(() => {
+    const channel = echo.private("admin.orders");
+
+    channel.listen(".order.created", () => {
+      reload();
+    });
+
+    return () => {
+      echo.leave("admin.orders");
+    };
+  }, [reload]);
 
   const lastFiltersRef = useRef(JSON.stringify(filters));
 
@@ -116,19 +156,8 @@ export function useOrderTable() {
     currentData: showTrashed ? trashedItems : items,
     orderFilters,
     pagination,
+    reload,
     handleServerFilterOrPageChange,
-    status: orderStats,
-    reload: () => {
-      const params: OrderFilters = {
-        page,
-        per_page: perPage,
-        search,
-        sort_by: sortBy,
-        sort_direction: sortDirection,
-        ...filters,
-      };
-      if (showTrashed) fetchTrashed(params);
-      else fetch(params);
-    },
+    status: orderStats
   };
 }

@@ -228,8 +228,10 @@ export default function OrdersSection() {
           const orderStatus = order.status ?? "unknown";
           const paymentStatus = order.payment?.status ?? "unknown";
 
+          const successfulPaymentStatuses = ["paid", "success", "succeeded"];
+
           const canRetryPayment =
-            paymentStatus !== "paid" &&
+            !successfulPaymentStatuses.includes(paymentStatus) &&
             orderStatus !== "cancelled" &&
             orderStatus !== "completed";
 

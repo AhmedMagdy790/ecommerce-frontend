@@ -6,36 +6,42 @@ import { useAuthStore } from '@/features/auth/model/store/useAuthStore';
 
 window.Pusher = Pusher;
 
-// Validate environment variables safely
+console.log(`${import.meta.env.VITE_BASE_URL || ''}/broadcasting/auth`)
+// Instantiate Laravel Echo with Reverb / Pusher
 const reverbAppKey = import.meta.env.VITE_PUSHER_APP_KEY;
 
 if (!reverbAppKey) {
-  console.error("❌ VITE_PUSHER_APP_KEY is missing from your environment variables!");
+  throw new Error("VITE_PUSHER_APP_KEY is missing");
 }
 
-console.log(`${import.meta.env.VITE_BASE_URL || ''}/broadcasting/auth`)
-// Instantiate Laravel Echo with Reverb / Pusher
+
+const isSecure = import.meta.env.VITE_PUSHER_SCHEME === "https";
+const wsPort = Number(import.meta.env.VITE_PUSHER_PORT || 8080);
+
 const echo = new Echo({
-  broadcaster: 'reverb',
-  key: import.meta.env.VITE_PUSHER_APP_KEY,
-  wsHost: import.meta.env.VITE_PUSHER_HOST,
-  wsPort: Number(import.meta.env.VITE_PUSHER_PORT),
-  forceTLS: import.meta.env.VITE_PUSHER_SCHEME === "https",
-  enabledTransports: ['ws', 'wss'],
-  
-  // Authentication endpoint configuration for Private/Presence Channels
-  authEndpoint: `${import.meta.env.VITE_BASE_URL || ''}/broadcasting/auth`,
+  broadcaster: "reverb",
+  key: reverbAppKey,
+
+  wsHost: import.meta.env.VITE_PUSHER_HOST || "127.0.0.1",
+  wsPort,
+  wssPort: wsPort,
+
+  forceTLS: isSecure,
+  enabledTransports: isSecure ? ["wss"] : ["ws"],
+
+  authEndpoint: `${import.meta.env.VITE_BASE_URL}/broadcasting/auth`,
+
   auth: {
     headers: {
       get Authorization() {
-        // Dynamically fetch from Zustand store first, falling back to localStorage
         const token = useAuthStore.getState().accessToken;
-        return token ? `Bearer ${token}` : '';
+        return token ? `Bearer ${token}` : "";
       },
-      Accept: 'application/json',
+      Accept: "application/json",
     },
   },
 });
+
 
 window.Echo = echo;
 
