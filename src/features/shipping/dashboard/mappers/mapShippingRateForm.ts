@@ -16,9 +16,6 @@ export function mapShippingRateToForm(
     return {
           ...shippingRateDefaultValues,
 
-        country_id:
-            rate.city?.country_id ?? shippingRateDefaultValues.country_id,
-
         city_id: rate.city_id ?? shippingRateDefaultValues.city_id,
 
         shipping_courier_id:

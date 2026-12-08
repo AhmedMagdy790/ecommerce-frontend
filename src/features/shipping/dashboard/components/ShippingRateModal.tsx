@@ -1,6 +1,6 @@
 // src/features/shipping/components/ShippingRateModal.tsx
 
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useState } from "react";
 import { Controller } from "react-hook-form";
 import { DollarSign, Clock, Weight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -20,8 +20,33 @@ interface IShippingRateModal extends IModal {
 
 export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippingRateModal) {
   const { t } = useTranslation();
+  const rateCountryId = rate?.city?.country_id ?? null;
+  const [countrySelection, setCountrySelection] = useState({
+    isOpen,
+    rateId: rate?.id,
+    rateCountryId,
+    value: rateCountryId,
+  });
+
+  if (
+    countrySelection.isOpen !== isOpen ||
+    (isOpen &&
+      (countrySelection.rateId !== rate?.id ||
+        countrySelection.rateCountryId !== rateCountryId))
+  ) {
+    setCountrySelection({
+      isOpen,
+      rateId: rate?.id,
+      rateCountryId,
+      value: isOpen ? rateCountryId : countrySelection.value,
+    });
+  }
+  const countryId = countrySelection.value;
+
+
   const formRef = useRef<HTMLFormElement>(null);
 
+  
   const { 
     methods, 
     onSubmit, 
@@ -34,11 +59,9 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
     control,
     register,
     setValue,
-    watch,
     formState: { errors },
   } = methods;
 
-  const countryId = watch("country_id");
 
   const {
     countryOptions,
@@ -48,12 +71,20 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
     isCitiesLoading,
     isCouriersLoading,
     handleCountryChange,
-  } = useShippingRateOptions(rate?.city?.country_id);
+  } = useShippingRateOptions(countryId ?? undefined);
 
   const statusOptions = useMemo(() => [
     { label: `🟢 ${t("status.active", "Active")}`, value: true },
     { label: `🔴 ${t("status.inactive", "Inactive")}`, value: false },
   ], [t]);
+
+    console.log("countryId", countryId)
+    console.log({
+  isEditMode,
+  rate,
+  city: rate?.city,
+  countryId: rate?.city?.country_id,
+});
 
   return (
     <BaseModel
@@ -99,11 +130,10 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
               onChange={(value) => {
                 const nextCountryId = Number(value);
 
-                setValue("country_id", nextCountryId, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-
+                setCountrySelection((current) => ({
+                  ...current,
+                  value: nextCountryId,
+                }));
                 handleCountryChange(nextCountryId);
 
                 setValue("city_id", 0, {
