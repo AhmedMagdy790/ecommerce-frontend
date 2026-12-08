@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { locationService } from "@/services/locationService";
-import type { Country } from "@/features/country/model/types/country.types";
+import type { CountryOption } from "@/features/country/model/types/country.types";
 import type { City } from "@/features/city/model/types/city.types";
 import type { Option } from "@/shared/components/CustomSelect";
 
 export function useLocations(countryId?: number) {
-  const [countries, setCountries] = useState<Country<string>[]>([]);
+  const [countries, setCountries] = useState<CountryOption[]>([]);
   
   const [loadingCountries, setLoadingCountries] = useState<boolean>(false);
   const [countriesError, setCountriesError] = useState<string | null>(null);

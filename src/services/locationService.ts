@@ -2,13 +2,13 @@
 
 import { storeApi } from "@/api/client";
 import type { City } from "@/features/city/model/types/city.types";
-import type { Country } from "@/features/country/model/types/country.types";
+import type { CountryOption } from "@/features/country/model/types/country.types";
 
 
 export const locationService = {
-  async getCountries(): Promise<Country<string>[]> {
+  async getCountries(): Promise<CountryOption[]> {
     try {
-      const response = await storeApi.getCountries<{ data: { countries: Country<string>[] } }>();
+      const response = await storeApi.getCountries<{ data: { countries: CountryOption[] } }>();
       return response.data.countries;
     } catch (error) {
       console.error("Failed to fetch countries:", error);

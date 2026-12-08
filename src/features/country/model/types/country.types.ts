@@ -16,6 +16,13 @@ export interface Country<TText = TranslatedText | string> {
   cities?: City<TText>[];
 }
 
+export interface CountryOption {
+  id: number;
+  name: string;
+  code: string;
+  currency: string;
+}
+
 export interface CountryFormData {
   name: TranslatedText;
   code: string;

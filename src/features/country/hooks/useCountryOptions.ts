@@ -5,7 +5,7 @@ import { useLang } from "@/shared/context/LanguageContext";
 import { getLocalizedName } from "@/shared/utils/localizeName";
 import { locationService } from "@/services/locationService";
 
-import type { Country } from "../model/types/country.types";
+import type { CountryOption } from "../model/types/country.types";
 import type { Option } from "@/shared/components/CustomSelect";
 
 export function useCountryOptions() {
@@ -16,7 +16,7 @@ export function useCountryOptions() {
     isLoading: isCountriesLoading,
     error,
     refetch,
-  } = useQuery<Country<string>[]>({
+  } = useQuery<CountryOption[]>({
     queryKey: ["countries"],
     queryFn: () => locationService.getCountries(),
     staleTime: 24 * 60 * 60 * 1000,
