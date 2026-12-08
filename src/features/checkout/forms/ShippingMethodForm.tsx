@@ -7,7 +7,7 @@ import ShippingMethod from "../components/ShippingMethod";
 import type { ShippingOption } from "@/features/shipping/model/types/shipping.types";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useState } from "react";
-import { useShippingCalculation } from "./useShippingCalculation";
+import { useShippingCalculation } from "../context/ShippingCalculationContext";
 
 interface ShippingMethodFormProps {
   onNext: () => void;
@@ -97,7 +97,8 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
 
     // قد تكون نتيجة طلب قديم تم تجاهلها
     if (!calculation) {
-      clearShippingSelection();
+      setValue("shipping_cost", 0, { shouldValidate: true });
+      setValue("shipping_method_name", "", { shouldValidate: true });
       return;
     }
 

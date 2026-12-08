@@ -6,7 +6,7 @@ import { usePaymentGateways } from "../hooks/usePaymentGateways";
 import { useCart } from "@/pages/Cart/hook/useCart";
 import { RadioGroup, type RadioOption } from "@/shared/components/RadioGroup";
 import { useLang } from "@/shared/context/LanguageContext";
-import { useShippingCalculation } from "./useShippingCalculation";
+import { useShippingCalculation } from "../context/ShippingCalculationContext";
 
 interface PaymentFormProps {
   onNext: () => void;

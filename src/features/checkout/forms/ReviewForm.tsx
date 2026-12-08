@@ -10,6 +10,8 @@ import {
   Phone,
 } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
+import { useCart } from "@/pages/Cart/hook/useCart";
+import { roundCurrency } from "@/shared/utils/currency";
 
 interface ReviewFormProps {
   onBack: () => void;
@@ -23,6 +25,7 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
     watch,
     formState: { isSubmitting },
   } = useFormContext();
+  const { cartItems } = useCart();
 
   const values = watch();
 
@@ -31,8 +34,23 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
   const shippingCost = Number(values.shipping_cost ?? 0);
   const paymentFee = Number(values.payment_fee ?? 0);
   const codFee = Number(values.cod_fee ?? 0);
+  const tax = Number(values.tax ?? 0);
+  const discount = Number(values.discount ?? 0);
 
-  const additionalCosts = shippingCost + paymentFee + codFee;
+  const additionalCosts = roundCurrency(shippingCost + paymentFee + codFee);
+  const subtotal = roundCurrency(
+    (cartItems ?? []).reduce((sum, item) => {
+      const quantity = Number(item.quantity ?? 1);
+      const itemTotal =
+        item.item_total != null
+          ? Number(item.item_total)
+          : Number(item.variant?.price ?? item.product?.price ?? 0) * quantity;
+      return sum + (Number.isFinite(itemTotal) ? itemTotal : 0);
+    }, 0)
+  );
+  const total = roundCurrency(
+    Math.max(0, subtotal + additionalCosts + tax - discount)
+  );
 
   const formatAmount = (amount: number) =>
     `${amount.toFixed(2)} ${currency}`;
@@ -108,6 +126,13 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
 
               <div className="space-y-2 text-xs text-text-secondary">
                 <div className="flex justify-between gap-3">
+                  <span>{t("summary.subtotal", { defaultValue: "Subtotal" })}</span>
+                  <span className="font-bold text-text-primary">
+                    {formatAmount(subtotal)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between gap-3">
                   <span>{t("review.shippingCost")}</span>
                   <span className="font-bold text-text-primary">
                     {formatAmount(shippingCost)}
@@ -132,12 +157,39 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
                   </div>
                 )}
 
+                {tax > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span>{t("summary.tax", { defaultValue: "Tax" })}</span>
+                    <span className="font-bold text-text-primary">
+                      {formatAmount(tax)}
+                    </span>
+                  </div>
+                )}
+
+                {discount > 0 && (
+                  <div className="flex justify-between gap-3 text-emerald-600 dark:text-emerald-400">
+                    <span>{t("summary.discount", { defaultValue: "Discount" })}</span>
+                    <span className="font-bold">
+                      -{formatAmount(discount)}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex justify-between gap-3 border-t border-border pt-2">
                   <span className="font-bold text-text-primary">
                     إجمالي الشحن والرسوم
                   </span>
                   <span className="font-bold text-text-primary">
                     {formatAmount(additionalCosts)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between gap-3 border-t border-border pt-2">
+                  <span className="font-bold text-base text-text-primary">
+                    {t("summary.total", { defaultValue: "Total" })}
+                  </span>
+                  <span className="font-bold text-base text-primary">
+                    {formatAmount(total)}
                   </span>
                 </div>
               </div>

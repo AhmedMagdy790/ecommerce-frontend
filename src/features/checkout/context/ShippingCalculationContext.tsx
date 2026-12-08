@@ -1,8 +1,15 @@
 import { createContext, useContext } from "react";
+import type {
+  ShippingCalculationRequest,
+  ShippingCalculationResponse,
+} from "@/shared/utils/shipping";
 
 interface ShippingCalculationContextType {
-  calculatingShipping: boolean;
-  setCalculatingShipping: (value: boolean) => void;
+  isCalculating: boolean;
+  calculateShipping: (
+    params: ShippingCalculationRequest
+  ) => Promise<ShippingCalculationResponse | null>;
+  cancelCalculation: () => void;
 }
 
 export const ShippingCalculationContext =

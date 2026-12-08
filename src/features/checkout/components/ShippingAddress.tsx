@@ -44,8 +44,8 @@ export default function ShippingAddress({
   const { lang } = useLang();
 
   const {
-    countries,
-    cities,
+    countryOptions,
+    cityOptions,
     loadingCountries,
     loadingCities,
   } = useLocations(
@@ -73,18 +73,6 @@ export default function ShippingAddress({
       [key]: newValue,
     });
   };
-
-
-  const countryOptions = countries.map((c) => ({
-    label: c.name,
-    value: c.id,
-  }));
-
-  const cityOptions = cities.map((ci) => ({
-    label: ci.name,
-    value: ci.id,
-  }));
-
   return (
     <section
       className="
@@ -136,11 +124,13 @@ export default function ShippingAddress({
             value={value.country_id ?? ""}
             disabled={loadingCountries}
             onChange={(val) => {
-              const selectedCountry = countries.find((c) => c.id === val);
+              const selectedCountry = countryOptions.find(
+                (country) => Number(country.value) === Number(val)
+              );
               onChange({
                 ...value,
                 country_id: val ? Number(val) : undefined,
-                country: getLocalizedName(selectedCountry?.name, lang),
+                country: getLocalizedName(selectedCountry?.label, lang),
                 city: "",
                 city_id: undefined,
               });
@@ -157,13 +147,14 @@ export default function ShippingAddress({
             value={value.city_id ?? ""}
             disabled={!value.country_id || loadingCities}
             onChange={(val) => {
-              const selectedCity = cities.find((ci) => ci.id === val);
-              const cityName = selectedCity?.name;
+              const selectedCity = cityOptions.find(
+                (city) => Number(city.value) === Number(val)
+              );
 
               onChange({
                 ...value,
-                city_id: selectedCity?.id,
-                city: getLocalizedName(cityName, lang),
+                city_id: selectedCity ? Number(selectedCity.value) : undefined,
+                city: getLocalizedName(selectedCity?.label, lang),
               });
             }}
             error={error?.city_id?.message || error?.city?.message}

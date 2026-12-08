@@ -1,13 +1,14 @@
+
 import React, {
   createContext,
   useContext,
   useState,
-  useEffect,
   useCallback,
   useMemo,
 } from "react";
+
 import type { CountryOption } from "@/features/country/model/types/country.types";
-import { locationService } from "@/services/locationService";
+import { useCountriesQuery } from "@/features/country/hooks/useCountriesQuery";
 
 interface RegionContextType {
   selectedCountry: CountryOption | null;
@@ -20,18 +21,6 @@ interface RegionContextType {
 const RegionContext = createContext<RegionContextType | undefined>(undefined);
 
 const STORAGE_KEY_CODE = "app_selected_country_code";
-const STORAGE_KEY_COUNTRIES = "app_cached_countries";
-
-let countriesRequestPromise: Promise<CountryOption[]> | null = null;
-
-function fetchCountriesOnce(): Promise<CountryOption[]> {
-  if (!countriesRequestPromise) {
-    countriesRequestPromise = locationService.getCountries().finally(() => {
-      countriesRequestPromise = null;
-    });
-  }
-  return countriesRequestPromise;
-}
 
 function normalizeCode(code: string | null | undefined): string {
   return (code ?? "").trim().toUpperCase();
@@ -45,85 +34,48 @@ function pickCountry(
   if (!list.length) return null;
 
   const target = normalizeCode(savedCode);
+
   if (target) {
-    const matched = list.find((c) => normalizeCode(c.code) === target);
+    const matched = list.find(
+      (country) => normalizeCode(country.code) === target
+    );
+
     if (matched) return matched;
   }
 
   return (
-    list.find((c) => normalizeCode(c.code) === normalizeCode(fallbackCode)) ||
-    list[0]
+    list.find(
+      (country) => normalizeCode(country.code) === fallbackCode
+    ) ?? list[0]
   );
 }
 
-function readCachedCountries(): CountryOption[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_COUNTRIES);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+export const RegionProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const {
+    data: countries = [],
+    isLoading,
+  } = useCountriesQuery();
 
-export const RegionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [countries, setCountries] = useState<CountryOption[]>([]);
-  const [selectedCountry, setSelectedCountry] = useState<CountryOption | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function initRegion() {
-      const savedCode = localStorage.getItem(STORAGE_KEY_CODE);
-      const cached = readCachedCountries();
-
-      if (cached.length > 0 && isMounted) {
-        setCountries(cached);
-        setSelectedCountry(pickCountry(cached, savedCode));
-        setIsLoading(false);
-      }
-
+  const [selectedCountryCode, setSelectedCountryCode] = useState<string | null>(
+    () => {
       try {
-        const freshCountries = await fetchCountriesOnce();
-        if (!isMounted || !freshCountries?.length) return;
-
-        const isSameAsCached =
-          cached.length === freshCountries.length &&
-          JSON.stringify(cached) === JSON.stringify(freshCountries);
-
-        if (!isSameAsCached) {
-          setCountries(freshCountries);
-          try {
-            localStorage.setItem(STORAGE_KEY_COUNTRIES, JSON.stringify(freshCountries));
-          } catch {
-            // تجاهل أخطاء التخزين
-          }
-        }
-
-        setSelectedCountry((prev) => {
-          const codeToUse = prev?.code || localStorage.getItem(STORAGE_KEY_CODE);
-          return pickCountry(freshCountries, codeToUse);
-        });
-      } catch (error) {
-        console.error("Failed to load region settings:", error);
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        return localStorage.getItem(STORAGE_KEY_CODE);
+      } catch {
+        return null;
       }
     }
+  );
 
-    void initRegion();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const selectedCountry = useMemo(
+    () => pickCountry(countries, selectedCountryCode),
+    [countries, selectedCountryCode]
+  );
 
   const changeCountry = useCallback((country: CountryOption) => {
-    setSelectedCountry(country);
+    setSelectedCountryCode(country.code);
+
     try {
       localStorage.setItem(STORAGE_KEY_CODE, country.code);
     } catch {
@@ -131,7 +83,7 @@ export const RegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
-  const currency = selectedCountry?.currency || "EGP";
+  const currency = selectedCountry?.currency ?? "EGP";
 
   const value = useMemo(
     () => ({
@@ -144,13 +96,19 @@ export const RegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [selectedCountry, countries, currency, isLoading, changeCountry]
   );
 
-  return <RegionContext.Provider value={value}>{children}</RegionContext.Provider>;
+  return (
+    <RegionContext.Provider value={value}>
+      {children}
+    </RegionContext.Provider>
+  );
 };
 
 export const useRegion = () => {
   const context = useContext(RegionContext);
+
   if (!context) {
     throw new Error("useRegion must be used within a RegionProvider");
   }
+
   return context;
 };

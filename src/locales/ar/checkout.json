@@ -92,6 +92,7 @@
   "shipping": {
     "title": "خيار الشحن",
     "free": "مجاني",
+    "calculating": "جارٍ حساب تكلفة الشحن...",
     "selectCityFirst": "يرجى اختيار المدينة أولاً.",
     "defaultCourier": "شركة الشحن الافتراضية",
     "estimatedDays": "التوصيل المتوقع: {{days}} أيام",
@@ -141,6 +142,7 @@
     "tax": "الضريبة",
     "discount": "الخصم",
     "paymentFee": "رسوم الدفع",
+    "codFee": "رسوم الدفع عند الاستلام",
     "total": "الإجمالي",
     "taxNote": "يتم احتساب الضرائب وتكاليف الشحن أثناء خطوات إتمام الشراء.",
     "securePayment": "دفع آمن"
@@ -183,6 +185,8 @@
     "shippingAddress": "عنوان الشحن والتواصل",
     "shippingMethod": "وسيلة الشحن",
     "shippingCost": "التكلفة",
+    "paymentFee": "رسوم الدفع",
+    "codFee": "رسوم الدفع عند الاستلام",
     "paymentMethod": "طريقة الدفع",
     "cityId": "المدينة",
     "methodId": "طريقة الشحن"

@@ -1,12 +1,10 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 
 import { useLang } from "@/shared/context/LanguageContext";
 import { getLocalizedName } from "@/shared/utils/localizeName";
-import { locationService } from "@/services/locationService";
 
-import type { CountryOption } from "../model/types/country.types";
 import type { Option } from "@/shared/components/CustomSelect";
+import { useCountriesQuery } from "./useCountriesQuery";
 
 export function useCountryOptions() {
   const { lang } = useLang();
@@ -16,11 +14,7 @@ export function useCountryOptions() {
     isLoading: isCountriesLoading,
     error,
     refetch,
-  } = useQuery<CountryOption[]>({
-    queryKey: ["countries"],
-    queryFn: () => locationService.getCountries(),
-    staleTime: 24 * 60 * 60 * 1000,
-  });
+  } = useCountriesQuery();
 
   const countryOptions = useMemo<Option[]>(
     () =>

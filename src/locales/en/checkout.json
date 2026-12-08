@@ -90,6 +90,7 @@
   "shipping": {
     "title": "Shipping Method",
     "free": "Free",
+    "calculating": "Calculating...",
 
     "selectCityFirst": "Please select a city first.",
     "defaultCourier": "Default courier",
@@ -137,6 +138,7 @@
     "tax": "Tax",
     "discount": "Discount",
     "paymentFee": "Payment Fee",
+    "codFee": "Cash on Delivery Fee",
     "total": "Total",
     "taxNote": "Taxes and shipping are calculated during the checkout steps.",
      "securePayment": "Secure payment"
@@ -176,6 +178,8 @@
     "shippingAddress": "Shipping & Contact Address",
     "shippingMethod": "Shipping Method",
     "shippingCost": "Cost",
+    "paymentFee": "Payment Fee",
+    "codFee": "Cash on Delivery Fee",
     "paymentMethod": "Payment Method",
     "cityId": "City",
     "methodId": "Shipping method"

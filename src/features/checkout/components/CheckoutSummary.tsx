@@ -10,34 +10,14 @@ import {
 
 import { useCart } from "@/pages/Cart/hook/useCart";
 import { formatCurrency } from "@/shared/utils/currency";
-import CheckoutSummarySkeleton from "./CheckoutSummarySkeleton";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useRegion } from "@/shared/context/RegionContext";
-import { useShippingCalculation } from "../forms/useShippingCalculation";
+import { useShippingCalculation } from "../context/ShippingCalculationContext";
+import { roundCurrency } from "@/shared/utils/currency";
+import CheckoutSummaryItems from "./CheckoutSummaryItems";
 
 interface CheckoutSummaryProps {
   loading?: boolean;
-}
-
-interface CheckoutCartItem {
-  id: number;
-  item_total?: number | string;
-  variant?: {
-    name?: string;
-    price?: number | string | null;
-    image_url?: string;
-    image?: string;
-  };
-  product?: {
-    name?: string;
-    price?: number | string | null;
-    image_url?: string;
-    image?: string;
-  };
-  name?: string;
-  price?: number | string | null;
-  quantity?: number;
-  image?: string;
 }
 
 export default function CheckoutSummary({
@@ -55,7 +35,6 @@ export default function CheckoutSummary({
     cod_fee = 0,
     tax = 0,
     discount = 0,
-    total = 0,
     currency: formCurrency,
   } = values;
 
@@ -75,9 +54,31 @@ export default function CheckoutSummary({
   };
 
   const subtotal = cartItems?.reduce(
-    (sum, item) => sum + amount(item.item_total),
+    (sum, item) => {
+      const quantity = amount(item.quantity);
+      const itemTotal = item.item_total != null
+        ? amount(item.item_total)
+        : amount(item.variant?.price ?? item.product?.price) * quantity;
+      return sum + itemTotal;
+    },
     0
   ) ?? 0;
+  const taxAmount = amount(tax);
+  const discountAmount = amount(discount);
+  const shippingAmount = amount(shipping_cost);
+  const paymentFeeAmount = amount(payment_fee);
+  const codFeeAmount = amount(cod_fee);
+  const totalAmount = roundCurrency(
+    Math.max(
+      0,
+      subtotal
+        + shippingAmount
+        + taxAmount
+        + paymentFeeAmount
+        + codFeeAmount
+        - discountAmount
+    )
+  );
 
 
   return (
@@ -103,84 +104,11 @@ export default function CheckoutSummary({
         </h2>
       </div>
 
-      {/* Cart Items */}
-      <div className="space-y-3 max-h-60 overflow-y-auto pe-1">
-        {isCartLoading ? (
-          <CheckoutSummarySkeleton />
-        ) : cartItems && cartItems.length > 0 ? (
-          cartItems.map((item: CheckoutCartItem, index: number) => {
-            const variant = item.variant || item.product;
-
-            const name = variant?.name || item.name || "Product Item";
-
-            const quantity = item.quantity ?? 1;
-
-            const itemTotal =
-              item.item_total != null
-                ? amount(item.item_total)
-                : amount(variant?.price ?? item.price) * quantity;
-
-            const imageUrl =
-              variant?.image_url || variant?.image || item.image;
-
-            return (
-              <div
-                key={index}
-                className="flex items-center justify-between text-sm gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {imageUrl ? (
-                    <img
-                      src={imageUrl}
-                      alt={name}
-                      className="h-12 w-12 rounded-card object-cover border border-border shrink-0 bg-surface-secondary"
-                    />
-                  ) : (
-                    <div className="h-12 w-12 rounded-card bg-surface-secondary border border-border flex items-center justify-center text-xs text-text-muted shrink-0 font-medium">
-                      IMG
-                    </div>
-                  )}
-
-                  <div className="min-w-0">
-                    <p
-                      className="font-semibold text-text-primary truncate"
-                      style={{
-                        fontFamily:
-                          lang === "ar"
-                            ? "var(--font-arabic)"
-                            : "var(--font-sans)",
-                      }}
-                    >
-                      {name}
-                    </p>
-
-                    <p className="text-xs text-text-secondary">
-                      {t("summary.quantity", {
-                        count: quantity,
-                        defaultValue:
-                          lang === "ar"
-                            ? `الكمية: ${quantity}`
-                            : `Qty: ${quantity}`,
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                <span className="font-bold text-sm text-text-primary shrink-0">
-                  {formatCurrency(itemTotal, currency)}
-                </span>
-              </div>
-            );
-          })
-        ) : (
-          <p className="text-sm text-text-secondary text-center py-4">
-            {t("summary.emptyCart", {
-              defaultValue:
-                lang === "ar" ? "سلة التسوق فارغة" : "Your cart is empty",
-            })}
-          </p>
-        )}
-      </div>
+      <CheckoutSummaryItems
+        items={cartItems ?? []}
+        isLoading={isCartLoading}
+        currency={currency}
+      />
 
       {/* Promo Code */}
       <div className="border-t border-border pt-4">
@@ -314,7 +242,7 @@ export default function CheckoutSummary({
           })}</span>
 
           <span className="text-primary">
-            {formatCurrency(amount(total), currency)}
+            {formatCurrency(totalAmount, currency)}
           </span>
         </div>
       </div>

@@ -8,36 +8,40 @@ export function useCartCalculations(
   discountAmount: number = 0, 
   shippingCost: number = 0,
   taxRate: number = 0,
-  paymentFee: number = 0
+  paymentFee: number = 0,
+  codFee: number = 0
 ) {
   const rawSubtotal = items.reduce((acc, item: ICartItem) => {
-    const price = Number(item.variant?.price ?? 0);
-    const quantity = Number(item.quantity ?? 0);
+    const price = Number(item.variant?.price ?? item.product?.price ?? 0);
+    const quantity = Number(item.quantity ?? 1);
     
     const itemTotal = Number(
-      item.item_total ?? price * quantity
+      item.item_total != null ? item.item_total : price * quantity
     );
 
-    return acc + itemTotal;
+    return acc + (Number.isFinite(itemTotal) ? itemTotal : 0);
   }, 0);
 
   const subtotal = roundCurrency(rawSubtotal);
-  const shipping = subtotal === 0 ? 0 : Number(shippingCost);
-  const payment = subtotal === 0 ? 0 : Number(paymentFee);
+  const shipping = subtotal === 0 ? 0 : Math.max(0, Number(shippingCost) || 0);
+  const payment = subtotal === 0 ? 0 : Math.max(0, Number(paymentFee) || 0);
+  const cod = subtotal === 0 ? 0 : Math.max(0, Number(codFee) || 0);
+  const discount = Math.min(subtotal, Math.max(0, Number(discountAmount) || 0));
 
   // حساب الضريبة
-  const tax = roundCurrency(subtotal * (taxRate / 100)); 
+  const tax = roundCurrency(subtotal * (Math.max(0, Number(taxRate) || 0) / 100));
 
-  // 🟢 المجموع الآن يشمل: الفرعي + الشحن + الضريبة + رسوم البوابة - الخصم
-  const rawTotal = subtotal + shipping + payment + tax - discountAmount;
+  // المجموع يشمل: الفرعي + الشحن + الضريبة + رسوم الدفع - الخصم
+  const rawTotal = subtotal + shipping + payment + cod + tax - discount;
   const total = roundCurrency(Math.max(0, rawTotal));
 
   return {
     subtotal,
     shipping: roundCurrency(shipping),
     paymentFee: roundCurrency(payment),
+    codFee: roundCurrency(cod),
     tax,
-    discount: roundCurrency(discountAmount),
+    discount: roundCurrency(discount),
     total,
   };
 }

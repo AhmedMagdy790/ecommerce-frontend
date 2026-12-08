@@ -15,13 +15,13 @@ interface ShippingAddressFormProps {
 export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressFormProps) {
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
-  
+
   const { register, control, watch, setValue, clearErrors, formState: { errors } } = useFormContext();
 
   const selectedCountryId = watch("country_id");
 
+
   const {
-    countries,
     cities,
     countryOptions,
     cityOptions,
@@ -66,11 +66,11 @@ export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressF
 
                   field.onChange(countryId);
 
-                  const selectedCountry = countries.find(
-                    (country) => country.id === countryId
+                  const selectedCountry = countryOptions.find(
+                    (country) => Number(country.value) === countryId
                   );
 
-                  setValue("country", selectedCountry?.name ?? "", {
+                  setValue("country", selectedCountry?.label ?? "", {
                     shouldValidate: false,
                     shouldDirty: true,
                   });
@@ -115,12 +115,12 @@ export default function ShippingAddressForm({ onNext, onBack }: ShippingAddressF
                   const cityId = val ? Number(val) : undefined;
                   field.onChange(cityId);
 
-                  const selectedCity = cities.find((c) => c.id === cityId);
-                  const cityName = selectedCity?.name;
+                  const selectedCity = cities.find((city) => city.id === cityId);
 
-                  if (setValue) {
-                    setValue("city", cityName, { shouldValidate: true });
-                  }
+                  setValue("city", selectedCity?.name ?? "", {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
                 }}
                 error={errors.city_id?.message ? String(errors.city_id.message) : citiesError || undefined}
               />
