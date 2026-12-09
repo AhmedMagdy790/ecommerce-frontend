@@ -44,11 +44,14 @@ const echo = new Echo({
   },
 });
 
-echo.connector.pusher.connection.bind('state_change', (states) => {
-  console.log('[Reverb] Connection:', states.current);
-});
+echo.connector.pusher.connection.bind(
+  'state_change',
+  (states: { previous: string; current: string }) => {
+    console.log('[Reverb] Connection:', states.current);
+  },
+);
 
-echo.connector.pusher.connection.bind('error', (error) => {
+echo.connector.pusher.connection.bind('error', (error: unknown) => {
   console.error('[Reverb] Connection Error:', error);
 });
 
