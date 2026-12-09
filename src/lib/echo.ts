@@ -1,47 +1,50 @@
-import  Echo from 'laravel-echo';
+import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { useAuthStore } from '@/features/auth/model/store/useAuthStore';
 
-// Define Pusher globally (required by Laravel Echo)
-
 window.Pusher = Pusher;
 
-console.log(`${import.meta.env.VITE_BASE_URL || ''}/broadcasting/auth`)
-// Instantiate Laravel Echo with Reverb / Pusher
-const reverbAppKey = import.meta.env.VITE_PUSHER_APP_KEY;
+const reverbAppKey = import.meta.env.VITE_REVERB_APP_KEY;
+const reverbHost = import.meta.env.VITE_REVERB_HOST;
+const reverbPort = Number(import.meta.env.VITE_REVERB_PORT || 443);
+const isSecure = import.meta.env.VITE_REVERB_SCHEME === 'https';
+const apiBaseUrl = import.meta.env.VITE_BASE_URL;
 
-if (!reverbAppKey) {
-  throw new Error("VITE_PUSHER_APP_KEY is missing");
+if (!reverbAppKey || !reverbHost || !apiBaseUrl) {
+  throw new Error('Reverb or API environment variables are missing');
 }
 
-
-const isSecure = import.meta.env.VITE_PUSHER_SCHEME === "https";
-const wsPort = Number(import.meta.env.VITE_PUSHER_PORT || 8080);
-
 const echo = new Echo({
-  broadcaster: "reverb",
+  broadcaster: 'reverb',
   key: reverbAppKey,
 
-  wsHost: import.meta.env.VITE_PUSHER_HOST || "127.0.0.1",
-  wsPort,
-  wssPort: wsPort,
+  wsHost: reverbHost,
+  wsPort: reverbPort,
+  wssPort: reverbPort,
 
   forceTLS: isSecure,
-  enabledTransports: isSecure ? ["wss"] : ["ws"],
+  enabledTransports: ['ws', 'wss'],
 
-  authEndpoint: `${import.meta.env.VITE_BASE_URL}/broadcasting/auth`,
+  authEndpoint: `${apiBaseUrl}/broadcasting/auth`,
 
   auth: {
     headers: {
       get Authorization() {
         const token = useAuthStore.getState().accessToken;
-        return token ? `Bearer ${token}` : "";
+        return token ? `Bearer ${token}` : '';
       },
-      Accept: "application/json",
+      Accept: 'application/json',
     },
   },
 });
 
+echo.connector.pusher.connection.bind('state_change', (states: any) => {
+  console.log('[Reverb] Connection:', states.current);
+});
+
+echo.connector.pusher.connection.bind('error', (error: any) => {
+  console.error('[Reverb] Connection Error:', error);
+});
 
 window.Echo = echo;
 
