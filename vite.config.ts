@@ -5,8 +5,7 @@ import path from 'path'
 import svgr from "vite-plugin-svgr";
 
 export default defineConfig({
-  //  base: "/ecommerce-frontend/",
-  base: './',
+  base: '/',
   plugins: [
     react(),
      svgr(),
