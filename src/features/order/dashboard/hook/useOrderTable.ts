@@ -8,9 +8,14 @@ import { useOrderStore } from "../../model/store/order.store";
 import type { OrderFilters } from "../../model/types/order.types";
 import { orderStatsStore } from "../../model/store/OrderStatusHooks";
 import echo from "@/lib/echo";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { hasRole } from "@/features/auth/utils/authHelpers";
 
 export function useOrderTable() {
   const { t } = useTranslation("common");
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = hasRole(user, "admin");
 
   const {
     page,
@@ -95,6 +100,10 @@ export function useOrderTable() {
   ]);
 
   useEffect(() => {
+    if (!isAuthenticated || !isAdmin) {
+      return;
+    }
+
     const channel = echo.private("admin.orders");
 
     channel.listen(".order.created", () => {
@@ -104,7 +113,7 @@ export function useOrderTable() {
     return () => {
       echo.leave("admin.orders");
     };
-  }, [reload]);
+  }, [isAuthenticated, isAdmin, reload]);
 
   const lastFiltersRef = useRef(JSON.stringify(filters));
 

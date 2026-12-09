@@ -7,6 +7,8 @@ import {
   useContext,
   type ReactNode,
 } from "react";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { hasRole } from "@/features/auth/utils/authHelpers";
 
 interface NotificationContextType {
   notifications: NotificationType[];
@@ -21,30 +23,43 @@ interface NotificationProviderProps {
   children: ReactNode;
 }
 
+interface OrderCreatedEvent {
+  order_id: number | string;
+  order_number?: string;
+}
+
 export function NotificationProvider({ children }: NotificationProviderProps) {
   const [notifications, setNotifications] = useState<NotificationType[]>([]);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = hasRole(user, "admin");
 
   useEffect(() => {
-    // @ts-ignore
-    if (typeof Echo !== "undefined") {
-      // @ts-ignore
-      Echo.private("admin.orders").listen(".order.created", (e: any) => {
-        const order = e;
-        const displayId = order?.order_number || order?.id;
+    const echo = window.Echo;
 
-        const newNotification: NotificationType = {
-          id: order.id,
-          title: `طلب جديد #${displayId}`,
-          message: `تم إنشاء طلب جديد برقم #${displayId}`,
-          time: "الآن",
-          isRead: false,
-          type: "order",
-        };
-
-        setNotifications((prev) => [newNotification, ...prev]);
-      });
+    if (!isAuthenticated || !isAdmin || !echo) {
+      return;
     }
-  }, []);
+
+    echo.private("admin.orders").listen(".order.created", (event: OrderCreatedEvent) => {
+      const displayId = event.order_number || event.order_id;
+
+      const newNotification: NotificationType = {
+        id: event.order_id,
+        title: `طلب جديد #${displayId}`,
+        message: `تم إنشاء طلب جديد برقم #${displayId}`,
+        time: "الآن",
+        isRead: false,
+        type: "order",
+      };
+
+      setNotifications((prev) => [newNotification, ...prev]);
+    });
+
+    return () => {
+      echo.leave("admin.orders");
+    };
+  }, [isAuthenticated, isAdmin]);
 
   const markAsRead = (id: string | number) => {
     setNotifications((prev) =>
