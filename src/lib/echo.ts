@@ -30,19 +30,25 @@ const echo = new Echo({
   auth: {
     headers: {
       get Authorization() {
-        const token = useAuthStore.getState().accessToken;
-        return token ? `Bearer ${token}` : '';
+        const { accessToken, isAuthenticated } =
+          useAuthStore.getState();
+
+        if (!isAuthenticated || !accessToken) {
+          return '';
+        }
+
+        return `Bearer ${accessToken}`;
       },
       Accept: 'application/json',
     },
   },
 });
 
-echo.connector.pusher.connection.bind('state_change', (states: any) => {
+echo.connector.pusher.connection.bind('state_change', (states) => {
   console.log('[Reverb] Connection:', states.current);
 });
 
-echo.connector.pusher.connection.bind('error', (error: any) => {
+echo.connector.pusher.connection.bind('error', (error) => {
   console.error('[Reverb] Connection Error:', error);
 });
 
