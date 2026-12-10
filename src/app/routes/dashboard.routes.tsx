@@ -24,6 +24,7 @@ import { navigationRoutes } from "@/features/cms/navigation/dashboard/routes";
 import { orderRoutes } from "@/features/order/dashboard/routes";
 import { rolesRoutes } from "@/features/roles/dashboard/routes";
 import { managerRoutes } from "@/features/managers/dashboard/routes";
+import { systemDiagnosticsRoutes } from "@/features/system-diagnostics/dashboard/routes";
 
 export const dashboardRoutes: RouteObject = {
   element: <AdminGuard />,
@@ -54,7 +55,8 @@ export const dashboardRoutes: RouteObject = {
         paymentGatewayRoutes,
         pageRoutes,
         sectionRoutes,
-        navigationRoutes
+        navigationRoutes,
+        systemDiagnosticsRoutes,
       ],
     },
   ],

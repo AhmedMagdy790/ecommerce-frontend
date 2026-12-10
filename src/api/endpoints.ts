@@ -94,6 +94,18 @@ export const API_ENDPOINTS = {
   },
 
   admin: {
+    diagnostics: {
+      run: "/admin/diagnostics/run",
+
+      details: (diagnosticId: string) =>
+        `/admin/diagnostics/${diagnosticId}`,
+
+      reverbTest: (diagnosticId: string) =>
+        `/admin/diagnostics/${diagnosticId}/reverb/test`,
+
+      reverbAck: (diagnosticId: string) =>
+        `/admin/diagnostics/${diagnosticId}/reverb/ack`,
+    },
     categories: {
       list: "/admin/categories",
       store: "/admin/categories",

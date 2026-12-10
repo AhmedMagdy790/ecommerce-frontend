@@ -6,6 +6,7 @@ import {
   UserCircleIcon,
 } from "@/assets/icons";
 import {
+  Activity,
   CreditCardIcon,
   PackageIcon,
   ShieldAlertIcon,
@@ -32,6 +33,11 @@ export const navItems: NavItem[] = [
     icon: React.createElement(GridIcon),
     name: "Dashboard",
     path: "/admin",
+  },
+  {
+    icon: React.createElement(Activity, { className: "size-5" }),
+    name: "System Diagnostics",
+    path: "/admin/system-diagnostics",
   },
   {
     icon: React.createElement(UserCircleIcon),
@@ -99,7 +105,7 @@ export const navItems: NavItem[] = [
       { name: "Countries", path: "/admin/locations/countries" },
       { name: "Cities", path: "/admin/locations/cities" },
     ],
-  },
+  }
 ];
 
 export const othersItems: NavItem[] = [];

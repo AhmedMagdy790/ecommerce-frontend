@@ -146,6 +146,13 @@ export const storeApi = {
 
 // 2. واجهة الإدارة (Admin API)
 export const adminApi = {
+
+  // System Diagnostics
+runDiagnostics: <T = unknown>() => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.run)),
+getDiagnostics: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.diagnostics.details(diagnosticId))),
+testReverb: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.reverbTest(diagnosticId))),
+acknowledgeReverb: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.reverbAck(diagnosticId))),
+  
   // Categories
   getCategories: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.categories.list, { params })),
   createCategory: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.categories.store, data), { showSuccess: true }),
