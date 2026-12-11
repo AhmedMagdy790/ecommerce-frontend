@@ -31,7 +31,8 @@ export default function SystemDiagnosticsPage() {
     diagnosticId?: string;
     ready: boolean;
   }>({ diagnosticId: undefined, ready: false });
-  const [orderEventTestPending, setOrderEventTestPending] = useState(false);
+  const [orderEventSendPending, setOrderEventSendPending] = useState(false);
+  const [orderEventAckPending, setOrderEventAckPending] = useState(false);
   const [orderEventTestFailed, setOrderEventTestFailed] = useState(false);
 
   const runDiagnostics = useRunDiagnostics();
@@ -59,20 +60,17 @@ export default function SystemDiagnosticsPage() {
       return;
     }
 
-    
-
     const activeDiagnosticId = diagnosticId;
     const channelName = `diagnostics.${activeDiagnosticId}`;
     const channel = echo.private(channelName);
 
     const ordersChannel = echo.private("admin.orders");
     let isOrderSubscribed = false;
-
     let isActive = true;
 
     const canUpdate = () => isActive;
 
-    const handleOrderSubscribed = () => {
+    const markOrderChannelReady = () => {
       if (!canUpdate() || isOrderSubscribed) {
         return;
       }
@@ -84,9 +82,9 @@ export default function SystemDiagnosticsPage() {
       });
     };
 
-    ordersChannel.subscribed(handleOrderSubscribed);
+    ordersChannel.subscribed(markOrderChannelReady);
 
-    const handleOrderCreatedTest = (event: {
+    const handleOrderEventReceived = (event: {
       is_test?: boolean;
       diagnostic_id?: string;
     }) => {
@@ -97,6 +95,8 @@ export default function SystemDiagnosticsPage() {
       ) {
         return;
       }
+
+      setOrderEventAckPending(true);
 
       diagnosticsServices
         .acknowledgeOrderCreatedEvent(activeDiagnosticId)
@@ -112,6 +112,10 @@ export default function SystemDiagnosticsPage() {
             diagnosticId: activeDiagnosticId,
             error,
           });
+        })
+        .finally(() => {
+          if (!canUpdate()) return;
+          setOrderEventAckPending(false);
         });
     };
 
@@ -173,13 +177,14 @@ export default function SystemDiagnosticsPage() {
         });
     };
 
-    ordersChannel.listen(".order.created", handleOrderCreatedTest);
+    ordersChannel.listen(".order.created", handleOrderEventReceived);
     channel.listen(".diagnostics.event", handleDiagnosticEvent);
     channel.subscribed(handleReverbSubscribed);
 
     return () => {
       isActive = false;
-      ordersChannel.stopListening(".order.created", handleOrderCreatedTest);
+      isOrderSubscribed = false;
+      ordersChannel.stopListening(".order.created", handleOrderEventReceived);
       channel.stopListening(".diagnostics.event", handleDiagnosticEvent);
       echo.leave(channelName);
     };
@@ -188,6 +193,8 @@ export default function SystemDiagnosticsPage() {
   const handleRunDiagnostics = () => {
     setReverbTestFailed(false);
     setQueueReverbTestPending(false);
+    setOrderEventSendPending(false);
+    setOrderEventAckPending(false);
     setOrderEventTestFailed(false);
     setOrderChannelReadyState({ diagnosticId: undefined, ready: false });
 
@@ -237,12 +244,12 @@ export default function SystemDiagnosticsPage() {
     }
   };
 
-  const handleTestOrderCreatedEvent = () => {
+  const handleSendOrderCreatedEvent = () => {
     if (!diagnosticId) {
       return;
     }
 
-    setOrderEventTestPending(true);
+    setOrderEventSendPending(true);
     setOrderEventTestFailed(false);
 
     diagnosticsServices
@@ -250,7 +257,7 @@ export default function SystemDiagnosticsPage() {
       .then((response) => {
         if (response.data.checks.order_created_event?.status === "failed") {
           setOrderEventTestFailed(true);
-          console.error("[DIAGNOSTICS][ORDER EVENT] Test failed", {
+          console.error("[DIAGNOSTICS][ORDER EVENT] Send failed", {
             diagnosticId,
             orderEvent: response.data.checks.order_created_event,
           });
@@ -260,19 +267,21 @@ export default function SystemDiagnosticsPage() {
       })
       .catch((error) => {
         setOrderEventTestFailed(true);
-        console.error("[DIAGNOSTICS][ORDER EVENT] Test error", {
+        console.error("[DIAGNOSTICS][ORDER EVENT] Send error", {
           diagnosticId,
           error,
         });
       })
       .finally(() => {
-        setOrderEventTestPending(false);
+        setOrderEventSendPending(false);
       });
   };
 
   const queueStatus = diagnosticRun?.checks.queue?.status;
   const reverbStatus = diagnosticRun?.checks.reverb?.status;
-  const orderEventStatus = diagnosticRun?.checks.order_created_event?.status;
+  const orderEventCheck = diagnosticRun?.checks.order_created_event;
+  const orderEventStatus = orderEventCheck?.status;
+  const orderBrowserReceived = Boolean(orderEventCheck?.browser_received);
 
   return (
     <div className="space-y-6">
@@ -323,8 +332,8 @@ export default function SystemDiagnosticsPage() {
           <AlertCircle size={18} className="shrink-0" />
           <p>
             {isArabic
-              ? "فشل إرسال أو استلام حدث إنشاء الطلب التجريبي."
-              : "The test order-created event failed to send or receive."}
+              ? "فشل إرسال أو تأكيد وصول حدث إنشاء الطلب التجريبي."
+              : "The test order-created event failed to send or be acknowledged."}
           </p>
         </div>
       )}
@@ -392,60 +401,78 @@ export default function SystemDiagnosticsPage() {
             </button>
           </section>
 
-          {/* Order-created test event card */}
+          {/* Order-created test event card: separated send & arrival stages */}
           <section className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="space-y-2">
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">
                 {isArabic
                   ? "اختبار حدث إنشاء الطلب"
                   : "Test Order-Created Event"}
               </h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 {isArabic
                   ? "يرسل حدثًا تجريبيًا للمشرفين فقط، ولا ينشئ طلبًا حقيقيًا."
                   : "Broadcasts a test event to admins only; no real order is created."}
               </p>
+
               {orderEventStatus && (
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                  {isArabic ? "الحالة: " : "Status: "}
-                  {orderEventStatus === "acknowledged"
-                    ? isArabic
-                      ? "تم الاستلام"
-                      : "Received"
-                    : orderEventStatus === "sent"
-                      ? isArabic
-                        ? "تم الإرسال، في انتظار الاستلام"
-                        : "Sent, waiting for receipt"
-                      : orderEventStatus === "failed"
+                <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+                  <span>
+                    {isArabic ? "الإرسال: " : "Send: "}
+                    <strong>
+                      {orderEventStatus === "failed"
                         ? isArabic
-                          ? "فشل"
+                          ? "فشل الإرسال"
                           : "Failed"
-                        : orderEventStatus}
-                </p>
+                        : isArabic
+                          ? "تم الإرسال"
+                          : "Sent"}
+                    </strong>
+                  </span>
+                  <span>•</span>
+                  <span>
+                    {isArabic ? "وصول المتصفح: " : "Arrival: "}
+                    <strong>
+                      {orderEventAckPending
+                        ? isArabic
+                          ? "جاري تأكيد الوصول..."
+                          : "Acknowledging..."
+                        : orderBrowserReceived || orderEventStatus === "acknowledged"
+                          ? isArabic
+                            ? "وصل وتم التأكيد"
+                            : "Received & Acked"
+                          : orderEventStatus === "sent"
+                            ? isArabic
+                              ? "بانتظار الوصول"
+                              : "Waiting for arrival"
+                            : "-"}
+                    </strong>
+                  </span>
+                </div>
               )}
             </div>
 
             <button
               type="button"
-              onClick={handleTestOrderCreatedEvent}
+              onClick={handleSendOrderCreatedEvent}
               disabled={
                 !diagnosticId ||
                 !orderChannelReady ||
-                orderEventTestPending
+                orderEventSendPending
               }
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {orderEventTestPending ? (
+              {orderEventSendPending ? (
                 <LoaderCircle size={17} className="animate-spin" />
-              ) : orderEventStatus === "acknowledged" ? (
+              ) : orderBrowserReceived || orderEventStatus === "acknowledged" ? (
                 <CheckCircle2 size={17} />
               ) : (
                 <Send size={17} />
               )}
-              {orderEventTestPending
+              {orderEventSendPending
                 ? isArabic
-                  ? "جاري الاختبار..."
-                  : "Testing..."
+                  ? "جاري الإرسال..."
+                  : "Sending..."
                 : !diagnosticId
                   ? isArabic
                     ? "ابدأ الفحص أولًا"
@@ -454,17 +481,17 @@ export default function SystemDiagnosticsPage() {
                     ? isArabic
                       ? "جاري الاتصال..."
                       : "Connecting..."
-                    : orderEventStatus === "sent"
+                    : orderEventStatus === "sent" && !orderBrowserReceived
                       ? isArabic
-                        ? "إعادة إرسال الاختبار"
-                        : "Retry Test"
-                      : orderEventStatus === "acknowledged"
+                        ? "إعادة إرسال الحدث"
+                        : "Resend Event"
+                      : orderBrowserReceived || orderEventStatus === "acknowledged"
                         ? isArabic
-                          ? "اختبار مرة أخرى"
-                          : "Test Again"
+                          ? "إرسال اختبار جديد"
+                          : "Send Again"
                         : isArabic
-                          ? "اختبار الحدث"
-                          : "Test Event"}
+                          ? "إرسال حدث الاختبار"
+                          : "Send Test Event"}
             </button>
           </section>
 
