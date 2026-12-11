@@ -26,6 +26,7 @@ interface NotificationProviderProps {
 interface OrderCreatedEvent {
   order_id: number | string;
   order_number?: string;
+  is_test?: boolean;
 }
 
 export function NotificationProvider({ children }: NotificationProviderProps) {
@@ -42,6 +43,10 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     }
 
     echo.private("admin.orders").listen(".order.created", (event: OrderCreatedEvent) => {
+      if (event.is_test) {
+        return;
+      }
+
       const displayId = event.order_number || event.order_id;
 
       const newNotification: NotificationType = {

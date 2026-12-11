@@ -36,4 +36,22 @@ export const diagnosticsServices = {
       diagnosticId
     );
   },
+
+  /**
+   * Broadcast a test-only order-created event.
+   */
+  testOrderCreatedEvent(diagnosticId: string) {
+    return adminApi.testOrderCreatedEvent<DiagnosticRunResponse>(
+      diagnosticId
+    );
+  },
+
+  /**
+   * Acknowledge browser receipt of the test event.
+   */
+  acknowledgeOrderCreatedEvent(diagnosticId: string) {
+    return adminApi.acknowledgeOrderCreatedEvent<DiagnosticRunResponse>(
+      diagnosticId
+    );
+  },
 };

@@ -152,6 +152,8 @@ runDiagnostics: <T = unknown>() => request<T>(() => axiosInstance.post(API_ENDPO
 getDiagnostics: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.diagnostics.details(diagnosticId))),
 testReverb: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.reverbTest(diagnosticId))),
 acknowledgeReverb: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.reverbAck(diagnosticId))),
+testOrderCreatedEvent: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.orderCreatedTest(diagnosticId))),
+acknowledgeOrderCreatedEvent: <T = unknown>(diagnosticId: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.diagnostics.orderCreatedAck(diagnosticId))),
   
   // Categories
   getCategories: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.categories.list, { params })),

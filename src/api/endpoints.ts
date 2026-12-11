@@ -105,6 +105,12 @@ export const API_ENDPOINTS = {
 
       reverbAck: (diagnosticId: string) =>
         `/admin/diagnostics/${diagnosticId}/reverb/ack`,
+
+      orderCreatedTest: (diagnosticId: string) =>
+        `/admin/diagnostics/${diagnosticId}/order-created/test`,
+
+      orderCreatedAck: (diagnosticId: string) =>
+        `/admin/diagnostics/${diagnosticId}/order-created/ack`,
     },
     categories: {
       list: "/admin/categories",

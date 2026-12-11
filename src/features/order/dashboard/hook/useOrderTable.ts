@@ -106,9 +106,16 @@ export function useOrderTable() {
 
     const channel = echo.private("admin.orders");
 
-    channel.listen(".order.created", () => {
-      reload();
-    });
+    channel.listen(
+      ".order.created",
+      (event: { is_test?: boolean }) => {
+        if (event.is_test) {
+          return;
+        }
+
+        reload();
+      }
+    );
 
     return () => {
       echo.leave("admin.orders");

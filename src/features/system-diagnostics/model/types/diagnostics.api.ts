@@ -62,6 +62,7 @@ export interface DiagnosticChecks {
   cache?: DiagnosticCheck;
   queue?: DiagnosticCheck;
   reverb?: DiagnosticCheck;
+  order_created_event?: DiagnosticCheck;
   environment?: EnvironmentChecks;
 }
 
