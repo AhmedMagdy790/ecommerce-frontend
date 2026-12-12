@@ -2,11 +2,11 @@ import React, { useCallback, useState } from "react";
 import { useSidebar } from "@/app/providers/SidebarContext";
 import { ThemeToggleButton } from "@/shared/components/dashboard/common/ThemeToggleButton";
 import NotificationDropdown from "@/shared/components/dashboard/header/NotificationDropdown";
-import UserDropdown from "@/shared/components/dashboard/header/UserDropdown";
 import LanguageToggler from "../../shared/components/dashboard/common/toggleLanguage";
 import HeaderSearch from "../../shared/components/dashboard/common/HeaderSearch";
 import HeaderLogo from "../../shared/components/dashboard/common/HeaderLogo";
 import { useIsMobile } from "@/app/providers/useIsMobile";
+import ProfileButton from "./Navbar/ProfileButton";
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
@@ -85,7 +85,7 @@ const AppHeader: React.FC = () => {
             <ThemeToggleButton />
             <NotificationDropdown />
           </div>
-          <UserDropdown />
+          <ProfileButton />
         </div>
 
       </div>

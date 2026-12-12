@@ -39,12 +39,11 @@ export const setupInterceptors = (apiClient: AxiosInstance) => {
   // Request interceptor
   apiClient.interceptors.request.use(
     (config) => {
+
       const token = useAuthStore.getState().accessToken;
 
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      } else {
-        delete config.headers.Authorization;
+      if (!config.headers.Authorization && token) {
+          config.headers.Authorization = `Bearer ${token}`;
       }
 
       return config;
@@ -87,6 +86,9 @@ export const setupInterceptors = (apiClient: AxiosInstance) => {
         "/auth/login",
         "/auth/register",
         "/auth/google",
+        "/auth/logout",
+        "/auth/forgot-password",
+        "/auth/reset-password",
         "/auth/get-access-token",
         "/auth/rotate-refresh",
         "/auth/me",
@@ -101,8 +103,13 @@ export const setupInterceptors = (apiClient: AxiosInstance) => {
       }
 
       const authState = useAuthStore.getState();
+
+      if (authState.isLoggingOut) {
+          return Promise.reject(error);
+      }
+
       if (authState.isInitialized && !authState.accessToken) {
-        return Promise.reject(error);
+          return Promise.reject(error);
       }
 
       if (originalRequest._retry) {

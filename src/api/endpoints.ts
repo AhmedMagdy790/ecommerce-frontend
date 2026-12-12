@@ -10,6 +10,7 @@ export const API_ENDPOINTS = {
     rotateRefresh: "/auth/rotate-refresh",
     me: "/auth/me",
     forgotPassword: "/auth/forgot-password",
+    resetPassword: "/auth/reset-password",
   },
 
   settings: {

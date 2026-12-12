@@ -31,15 +31,12 @@ export default function ProfileButton() {
     setIsOpen(false);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     closeDropdown();
 
-    try {
-      await logout();
-      navigate(ROUTES.LOGIN, { replace: true });
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
+    void logout();
+
+    navigate(ROUTES.LOGIN, { replace: true });
   };
 
   if (loading) {

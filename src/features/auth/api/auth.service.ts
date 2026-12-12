@@ -7,7 +7,7 @@ import type {
   AuthResponse,
 } from "../model/types/auth.types";
 
-import type { ForgotPasswordDto, RegisterDto } from "../model/types/auth.dto";
+import type { ForgotPasswordDto, RegisterDto, ResetPasswordDto } from "../model/types/auth.dto";
 import type { LoginFormData } from "../model/schema/loginSchema";
 import type { User } from "@/features/users/model/types/user.types";
 
@@ -33,10 +33,8 @@ export const authServices = {
     >(payload);
   },
 
-  logout() {
-    return authApi.logout<
-      SuccessApiResponse<null>
-    >();
+  logout(accessToken: string) {
+    return authApi.logout<SuccessApiResponse<null>>(accessToken);
   },
 
   forgotPassword(payload: ForgotPasswordDto) {
@@ -45,6 +43,12 @@ export const authServices = {
     >(payload);
   },
   
+  resetPassword(payload: ResetPasswordDto) {
+    return authApi.resetPassword<
+      SuccessApiResponse<null>,
+      ResetPasswordDto
+    >(payload);
+  },
 
   me() {
     return authApi.me<

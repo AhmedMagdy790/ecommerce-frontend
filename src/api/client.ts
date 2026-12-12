@@ -350,11 +350,11 @@ acknowledgeOrderCreatedEvent: <T = unknown>(diagnosticId: string) => request<T>(
 
 // 3. المصادقة والبروفايل
 export const authApi = {
-  login: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.login, data)),
+  login: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.login, data)), forgotPassword: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.forgotPassword, data)),
+  resetPassword: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.resetPassword, data)),
   loginWithGoogle: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.google, data)),
   register: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.register, data)),
-  logout: <T = any>() => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.logout)),
-  forgotPassword: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.forgotPassword, data)),
+  logout: <T = any>(accessToken: string) => request<T>(() =>axiosInstance.post(API_ENDPOINTS.auth.logout, {},{ headers: {Authorization: `Bearer ${accessToken}`,},})),
   me: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.auth.me)),
   refresh: <T = any>() => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.refresh)),
   getAccessToken: <T = any>() => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.getAccessToken)),

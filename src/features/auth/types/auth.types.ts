@@ -1,5 +1,5 @@
 import type { User } from "@/features/users/model/types/user.types";
-import type { LoginDto } from "../model/types/auth.dto";
+import type { LoginDto, ResetPasswordDto } from "../model/types/auth.dto";
 
 
 export interface AuthResponse {
@@ -28,6 +28,7 @@ export interface AuthState {
   login(data: LoginDto): Promise<void>;
   createAcount(data: import("../model/types/auth.dto").RegisterDto): Promise<void>;
   forgotPassword(data: import("../model/types/auth.dto").ForgotPasswordDto): Promise<void>;
+  resetPassword: (data: ResetPasswordDto) => Promise<void>;
   loginWithGoogle(credential: string): Promise<void>;
   logout(): Promise<void>;
   fetchUser(): Promise<void>;
