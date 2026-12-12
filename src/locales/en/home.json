@@ -53,7 +53,11 @@
     "fastShipping": "Fast Shipping",
     "securePayment": "Secure Payment",
     "qualityProducts": "Quality Products",
-    "support": "Customer Support"
+    "support": "Customer Support",
+    "fastShippingDesc": "Fast and reliable delivery for all orders.",
+    "securePaymentDesc": "Full protection for your data and multiple payment methods.",
+    "qualityProductsDesc": "We guarantee the best materials and specifications.",
+    "supportDesc": "Our customer support team is here to help you."
   },
 
   "testimonials": {

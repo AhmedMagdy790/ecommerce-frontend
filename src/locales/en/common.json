@@ -125,7 +125,8 @@
     "password": "Password",
     "confirmPassword": "Confirm Password",
     "forgotPassword": "Forgot Password?",
-    "rememberMe": "Remember Me"
+    "rememberMe": "Remember Me",
+    "unexpectedError": "An unexpected error occurred. Please try again."
   },
 
   "profile": {
