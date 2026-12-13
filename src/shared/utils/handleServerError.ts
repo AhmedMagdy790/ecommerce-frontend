@@ -1,11 +1,9 @@
 import type {
-    FieldValues,
-    Path,
-    UseFormSetError,
+  FieldValues,
+  Path,
+  UseFormSetError,
 } from "react-hook-form";
 import axios from "axios";
-import { toast } from "react-hot-toast";
-
 
 type ErrorStateSetter = (
   partial: { error: string | null }
@@ -23,60 +21,60 @@ export const handleStoreError = (
   throw error;
 };
 
-
 export const handleServerErrors = <T extends FieldValues>(
   error: unknown,
-  setError?: UseFormSetError<T>,
+  setError: UseFormSetError<T>,
   fields?: Path<T>[]
-) => {
-  if (!axios.isAxiosError(error) || !error.response) {
-    toast.error("تعذر الاتصال بالسيرفر");
-    return;
-  }
+): boolean => {
+  if (!axios.isAxiosError(error)) return false;
 
-  const { status, data } = error.response;
+  const { status, data } = error.response ?? {};
 
-  if (status !== 422 || !data?.errors) {
-    return;
+  if (
+    status !== 422 ||
+    !data?.errors ||
+    Object.keys(data.errors).length === 0
+  ) {
+    return false;
   }
 
   Object.entries(data.errors).forEach(([field, messages]) => {
-    const errorMessage =
+    const message =
       Array.isArray(messages) && messages.length > 0
         ? String(messages[0])
-        : "قيمة غير صحيحة";
+        : "Invalid value";
 
-    if (!setError) return;
+    const isKnownField = fields?.includes(field as Path<T>);
 
-    if (fields?.includes(field as Path<T>)) {
-      setError(field as Path<T>, {
+    setError(
+      isKnownField ? (field as Path<T>) : ("root" as Path<T>),
+      {
         type: "server",
-        message: errorMessage,
-      });
-    } else {
-      setError("root" as Path<T>, {
-        type: "server",
-        message: errorMessage,
-      });
-    }
+        message,
+      }
+    );
   });
-};
 
+  return true;
+};
 
 export function getErrorMessage(
   error: unknown,
   fallbackMessage: string
 ): string {
   if (axios.isAxiosError(error)) {
-    return (
-      error.response?.data?.message ??
-      error.response?.data?.error ??
-      fallbackMessage
-    );
-  }
+    const message = error.response?.data?.message;
+    const serverError = error.response?.data?.error;
 
-  if (error instanceof Error) {
-    return error.message;
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
+
+    if (typeof serverError === "string" && serverError.trim()) {
+      return serverError;
+    }
+
+    return fallbackMessage;
   }
 
   return fallbackMessage;

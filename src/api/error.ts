@@ -74,5 +74,25 @@ export const handleApiError = (error: unknown) => {
   toast.error(errorMessage, { id: 'general-server-error' });
 };
 
-export const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
+export const getErrorMessage = (
+  error: unknown,
+  fallback: string
+): string => {
+  if (error instanceof AxiosError) {
+    const data = error.response?.data;
+
+    if (typeof data?.message === "string" && data.message.trim()) {
+      return data.message;
+    }
+
+    if (typeof data?.error === "string" && data.error.trim()) {
+      return data.error;
+    }
+  }
+
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+
+  return fallback;
+};

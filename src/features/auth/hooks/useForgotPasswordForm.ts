@@ -3,14 +3,20 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import {
+  getErrorMessage
+} from "@/api/error";
+
 import { useAuthStore } from "../model/store/useAuthStore";
+
 import {
   forgotPasswordSchema,
   type ForgotPasswordFormData,
 } from "../model/schema/forgotPasswordSchema";
+import { handleServerErrors } from "@/shared/utils/handleServerError";
 
 export const useForgotPasswordForm = () => {
-  const { t } = useTranslation();
+  const { t } = useTranslation("auth");
   const { forgotPassword, isLoading } = useAuthStore();
 
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -31,16 +37,18 @@ export const useForgotPasswordForm = () => {
     try {
       await forgotPassword(data);
       setIsSuccess(true);
-    } catch (err: unknown) {
-      const responseMessage = (
-        err as { response?: { data?: { message?: unknown } } } | null
-      )?.response?.data?.message;
+    } catch (error: unknown) {
+      const handled = handleServerErrors(
+        error,
+        methods.setError,
+        ["email"]
+      );
 
-      const errorMessage =
-        (typeof responseMessage === "string" && responseMessage) ||
-        t("auth.unexpectedError");
-
-      setSubmitError(errorMessage);
+      if (!handled) {
+        setSubmitError(
+          getErrorMessage(error, t("unexpectedError"))
+        );
+      }
     }
   };
 
