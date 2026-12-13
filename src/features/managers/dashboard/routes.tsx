@@ -1,15 +1,26 @@
-// src/features/category/dashboard/routes.tsx
-import { type RouteObject } from 'react-router-dom';
-import ManagerPage from './pages/ManagerPage';
-import ManagerLayout from './components/ManagerLayout';
+import { type RouteObject } from "react-router-dom";
 
 export const managerRoutes: RouteObject = {
-   path: "managers",
-  element: <ManagerLayout />,
+  path: "managers",
+
+  lazy: async () => {
+    const module = await import("./components/ManagerLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
     {
       index: true,
-      element: <ManagerPage />,
-    }
+      lazy: async () => {
+        const module = await import("./pages/ManagerPage");
+
+        return {
+          Component: module.default,
+        };
+      },
+    },
   ],
 };

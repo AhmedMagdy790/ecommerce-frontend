@@ -1,17 +1,28 @@
-import { type RouteObject } from 'react-router-dom';
-import NavigationPage from './pages/NavigationPage';
-import NavigationItemsPage from './pages/NavigationItemsPage';
+import { type RouteObject } from "react-router-dom";
 
 export const navigationRoutes: RouteObject = {
   path: "cms/navigation",
+
   children: [
     {
       index: true,
-      element: <NavigationPage />,
+      lazy: async () => {
+        const module = await import("./pages/NavigationPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
     {
       path: ":menuId/items",
-      element: <NavigationItemsPage />,
+      lazy: async () => {
+        const module = await import("./pages/NavigationItemsPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };

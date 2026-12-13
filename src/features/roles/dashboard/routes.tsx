@@ -1,14 +1,17 @@
-// src/features/roles/dashboard/routes.tsx
-import { type RouteObject } from 'react-router-dom';
-import RolesPage from './pages/RolesPage';
-
+import { type RouteObject } from "react-router-dom";
 
 export const rolesRoutes: RouteObject = {
   path: "roles",
   children: [
     {
       index: true,
-      element: <RolesPage />,
+      lazy: async () => {
+        const module = await import("./pages/RolesPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };

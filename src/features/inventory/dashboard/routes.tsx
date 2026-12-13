@@ -1,19 +1,36 @@
-import { type RouteObject } from 'react-router-dom';
-import InventoryLayout from './components/InventoryLayout';
-import InventoryPage from '../dashboard/pages/InventoryPage';
-import InventoryDetailsPage from './pages/InventoryDetailsPage';
+import { type RouteObject } from "react-router-dom";
 
 export const inventoryRoutes: RouteObject = {
   path: "inventory",
-  element: <InventoryLayout />,
+
+  lazy: async () => {
+    const module = await import("./components/InventoryLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
     {
       index: true,
-      element: <InventoryPage />,
+      lazy: async () => {
+        const module = await import("../dashboard/pages/InventoryPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
     {
-      path: ":id", // صفحة تفاصيل عنصر المخزون
-      element: <InventoryDetailsPage />,
+      path: ":id",
+      lazy: async () => {
+        const module = await import("./pages/InventoryDetailsPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };

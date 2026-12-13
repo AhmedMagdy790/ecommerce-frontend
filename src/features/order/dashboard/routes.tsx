@@ -1,16 +1,26 @@
-// src/features/order/dashboard/routes.tsx
-import { type RouteObject } from 'react-router-dom';
-import OrderLayout from './components/OrderLayout';
-import OrderPage from './Page/OrderPage';
-// import OrderPage from "./pages/OrderPage";
+import { type RouteObject } from "react-router-dom";
 
 export const orderRoutes: RouteObject = {
   path: "orders",
-  element: <OrderLayout />,
+
+  lazy: async () => {
+    const module = await import("./components/OrderLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
     {
       index: true,
-      element: <OrderPage />,
+      lazy: async () => {
+        const module = await import("./Page/OrderPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };

@@ -1,21 +1,36 @@
 import { type RouteObject } from "react-router-dom";
 
-import SectionLayout from "./components/SectionLayout";
-import SectionPage from "./pages/SectionPage";
-import SectionItemPage from "./pages/SectionItemPage";
-
-
 export const sectionRoutes: RouteObject = {
   path: "cms",
-  element: <SectionLayout />,
+
+  lazy: async () => {
+    const module = await import("./components/SectionLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
     {
       path: "sections",
-      element: <SectionPage />,
+      lazy: async () => {
+        const module = await import("./pages/SectionPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
     {
       path: "sections/:sectionId/items",
-      element: <SectionItemPage />,
+      lazy: async () => {
+        const module = await import("./pages/SectionItemPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };

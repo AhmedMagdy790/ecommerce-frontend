@@ -1,11 +1,26 @@
 import type { RouteObject } from "react-router-dom";
-import PaymentLayout from "./components/PaymentLayout";
-import PaymentPage from "./pages/PaymentPage";
 
 export const paymentGatewayRoutes: RouteObject = {
   path: "payment-gateways",
-  element: <PaymentLayout />,
+
+  lazy: async () => {
+    const module = await import("./components/PaymentLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
-    { index: true, element: <PaymentPage /> }
+    {
+      index: true,
+      lazy: async () => {
+        const module = await import("./pages/PaymentPage");
+
+        return {
+          Component: module.default,
+        };
+      },
+    },
   ],
 };

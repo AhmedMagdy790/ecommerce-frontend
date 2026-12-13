@@ -1,17 +1,21 @@
 import type { RouteObject } from "react-router-dom";
-import ProfilePage from "./pages/ProfilePage";
-import SecurityPage from "./pages/SecurityPage";
 
 export const profileRoutes: RouteObject = {
   path: "profile",
   children: [
     {
       index: true,
-      element: <ProfilePage />,
+      lazy: async () => {
+        const module = await import("./pages/ProfilePage");
+        return { Component: module.default };
+      },
     },
     {
       path: "security",
-      element: <SecurityPage />,
+      lazy: async () => {
+        const module = await import("./pages/SecurityPage");
+        return { Component: module.default };
+      },
     },
   ],
 };

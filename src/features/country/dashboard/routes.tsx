@@ -1,15 +1,18 @@
-import { type RouteObject } from 'react-router-dom';
-import CountryListPage from './pages/CountryListPage';
-
+import { type RouteObject } from "react-router-dom";
 
 export const countryRoutes: RouteObject = {
-  path: "locations/countries", // 👈 تحديث المسار ليكون تحت مجلد locations
+  path: "locations/countries",
+
   children: [
     {
       index: true,
-      element: <CountryListPage />,
+      lazy: async () => {
+        const module = await import("./pages/CountryListPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
-    // مستقبلاً يمكنك إضافة مسارات فرعية هنا مثل:
-    // { path: ":id/cities", element: <CityListPage /> }
   ],
 };

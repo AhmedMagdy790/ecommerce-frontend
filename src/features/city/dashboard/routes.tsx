@@ -1,15 +1,17 @@
-import { type RouteObject } from 'react-router-dom';
-import CityPage from './pages/cityPage';
-
-
+import { type RouteObject } from "react-router-dom";
 
 export const cityRoutes: RouteObject = {
   path: "locations/cities",
   children: [
     {
       index: true,
-      element: <CityPage />,
-    },
+      lazy: async () => {
+        const module = await import("./pages/cityPage");
 
+        return {
+          Component: module.default,
+        };
+      },
+    },
   ],
 };

@@ -1,20 +1,36 @@
-// src/features/shipping/routes.tsx
-import { type RouteObject } from 'react-router-dom';
-import ShippingCouriersPage from './pages/ShippingCouriersPage';
-import ShippingRatesPage from './pages/ShippingRatesPage';
-import ShippingLayout from './components/ShippingLayout';
+import { type RouteObject } from "react-router-dom";
 
 export const shippingRoutes: RouteObject = {
   path: "shipping",
-  element: <ShippingLayout />,
+
+  lazy: async () => {
+    const module = await import("./components/ShippingLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
     {
       index: true,
-      element: <ShippingCouriersPage />,
+      lazy: async () => {
+        const module = await import("./pages/ShippingCouriersPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
     {
       path: "rates",
-      element: <ShippingRatesPage />,
+      lazy: async () => {
+        const module = await import("./pages/ShippingRatesPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };

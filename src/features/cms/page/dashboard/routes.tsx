@@ -1,20 +1,36 @@
 import { type RouteObject } from "react-router-dom";
 
-import PageLayout from "./components/PageLayout";
-import PagePage from "./pages/PagePage";
-import PageBuilderPage from "./pages/PageBuilderPage";
-
 export const pageRoutes: RouteObject = {
   path: "cms",
-  element: <PageLayout />,
+
+  lazy: async () => {
+    const module = await import("./components/PageLayout");
+
+    return {
+      Component: module.default,
+    };
+  },
+
   children: [
     {
       path: "pages",
-      element: <PagePage />,
+      lazy: async () => {
+        const module = await import("./pages/PagePage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
     {
       path: "pages/:id/builder",
-      element: <PageBuilderPage />,
+      lazy: async () => {
+        const module = await import("./pages/PageBuilderPage");
+
+        return {
+          Component: module.default,
+        };
+      },
     },
   ],
 };
