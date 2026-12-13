@@ -6,6 +6,7 @@ import { createAsyncAction } from "./asyncAction";
 
 import type { PaginationMeta } from "../types/api.types";
 import { DEFAULT_PAGINATION } from "../constants/pagination";
+import { getErrorMessage } from "../utils/handleServerError";
 
 /* =========================================================
  * Types
@@ -281,15 +282,7 @@ export function createCrudStore<
       messages,
     } = options;
 
-    const executeFetch = (
-      action: () => Promise<unknown>,
-      fallback: string
-    ) =>
-      createAsyncAction(
-        set,
-        "isFetching",
-        "fetchError"
-      )(action, fallback);
+    let latestFetchRequestId = 0;
 
     const executeSubmit = (
       action: () => Promise<unknown>,
@@ -332,33 +325,55 @@ export function createCrudStore<
        * ===================================================*/
 
       async fetch(filters) {
-        await executeFetch(
-          async () => {
-            const response =
-              await service.getAll(filters);
+        const requestId = ++latestFetchRequestId;
 
-            const items =
-              extractList(response);
+        set((state) => {
+          state.isFetching = true;
+          state.fetchError = null;
+        });
 
-            set((state) => {
-              state.items =
-                castDraft(items);
+        try {
+          const response = await service.getAll(filters);
 
-              if (extractPagination) {
-                state.pagination =
-                  extractPagination(response);
-              }
+          // تجاهل نتيجة أي طلب أقدم من أحدث طلب
+          if (requestId !== latestFetchRequestId) {
+            return;
+          }
 
-              lifecycle?.onFetched?.(
-                response,
-                items,
-                get
-              );
-            });
-          },
-          messages?.fetch ??
-            "فشل تحميل البيانات"
-        );
+          const items = extractList(response);
+
+          set((state) => {
+            state.items = castDraft(items);
+
+            if (extractPagination) {
+              state.pagination = extractPagination(response);
+            }
+
+            lifecycle?.onFetched?.(
+              response,
+              items,
+              get
+            );
+
+            state.isFetching = false;
+          });
+        } catch (error) {
+          // لا نسمح لطلب قديم بتغيير حالة الخطأ
+          if (requestId !== latestFetchRequestId) {
+            return;
+          }
+
+          set((state) => {
+            state.fetchError = getErrorMessage(
+              error,
+              messages?.fetch ?? "فشل تحميل البيانات"
+            );
+
+            state.isFetching = false;
+          });
+
+          throw error;
+        }
       },
 
       /* =====================================================

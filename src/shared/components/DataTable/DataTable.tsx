@@ -41,6 +41,7 @@ export default function DataTable<T extends { id: string | number }>({
     currentData,
     handlePageChange,
     handlePageSizeChange,
+    handleRefresh,
     sortConfig,
     handleSort,
     pageSize,
@@ -83,6 +84,7 @@ export default function DataTable<T extends { id: string | number }>({
         totalRecords={totalRecords}
         pageSize={pageSize}
         pageSizeOptions={pageSizeOptions}
+        onRefresh={handleRefresh}
         onPageSizeChange={handlePageSizeChange}
       />
 

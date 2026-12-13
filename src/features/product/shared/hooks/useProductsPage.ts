@@ -1,19 +1,16 @@
 // src/features/product/dashboard/hooks/useProductsPage.ts
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { confirm } from "@/shared/components/confirmModal/confirm";
 import { useProductStore } from "../../model/store/useProductStore";
 import type { InitialProductData } from "../../model/types/productForm.types";
 import productServices from "../../api/product.service";
-import type { Product } from "../../model/types/product.types";
+import type { Product, ProductFilters } from "../../model/types/product.types";
 import type { TranslatedText } from "@/shared/types/types";
 
 export function useProductsPage() {
     const [showTrashed, setShowTrashed] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<InitialProductData | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    
-    const isFetching = useRef(false);
 
     const {
         pagination,
@@ -27,40 +24,31 @@ export function useProductsPage() {
         toggleStatus,
     } = useProductStore();
 
+    const isLoading = useProductStore(
+        (state) => state.isFetching
+    );
+
 
     const activeCount = items.filter(p => p.status === 'active').length;
 
-    const loadData = useCallback(async () => {
-        if (isFetching.current) return;
-        isFetching.current = true;
-        setIsLoading(true);
-
-        try {
+    const handleFilterServer = useCallback(
+        (filters?: ProductFilters) => {
             if (showTrashed) {
-                await fetchTrashed();
-            } else {
-                await fetch();
+                return fetchTrashed(filters);
             }
-        } finally {
-            isFetching.current = false;
-            setIsLoading(false);
-        }
-    }, [showTrashed, fetchTrashed, fetch]);
+
+            return fetch(filters);
+        },
+        [showTrashed, fetch, fetchTrashed]
+    );
 
     useEffect(() => {
-        loadData();
-    }, [loadData]);
+        void handleFilterServer();
+    }, [handleFilterServer]);
 
-    const handleFilterServer = useCallback((filters: any) => {
-        if (showTrashed) {
-            return fetchTrashed(filters);
-        }
-        fetch(filters);
-    }, [showTrashed, fetch, fetchTrashed]); 
 
     const handleEdit = async (product: Product<TranslatedText>) => {
         try {
-            setIsLoading(true);
 
             const response = await productServices.getById(product.id);
 
@@ -73,9 +61,7 @@ export function useProductsPage() {
 
         } catch (error) {
             console.error("Failed to load product details:", error);
-        } finally {
-            setIsLoading(false);
-        }
+        } 
     };
 
     const handleDelete = async (id: number | string) => {

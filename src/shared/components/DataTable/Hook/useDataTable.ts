@@ -1,4 +1,11 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  type SetStateAction,
+} from "react";
+
 import type { DataTableProps } from "../types";
 import { filterItems } from "../helpers/filterItems";
 
@@ -17,20 +24,31 @@ function compareValues(
   if (aValue == null) return 1;
   if (bValue == null) return -1;
 
-  if (typeof aValue === "string" && typeof bValue === "string") {
+  if (
+    typeof aValue === "string" &&
+    typeof bValue === "string"
+  ) {
     return order === "asc"
       ? aValue.localeCompare(bValue)
       : bValue.localeCompare(aValue);
   }
 
-  if (aValue instanceof Date && bValue instanceof Date) {
+  if (
+    aValue instanceof Date &&
+    bValue instanceof Date
+  ) {
     return order === "asc"
       ? aValue.getTime() - bValue.getTime()
       : bValue.getTime() - aValue.getTime();
   }
 
-  if (aValue < bValue) return order === "asc" ? -1 : 1;
-  if (aValue > bValue) return order === "asc" ? 1 : -1;
+  if (aValue < bValue) {
+    return order === "asc" ? -1 : 1;
+  }
+
+  if (aValue > bValue) {
+    return order === "asc" ? 1 : -1;
+  }
 
   return 0;
 }
@@ -55,14 +73,15 @@ export function useDataTable<
 > & {
   searchableFields?: (keyof T | string)[];
 }) {
-
   // ==================== States ====================
 
   const [clientPage, setClientPage] = useState(1);
 
-  const [filters, setFilters] = useState<Partial<F>>({});
+  const [serverPage, setServerPage] = useState(1);
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [filters, setFiltersState] = useState<Partial<F>>({});
+
+  const [searchTerm, setSearchTermState] = useState("");
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -73,23 +92,37 @@ export function useDataTable<
 
   const [pageSize, setPageSize] = useState(initialPageSize);
 
+  // ==================== Filter & Search Handlers ====================
+
+  const setFilters = useCallback(
+    (nextFilters: SetStateAction<Partial<F>>) => {
+      setServerPage(1);
+      setClientPage(1);
+      setFiltersState(nextFilters);
+    },
+    []
+  );
+
+  const setSearchTerm = useCallback(
+    (nextSearch: SetStateAction<string>) => {
+      setServerPage(1);
+      setClientPage(1);
+      setSearchTermState(nextSearch);
+    },
+    []
+  );
+
   // ==================== Derived Values ====================
 
   const currentPage =
     paginationMode === "server"
-      ? meta?.current_page ?? 1
+      ? serverPage
       : clientPage;
-
-
-  
-
 
   // ==================== Server Request ====================
 
   const sendServerRequest = useCallback(
     (pageToFetch: number, customPageSize?: number) => {
-
-
       filterSideServer?.({
         ...filters,
         search: debouncedSearch,
@@ -130,7 +163,6 @@ export function useDataTable<
   // ==================== Search Debounce ====================
 
   useEffect(() => {
-
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
     }, 400);
@@ -151,6 +183,7 @@ export function useDataTable<
     filters,
     debouncedSearch,
     pageSize,
+    sendServerRequest,
   ]);
 
   // ==================== Client Filtering ====================
@@ -159,7 +192,6 @@ export function useDataTable<
     if (paginationMode === "server") {
       return data;
     }
-
 
     return filterItems(
       data,
@@ -216,10 +248,7 @@ export function useDataTable<
     pageSize,
   ]);
 
-  const activeCurrentPage =
-    paginationMode === "server"
-      ? meta?.current_page ?? 1
-      : clientPage;
+  const activeCurrentPage = currentPage;
 
   const activeTotalPages =
     paginationMode === "server"
@@ -233,11 +262,8 @@ export function useDataTable<
       return sortedData;
     }
 
-    const start =
-      (clientPage - 1) * pageSize;
-
-    const end =
-      clientPage * pageSize;
+    const start = (clientPage - 1) * pageSize;
+    const end = clientPage * pageSize;
 
     return sortedData.slice(start, end);
   }, [
@@ -258,8 +284,8 @@ export function useDataTable<
         return;
       }
 
-
       if (paginationMode === "server") {
+        setServerPage(page);
         sendServerRequest(page);
         return;
       }
@@ -273,15 +299,27 @@ export function useDataTable<
     ]
   );
 
+  // ==================== Refresh Table ====================
+
+  const handleRefresh = useCallback(() => {
+    if (paginationMode === "server") {
+      sendServerRequest(activeCurrentPage);
+    }
+  }, [
+    paginationMode,
+    sendServerRequest,
+    activeCurrentPage,
+  ]);
+
+  // ==================== Page Size Change ====================
+
   const handlePageSizeChange = useCallback(
     (size: number) => {
       setPageSize(size);
-
-      if (paginationMode === "server") {
-        sendServerRequest(1, size);
-      }
+      setServerPage(1);
+      setClientPage(1);
     },
-    [paginationMode, sendServerRequest]
+    []
   );
 
   // ==================== Return ====================
@@ -301,6 +339,7 @@ export function useDataTable<
     currentData,
     handlePageChange,
     handlePageSizeChange,
+    handleRefresh,
 
     sortConfig,
     handleSort,
