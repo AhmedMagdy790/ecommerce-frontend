@@ -114,7 +114,7 @@ const AppSidebar: React.FC = () => {
     <aside
       aria-label="Sidebar navigation"
       className={`fixed 
-        top-[calc(var(--header-height)_+_1px)] md:top-0
+        top-[calc(var(--header-height))] md:top-0
          flex flex-col 
         h-[calc(100vh-var(--header-height))] md:h-screen
         bg-[var(--color-background)] dark:bg-[var(--color-surface)] 

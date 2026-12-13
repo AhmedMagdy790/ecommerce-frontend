@@ -17,25 +17,24 @@ const LayoutContent: React.FC = () => {
     : "var(--sidebar-collapsed-width)";
 
   return (
-    <div className="min-h-screen flex w-full overflow-x-hidden bg-[var(--color-background)] relative">
+    <div className="relative flex min-h-dvh w-full overflow-x-clip bg-[var(--color-background)]">
       <AppSidebar />
 
-      <div 
+      <div
         className={cn(
-          "w-full flex flex-col min-w-0 transition-all duration-300 ease-in-out transform-gpu",
+          "flex min-w-0 w-full flex-col transition-all duration-300 ease-in-out",
           dir === "rtl"
             ? "md:mr-[var(--current-sidebar-width)] md:w-[calc(100%-var(--current-sidebar-width))]"
             : "md:ml-[var(--current-sidebar-width)] md:w-[calc(100%-var(--current-sidebar-width))]"
         )}
         style={{
-          // تعريف متغير CSS ديناميكي ليستخدمه Tailwind في الـ Classes بالأعلى
           "--current-sidebar-width": sidebarCurrentWidth,
         } as React.CSSProperties}
       >
         <AppHeader />
 
-        <main className="flex-1 flex flex-col">
-          <section className="mx-auto max-w-(--container-2xl) p-4 md:p-6 w-full">
+        <main className="flex flex-1 flex-col">
+          <section className="mx-auto w-full max-w-(--container-2xl) p-4 md:p-6">
             <Outlet />
           </section>
         </main>
