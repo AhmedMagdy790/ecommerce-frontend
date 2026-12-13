@@ -414,5 +414,6 @@
     "country": "Country",
     "appearance": "Appearance"
   },
-  "close": "Close"
+  "close": "Close",
+  "refresh": "Refresh"
 }
