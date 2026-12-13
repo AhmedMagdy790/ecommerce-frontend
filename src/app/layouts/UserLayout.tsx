@@ -7,6 +7,7 @@ import Navbar from "../shell/Navbar";
 import Footer from "../shell/Footer";
 import { Container } from "@/shared/components/layout/Container";
 import LoginRequiredModal from "@/features/auth/components/LoginRequiredModal";
+import ScrollToTop from "@/shared/components/layout/ScrollToTop";
 
 export default function UserLayout() {
   const { isRTL } = useLang();
@@ -16,6 +17,7 @@ export default function UserLayout() {
       dir={isRTL ? "rtl" : "ltr"}
       className="flex min-h-screen flex-col bg-background text-text-primary transition-colors duration-200"
     >
+      <ScrollToTop />
       <header className="sticky top-0 z-[var(--z-header)] w-full border-b border-header-border bg-header/90 shadow-xs backdrop-blur-xl">
         <Topbar />
         <Navbar />
