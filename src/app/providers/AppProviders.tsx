@@ -13,6 +13,7 @@ import { RegionProvider } from "@/shared/context/RegionContext";
 import { AuthBootstrap } from "@/app/bootstrap/AuthBootstrap";
 import AppContentGate from "@/app/bootstrap/AppContentGate";
 import { AppBootstrap } from "../bootstrap/AppBootstrap";
+import CartSyncProvider from "./CartSyncProvider";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -32,13 +33,15 @@ export default function AppProviders({
                 <HelmetProvider>
                   <AuthProvider>
                     <AuthBootstrap>
-                      <AppContentGate>
-                        <NotificationProvider>
-                          <ConfirmProvider>
-                            {children}
-                          </ConfirmProvider>
-                        </NotificationProvider>
-                      </AppContentGate>
+                      <CartSyncProvider>
+                        <AppContentGate>
+                          <NotificationProvider>
+                            <ConfirmProvider>
+                              {children}
+                            </ConfirmProvider>
+                          </NotificationProvider>
+                        </AppContentGate>
+                      </CartSyncProvider>
                     </AuthBootstrap>
                   </AuthProvider>
                 </HelmetProvider>

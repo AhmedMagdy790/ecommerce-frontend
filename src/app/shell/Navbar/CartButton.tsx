@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLang } from "@/shared/context/LanguageContext";
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 
 
 export default function CartButton() {

@@ -3,7 +3,7 @@ import { Button } from "@/shared/components/Button";
 import { useTranslation } from "react-i18next";
 import { CreditCard, Wallet, Banknote, ShieldCheck } from "lucide-react";
 import { usePaymentGateways } from "../hooks/usePaymentGateways";
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import { RadioGroup, type RadioOption } from "@/shared/components/RadioGroup";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useShippingCalculation } from "../context/ShippingCalculationContext";
@@ -92,10 +92,23 @@ export default function PaymentForm({ onNext, onBack }: PaymentFormProps) {
     setValue("payment_fee", 0);
     setValue("cod_fee", 0);
 
-    const items = cartItems?.map((item) => ({
-      product_variant_id: item.product_variant_id ?? item.id,
+    const items = cartItems.map((item) => ({
+      product_variant_id: Number(item.product_variant_id),
       quantity: item.quantity,
-    })) ?? [];
+    }));
+
+    const hasInvalidItems = items.some(
+      (item) =>
+        !Number.isSafeInteger(item.product_variant_id) ||
+        item.product_variant_id <= 0 ||
+        !Number.isSafeInteger(item.quantity) ||
+        item.quantity <= 0
+    );
+
+    if (hasInvalidItems) {
+      clearPaymentSelection();
+      return;
+    }
 
     const calculation = await calculateShipping({
       city_id: cityId,

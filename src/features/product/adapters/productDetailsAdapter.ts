@@ -94,7 +94,15 @@ function getAvailableStock(variant: MappedVariant): number {
 export function mapProductDetails(
   product: ProductDetailsSource,
 ): ProductDetails {
-  const variants = (product.variants ?? []).map(mapVariant);
+  const rawVariants = product.variants;
+
+  if (rawVariants != null && !Array.isArray(rawVariants)) {
+    console.error("Invalid product variants format:", rawVariants);
+  }
+
+  const variants = Array.isArray(rawVariants)
+    ? rawVariants.map(mapVariant)
+    : [];
 
   const images = [
     ...new Set([

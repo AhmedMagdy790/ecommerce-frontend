@@ -49,7 +49,7 @@ export interface Product<TText = Record<string, string> | string> {
 
   featured_image: string | null;
   featured_image_url?: string | null;
-  thumbnail: string | null;
+  thumbnail?: string | null;
   gallery?: ProductGalleryItem[];
   gallery_urls?: string[];
 

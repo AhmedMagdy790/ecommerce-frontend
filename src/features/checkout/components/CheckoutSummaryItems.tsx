@@ -3,30 +3,11 @@ import { useTranslation } from "react-i18next";
 import { formatCurrency } from "@/shared/utils/currency";
 import { useLang } from "@/shared/context/LanguageContext";
 import CheckoutSummarySkeleton from "./CheckoutSummarySkeleton";
+import type { CartItemData } from "@/features/cart/model/types/cart.types";
 
-interface CheckoutCartItem {
-  id: number;
-  item_total?: number | string;
-  variant?: {
-    name?: string;
-    price?: number | string | null;
-    image_url?: string;
-    image?: string;
-  };
-  product?: {
-    name?: string;
-    price?: number | string | null;
-    image_url?: string;
-    image?: string;
-  };
-  name?: string;
-  price?: number | string | null;
-  quantity?: number;
-  image?: string;
-}
 
 interface CheckoutSummaryItemsProps {
-  items: CheckoutCartItem[];
+  items: CartItemData[];
   isLoading: boolean;
   currency: string;
 }
@@ -62,21 +43,22 @@ export default function CheckoutSummaryItems({
   return (
     <div className="space-y-3 max-h-60 overflow-y-auto pe-1">
       {items.map((item) => {
-        const variant = item.variant || item.product;
-        const name = variant?.name || item.name || "Product Item";
+        const name = item.product?.name ?? "Product Item";
         const quantity = item.quantity ?? 1;
 
+        const unitPrice = amount(item.variant?.price);
+
         const itemTotal =
-          item.item_total != null
+          "item_total" in item
             ? amount(item.item_total)
-            : amount(variant?.price ?? item.price) * quantity;
+            : unitPrice * quantity;
 
         const imageUrl =
-          variant?.image_url || variant?.image || item.image;
+          item.product?.thumbnail ?? null;
 
         return (
           <div
-            key={item.id}
+            key={item.product_variant_id}
             className="flex items-center justify-between text-sm gap-3"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -84,6 +66,7 @@ export default function CheckoutSummaryItems({
                 <img
                   src={imageUrl}
                   alt={name}
+                  loading="lazy"
                   className="h-12 w-12 rounded-card object-cover border border-border shrink-0 bg-surface-secondary"
                 />
               ) : (

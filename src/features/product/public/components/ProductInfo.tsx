@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ShieldCheck, RotateCcw, Truck } from "lucide-react";
 import AddToCart from "./AddToCart";
 import { useLang } from "@/shared/context/LanguageContext";
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import type { ProductDetails } from "../../adapters/productDetailsAdapter";
 
 interface ProductInfoProps {
@@ -14,22 +14,19 @@ interface ProductInfoProps {
 
 export default function ProductInfo({ data: product }: ProductInfoProps) {
   const { t } = useTranslation("product");
-  const { lang, isRTL } = useLang();
+  const { isRTL } = useLang();
 
   const variantsList = product.variants.list;
-
-
   const availableSizes = product.variants.sizes;
   const availableColors = product.variants.colors;
 
-  const [selectedSize, setSelectedSize] = useState(
-    availableSizes[0] ?? "",
-  );
-  const [selectedColor, setSelectedColor] = useState(
-    availableColors[0] ?? "",
-  );
+  const [selectedSize, setSelectedSize] = useState(availableSizes[0] ?? "");
+  const [selectedColor, setSelectedColor] = useState(availableColors[0] ?? "");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const fontFamilyStyle = {
+    fontFamily: isRTL ? "var(--font-arabic)" : "var(--font-sans)",
+  };
 
   const selectedVariant = variantsList.find((variant) => {
     const attributes = variant.attributes;
@@ -37,18 +34,13 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
     return (
       variant.status === "active" &&
       variant.is_available &&
-      (availableSizes.length === 0 ||
-        attributes?.size === selectedSize) &&
-      (availableColors.length === 0 ||
-        attributes?.color === selectedColor)
+      (availableSizes.length === 0 || attributes?.size === selectedSize) &&
+      (availableColors.length === 0 || attributes?.color === selectedColor)
     );
   });
 
   const displayPrice =
-    selectedVariant?.price ??
-    product.starting_at ??
-    product.price ??
-    null;
+    selectedVariant?.price ?? product.starting_at ?? product.price ?? null;
 
   const stock = selectedVariant
     ? Math.max(0, Number(selectedVariant.inventory?.available_stock ?? 0))
@@ -58,22 +50,29 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
 
   const { addToCart, isAdding } = useCart();
 
-  const handleAddToCart = async (payload: { productId: string | number; quantity: number; variants?: { size?: string; color?: string } }) => {
+  const handleAddToCart = async (payload: {
+    productId: string | number;
+    quantity: number;
+    variants?: { size?: string; color?: string };
+  }) => {
     if (availableSizes.length > 0 && !selectedSize) {
-      setErrorMessage(t("errors.selectSize", { defaultValue: lang === "ar" ? "يرجى اختيار المقاس المناسب" : "Please select a size" }));
+      setErrorMessage(
+        t("errors.selectSize", { defaultValue: "Please select a size" }),
+      );
       return false;
     }
     if (availableColors.length > 0 && !selectedColor) {
-      setErrorMessage(t("errors.selectColor", { defaultValue: lang === "ar" ? "يرجى اختيار اللون المناسب" : "Please select a color" }));
+      setErrorMessage(
+        t("errors.selectColor", { defaultValue: "Please select a color" }),
+      );
       return false;
     }
 
-
     if (!selectedVariant) {
       setErrorMessage(
-        lang === "ar"
-          ? "يرجى اختيار نسخة متاحة من المنتج"
-          : "Please select an available product variant",
+        t("errors.selectVariant", {
+          defaultValue: "Please select an available product variant",
+        }),
       );
       return false;
     }
@@ -81,31 +80,38 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
     return addToCart({
       product_variant_id: selectedVariant.id,
       quantity: payload.quantity,
+      product: {
+        name: product.name,
+        thumbnail: product.thumbnail,
+      },
+      variant: {
+        price: Number(selectedVariant.price),
+        sku: selectedVariant.sku,
+        color: selectedVariant.attributes?.color ?? null,
+        size: selectedVariant.attributes?.size ?? null,
+      },
     });
   };
 
-
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className="flex flex-col w-full">
-
       {/* Category / Brand Eyebrow Badge */}
       <div className="flex items-center gap-2 mb-3">
-        <span 
-          className="text-xs font-semibold text-primary uppercase tracking-widest bg-primary/10 px-3 py-1 rounded-full border border-primary/20" 
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+        <span
+          className="text-xs font-semibold text-primary uppercase tracking-widest bg-primary/10 px-3 py-1 rounded-full border border-primary/20"
+          style={fontFamilyStyle}
         >
-          {t("badges.authentic", { defaultValue: lang === "ar" ? "منتج أصلي مضمون" : "100% Authentic Product" })}
+          {t("badges.authentic", { defaultValue: "100% Authentic Product" })}
         </span>
       </div>
 
       {/* Product Name */}
-      <h1 
+      <h1
         className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary mb-4 leading-[1.15]"
-        style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+        style={fontFamilyStyle}
       >
         {product.name}
       </h1>
-
 
       {/* Price Section */}
       <div className="mt-6 flex items-baseline gap-4">
@@ -123,18 +129,16 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
 
         {product.oldPrice && (
           <span className="px-2 py-0.5 rounded-control bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-semibold">
-            {t("badges.sale", {
-              defaultValue: lang === "ar" ? "تخفيض خاص" : "Sale",
-            })}
+            {t("badges.sale", { defaultValue: "Sale" })}
           </span>
         )}
       </div>
 
       {/* Short Description */}
       {product?.description && (
-        <p 
+        <p
           className="mt-6 text-base text-text-secondary leading-relaxed"
-          style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+          style={fontFamilyStyle}
         >
           {product.description}
         </p>
@@ -144,14 +148,21 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
       {availableSizes.length > 0 && (
         <div className="mt-8">
           <div className="flex items-center justify-between mb-3">
-            <h3 
+            <h3
               className="text-sm font-semibold text-text-primary"
-              style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+              style={fontFamilyStyle}
             >
-              {t("variants.size", { defaultValue: lang === "ar" ? "المقاس" : "Size" })}: <span className="text-primary font-bold">{selectedSize || t("variants.selectSize", { defaultValue: lang === "ar" ? "اختر المقاس" : "Select size" })}</span>
+              {t("variants.size", { defaultValue: "Size" })}:{" "}
+              <span className="text-primary font-bold">
+                {selectedSize ||
+                  t("variants.selectSize", { defaultValue: "Select size" })}
+              </span>
             </h3>
-            <button type="button" className="text-xs text-text-muted underline hover:text-primary">
-              {t("variants.sizeGuide", { defaultValue: lang === "ar" ? "دليل المقاسات" : "Size Guide" })}
+            <button
+              type="button"
+              className="text-xs text-text-muted underline hover:text-primary"
+            >
+              {t("variants.sizeGuide", { defaultValue: "Size Guide" })}
             </button>
           </div>
 
@@ -183,11 +194,15 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
       {/* Colors Variant Selector */}
       {availableColors.length > 0 && (
         <div className="mt-6">
-          <h3 
+          <h3
             className="text-sm font-semibold text-text-primary mb-3"
-            style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+            style={fontFamilyStyle}
           >
-            {t("variants.color", { defaultValue: lang === "ar" ? "اللون" : "Color" })}: <span className="text-primary font-bold">{selectedColor || t("variants.selectColor", { defaultValue: lang === "ar" ? "اختر اللون" : "Select color" })}</span>
+            {t("variants.color", { defaultValue: "Color" })}:{" "}
+            <span className="text-primary font-bold">
+              {selectedColor ||
+                t("variants.selectColor", { defaultValue: "Select color" })}
+            </span>
           </h3>
 
           <div className="flex flex-wrap gap-3">
@@ -243,10 +258,14 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
           </div>
           <div>
             <h4 className="text-xs font-bold text-text-primary">
-              {t("perks.fastDelivery.title", { defaultValue: lang === "ar" ? "شحن سريع" : "Fast Delivery" })}
+              {t("perks.fastDelivery.title", {
+                defaultValue: "Fast Delivery",
+              })}
             </h4>
             <p className="text-xs text-text-secondary">
-              {t("perks.fastDelivery.subtitle", { defaultValue: lang === "ar" ? "خلال 2-4 أيام عمل" : "Within 2-4 business days" })}
+              {t("perks.fastDelivery.subtitle", {
+                defaultValue: "Within 2-4 business days",
+              })}
             </p>
           </div>
         </div>
@@ -257,10 +276,14 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
           </div>
           <div>
             <h4 className="text-xs font-bold text-text-primary">
-              {t("perks.qualityGuarantee.title", { defaultValue: lang === "ar" ? "ضمان الجودة" : "Quality Guarantee" })}
+              {t("perks.qualityGuarantee.title", {
+                defaultValue: "Quality Guarantee",
+              })}
             </h4>
             <p className="text-xs text-text-secondary">
-              {t("perks.qualityGuarantee.subtitle", { defaultValue: lang === "ar" ? "منتج أصلي 100%" : "100% Genuine item" })}
+              {t("perks.qualityGuarantee.subtitle", {
+                defaultValue: "100% Genuine item",
+              })}
             </p>
           </div>
         </div>
@@ -271,15 +294,18 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
           </div>
           <div>
             <h4 className="text-xs font-bold text-text-primary">
-              {t("perks.easyReturns.title", { defaultValue: lang === "ar" ? "إرجاع سهل" : "Easy Returns" })}
+              {t("perks.easyReturns.title", {
+                defaultValue: "Easy Returns",
+              })}
             </h4>
             <p className="text-xs text-text-secondary">
-              {t("perks.easyReturns.subtitle", { defaultValue: lang === "ar" ? "خلال 14 يوم مجاناً" : "Free within 14 days" })}
+              {t("perks.easyReturns.subtitle", {
+                defaultValue: "Free within 14 days",
+              })}
             </p>
           </div>
         </div>
       </div>
-
     </div>
   );
 }

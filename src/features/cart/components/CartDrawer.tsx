@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Loader2 } from 'lucide-react';
-import { useCart } from '@/pages/Cart/hook/useCart';
+import { useCart } from '@/features/cart/hooks/useCart';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -51,14 +51,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
   // حساب المجموع الفرعي محلياً من الـ items
   const subtotal = items.reduce((sum, item) => {
-    const price = Number(item.variant?.price ?? item.product?.price ?? 0);
+    const price = Number(item.variant?.price ?? 0);
     return sum + price * Number(item.quantity || 1);
   }, 0);
 
-  const handleUpdateQuantity = async (cartItemId: number | string, newQuantity: number) => {
-    if (newQuantity <= 0) return;
+  const handleUpdateQuantity = async (
+    productVariantId: number | string,
+    newQuantity: number
+  ) => {
+    if (newQuantity <= 0) {
+      await removeFromCart(productVariantId);
+      return;
+    }
+
     await updateQuantity({
-      id: cartItemId,
+      id: productVariantId,
       quantity: newQuantity,
     });
   };
@@ -129,19 +136,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
             ) : (
               <div className="space-y-4">
                 {items.map((item) => {
-                  const product = item.product;
+                  const product = item?.product;
                   const variant = item.variant;
-                  const itemPrice = Number(variant?.price ?? product?.price ?? 0);
-                  const itemImage = product?.thumbnail || '/images/placeholders/product.webp';
+                  const itemId = item.product_variant_id;
+                  const itemPrice = Number(variant?.price ?? 0);
+                  const itemImage = product?.thumbnail;
 
                   return (
                     <div
-                      key={item.id}
+                      key={itemId}
                       className="flex gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-3 transition-all hover:border-[var(--color-primary)]/40"
                     >
                       {/* Product Thumbnail */}
                       <img
-                        src={itemImage}
+                        src={itemImage ?? undefined}
                         alt={product?.name || 'صورة المنتج'}
                         className="h-20 w-20 shrink-0 rounded-md bg-surface object-cover"
                       />
@@ -155,7 +163,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                             </h4>
                             <button
                               type="button"
-                              onClick={() => removeFromCart(item.id)}
+                              onClick={() => removeFromCart(itemId)}
                               className="text-[var(--color-text-muted)] hover:text-red-500 transition-colors"
                               title="حذف من السلة"
                             >
@@ -176,7 +184,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                             <button
                               type="button"
                               onClick={() =>
-                                handleUpdateQuantity(item.id, item.quantity - 1)
+                                handleUpdateQuantity(itemId, item.quantity - 1)
                               }
                               className="px-2 py-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
                             >
@@ -188,7 +196,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                             <button
                               type="button"
                               onClick={() =>
-                                handleUpdateQuantity(item.id, item.quantity + 1)
+                                handleUpdateQuantity(itemId, item.quantity + 1)
                               }
                               className="px-2 py-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
                             >

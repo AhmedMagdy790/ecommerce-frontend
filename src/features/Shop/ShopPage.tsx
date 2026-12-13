@@ -22,7 +22,7 @@ import { useLang } from '@/shared/context/LanguageContext';
 import { Breadcrumbs } from '@/shared/components/layout/Breadcrumbs';
 import { Container } from '@/shared/components/layout/Container';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { useCart } from '@/pages/Cart/hook/useCart';
+import { useCart } from '@/features/cart/hooks/useCart';
 
 const DEFAULT_FILTERS: IProductFilters = {
   category_id: undefined,
@@ -37,6 +37,7 @@ const DEFAULT_FILTERS: IProductFilters = {
 };
 
 export const ShopPage: React.FC = () => {
+
   const [quickViewProduct, setQuickViewProduct] =
     useState<Product<string> | null>(null);
 
@@ -59,18 +60,51 @@ export const ShopPage: React.FC = () => {
   const brands: Brand<string>[] = [];
 
   const handleAddToCart = async (
-    _product: Product<string>,
+    product: Product<string>,
     variant?: ProductVariant<string>,
     quantity = 1,
   ) => {
+    if (!variant) {
+      return;
+    }
 
-    if (!variant?.id) return;
+    const variantId = Number(variant.id);
+    const price = Number(variant.price);
 
+    if (
+      !Number.isSafeInteger(variantId) ||
+      variantId <= 0 ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0
+    ) {
+      return;
+    }
+
+    if (
+      !Number.isSafeInteger(variantId) ||
+      variantId <= 0 ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      return;
+    }
 
     try {
       await addToCart({
-        product_variant_id: variant.id,
+        product_variant_id: variantId,
         quantity,
+        product: {
+          name: product.name,
+          thumbnail: product.thumbnail ?? null,
+        },
+        variant: {
+          price,
+          sku: variant.sku,
+          color: variant.attributes?.color ?? null,
+          size: variant.attributes?.size ?? null,
+        },
       });
     } catch (error) {
       console.error(

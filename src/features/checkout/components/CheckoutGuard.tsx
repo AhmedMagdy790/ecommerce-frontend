@@ -1,6 +1,6 @@
 // src/pages/Checkout/components/CheckoutGuard.tsx
 import { Navigate, Outlet } from "react-router-dom";
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import CheckoutLoading from "./CheckoutLoading";
 
 export function CheckoutGuard() {

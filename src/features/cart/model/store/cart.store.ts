@@ -1,96 +1,230 @@
-// src/features/cart/model/store/cart.store.ts
-
 import { create } from "zustand";
-import type { ICartItem } from "../types/cart.types";
-import cartService from "../../services/cartService";
+import { persist, createJSONStorage } from "zustand/middleware";
+
+import type {
+  AddToCartInput,
+  ILocalCartItem,
+} from "../types/cart.types";
 
 interface CartState {
-  items: ICartItem[];
-  isLoading: boolean;
+  items: ILocalCartItem[];
   isOpen: boolean;
+  isSyncing: boolean;
+  pendingMerge: PendingMerge | null;
 
-  // Actions
-  fetchCart: () => Promise<void>;
-  addToCart: (payload: { product_variant_id: number | string; quantity: number }) => Promise<void>;
-  updateQuantity: (cartItemId: number | string, newQuantity: number) => Promise<void>;
-  removeFromCart: (id: number | string) => Promise<void>;
-  clearCart: () => Promise<void>;
   
-  // Computed helpers
+  addToCart: (payload: AddToCartInput) => void;
+  updateQuantity: (
+    productVariantId: number | string,
+    quantity: number
+  ) => void;
+  removeFromCart: (productVariantId: number | string) => void;
+  clearCart: () => void;
+  completeGuestCartMerge: () => void;
+  getOrCreatePendingMerge: (userId: string | number) => PendingMerge;
+  retryGuestCartSync: number;
+  requestGuestCartSyncRetry: () => void;
+  setIsSyncing: (value: boolean) => void;
   getTotalItems: () => number;
 }
 
-export const useCartStore = create<CartState>((set, get) => ({
-  items: [],
-  isLoading: false,
-  isOpen: false,
+export interface PendingMerge {
+  mergeId: string;
+  userId: string | number;
+  items: {
+    product_variant_id: number;
+    quantity: number;
+  }[];
+}
 
-  getTotalItems: () => {
-    return get().items.reduce((total, item) => total + (item.quantity || 0), 0);
-  },
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+      isOpen: false,
+      pendingMerge: null,
+      isSyncing: false,
+      retryGuestCartSync: 0,
 
-  fetchCart: async () => {
-    try {
-      const items = await cartService.getCartItems();
-      set({ items });
-    } catch (error) {
-      console.error("Failed to fetch cart", error);
+      requestGuestCartSyncRetry: () => {
+          set((state) => {
+              if (state.isSyncing || !state.pendingMerge) {
+                  return state;
+              }
+
+              return {
+                  retryGuestCartSync: state.retryGuestCartSync + 1,
+              };
+          });
+      },
+
+      addToCart: (payload) => {
+        const variantId = Number(payload.product_variant_id);
+
+        if (
+          !Number.isSafeInteger(variantId) ||
+          variantId < 1 ||
+          !Number.isSafeInteger(payload.quantity) ||
+          payload.quantity < 1
+        ) {
+          return;
+        }
+
+        set((state) => {
+          if (state.isSyncing || state.pendingMerge) return state;
+
+          const existingItem = state.items.find(
+            (item) =>
+              Number(item.product_variant_id) === variantId
+          );
+
+          if (existingItem) {
+            const nextQuantity = existingItem.quantity + payload.quantity;
+
+            if (!Number.isSafeInteger(nextQuantity)) {
+              return state;
+            }
+
+            return {
+              items: state.items.map((item) =>
+                Number(item.product_variant_id) === variantId
+                  ? {
+                      ...item,
+                      quantity: nextQuantity,
+                    }
+                  : item
+              ),
+              isOpen: true,
+            };
+          }
+
+          const newItem: ILocalCartItem = {
+            product_variant_id: variantId,
+            quantity: payload.quantity,
+            product: payload.product,
+            variant: payload.variant,
+          };
+
+          return {
+            items: [...state.items, newItem],
+            isOpen: true,
+          };
+        });
+      },
+
+      updateQuantity: (productVariantId, quantity) => {
+        const variantId = Number(productVariantId);
+
+        if (
+          !Number.isSafeInteger(variantId) ||
+          variantId < 1 ||
+          !Number.isSafeInteger(quantity) ||
+          quantity < 1
+        ) {
+          return;
+        }
+
+        set((state) => {
+          if (state.isSyncing || state.pendingMerge) return state;
+
+          return {
+            items: state.items.map((item) =>
+              Number(item.product_variant_id) === variantId
+                ? { ...item, quantity }
+                : item
+            ),
+          };
+        });
+      },
+
+      removeFromCart: (productVariantId) => {
+        const variantId = Number(productVariantId);
+
+        if (!Number.isSafeInteger(variantId) || variantId < 1) {
+          return;
+        }
+
+        set((state) => {
+          if (state.isSyncing || state.pendingMerge) return state;
+
+          return {
+            items: state.items.filter(
+              (item) =>
+                Number(item.product_variant_id) !== variantId
+            ),
+          };
+        });
+      },
+
+      clearCart: () => {
+        set((state) => {
+          if (state.isSyncing || state.pendingMerge) return state;
+
+          return {
+            items: [],
+            pendingMerge: null,
+          };
+        });
+      },
+
+      completeGuestCartMerge: () => {
+        set({
+          items: [],
+          pendingMerge: null,
+          isOpen: false,
+        });
+      },
+
+      getOrCreatePendingMerge: (userId) => {
+        const existingPendingMerge = get().pendingMerge;
+
+        if (existingPendingMerge) {
+          if (existingPendingMerge.userId !== userId) {
+            throw new Error(
+              "Pending cart merge belongs to another user."
+            );
+          }
+
+          return existingPendingMerge;
+        }
+
+        const currentItems = get().items;
+
+        if (currentItems.length === 0) {
+          throw new Error("Cannot merge an empty guest cart.");
+        }
+
+        const pendingMerge: PendingMerge = {
+          mergeId: crypto.randomUUID(),
+          userId,
+          items: get().items.map((item) => ({
+            product_variant_id: Number(item.product_variant_id),
+            quantity: item.quantity,
+          })),
+        };
+
+        set({ pendingMerge });
+
+        return pendingMerge;
+      },
+
+      setIsSyncing: (value) => {
+        set({ isSyncing: value });
+      },
+
+      getTotalItems: () =>
+        get().items.reduce(
+          (total, item) => total + item.quantity,
+          0
+        ),
+    }),
+    {
+      name: "guest-cart",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        items: state.items,
+        pendingMerge: state.pendingMerge
+      }),
     }
-  },
-
-  addToCart: async (payload) => {
-    set({ isLoading: true });
-    try {
-      await cartService.addToCart(payload);
-      // جلب السلة مباشرة بعد الإضافة لتحديث العداد في الأزرار والنافبار
-      const items = await cartService.getCartItems();
-      set({ items, isLoading: false, isOpen: true });
-    } catch (error) {
-      console.error("Failed to add to cart", error);
-      set({ isLoading: false });
-    }
-  },
-
-  updateQuantity: async (cartItemId, newQuantity) => {
-    try {
-      // تحديث محلي فوري (Optimistic Update) لتجربة مستخدم سريعة
-      set((state) => ({
-        items: state.items.map((i) => (i.id === cartItemId ? { ...i, quantity: newQuantity } : i)),
-      }));
-
-      await cartService.updateQuantity(cartItemId, newQuantity);
-      
-      // مزامنة نهائية مع السيرفر
-      const items = await cartService.getCartItems();
-      set({ items });
-    } catch (error) {
-      console.error("Failed to update quantity", error);
-      await get().fetchCart(); // استرجاع الحالة الصحيحة في حال حدوث خطأ
-    }
-  },
-
-  removeFromCart: async (id) => {
-    try {
-      set((state) => ({
-        items: state.items.filter((i) => i.id !== id),
-      }));
-
-      await cartService.removeFromCart(id);
-      const items = await cartService.getCartItems();
-      set({ items });
-    } catch (error) {
-      console.error("Failed to remove item", error);
-      await get().fetchCart();
-    }
-  },
-
-  clearCart: async () => {
-    set({ items: [] });
-    try {
-      await cartService.clearCart();
-    } catch (error) {
-      console.error("Failed to clear cart", error);
-      await get().fetchCart();
-    }
-  },
-}));
+  )
+);

@@ -1,15 +1,14 @@
-// src/pages/Checkout/adapters/checkoutAdapter.ts
-
-import type { CartItem } from "@/features/cart/model/types/cart.types";
+import type { CartItemData } from "@/features/cart/model/types/cart.types";
 import type { CheckoutFormValues } from "../types/checkout";
 
 export function mapCheckoutPayload(
   data: Omit<CheckoutFormValues, "idempotency_key">,
-  cartItems: CartItem[],
+  cartItems: CartItemData[],
   idempotencyKey: string
 ) {
   return {
     idempotency_key: idempotencyKey,
+
     customer_name: data.customer_name,
     phone_primary: data.phone_primary,
     phone_secondary: data.phone_secondary,
@@ -26,7 +25,7 @@ export function mapCheckoutPayload(
     notes: data.notes,
 
     items: cartItems.map((item) => ({
-      product_variant_id: item.product_variant_id,
+      product_variant_id: Number(item.product_variant_id),
       quantity: item.quantity,
     })),
   };

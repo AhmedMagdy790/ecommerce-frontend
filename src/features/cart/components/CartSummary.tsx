@@ -2,7 +2,6 @@
 
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useCallback } from "react";
 import { Receipt, ShieldCheck, Truck } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
 
@@ -32,9 +31,9 @@ export default function CartSummary({
   const { lang, isRTL } = useLang();
   const navigate = useNavigate();
 
-  const handleCheckout = useCallback(() => {
+  const handleCheckout = () => {
     navigate("/checkout");
-  }, [navigate]);
+  };
 
   return (
     <aside

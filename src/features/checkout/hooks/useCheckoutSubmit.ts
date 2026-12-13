@@ -7,7 +7,7 @@ import {
 
 import type { CheckoutFormValues } from "../types/checkout";
 import { storeApi } from "@/api/client";
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import { mapCheckoutPayload } from "../adapters/checkoutAdapter";
 
 export function useCheckoutSubmit() {

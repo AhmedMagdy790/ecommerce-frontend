@@ -1,16 +1,48 @@
-import type { ProductVariant } from "@/features/product-variants/model/types/productVariant.types";
 import type { Product } from "@/features/product/model/types/product.types";
+
+export interface CartMergePayload {
+  merge_id: string;
+  items: {
+    product_variant_id: number;
+    quantity: number;
+  }[];
+}
+
+export type CartProduct = Pick<
+  Product<string>,
+  "id" | "name" | "slug" | "thumbnail"
+>;
+
+export interface CartVariantData {
+  id?: number;
+  sku?: string | null;
+  price: number;
+  color?: string | null;
+  size?: string | null;
+}
 
 export interface ICartItem {
   id: number;
   product_variant_id: number;
   quantity: number;
-  total_price: number;
-  item_total?: number; // لدعم كلاً من total_price أو item_total
-  product: Product<string>;
-  variant?: ProductVariant<string>; // لدعم استخدام item.variant في المكون
-  created_at?: string;
-  updated_at?: string;
+  item_total: number;
+  product: CartProduct;
+  variant: CartVariantData;
 }
+
+export interface ILocalCartItem {
+  product_variant_id: number | string;
+  quantity: number;
+  product: Pick<CartProduct, "name" | "thumbnail">;
+  variant: CartVariantData;
+}
+
+export type CartItemData = ICartItem | ILocalCartItem;
+
+export const isServerCartItem = (
+  item: CartItemData
+): item is ICartItem => "id" in item;
+
+export type AddToCartInput = ILocalCartItem;
 
 export type CartItem = ICartItem;

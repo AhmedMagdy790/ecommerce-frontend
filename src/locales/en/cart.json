@@ -43,5 +43,10 @@
   "itemsCount": "{{count}} items",
   "clearCart": "Clear cart",
   "loginRequiredToAdd": "Please sign in to add products to your cart.",
-  "authChecking": "Checking your sign-in status. Please try again shortly."
+  "authChecking": "Checking your sign-in status. Please try again shortly.",
+  "sync": {
+    "failedTitle": "Cart synchronization failed",
+    "failedDescription": "Your cart is saved. Please try syncing again.",
+    "retry": "Retry"
+  }
 }

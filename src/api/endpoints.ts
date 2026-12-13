@@ -43,6 +43,7 @@ export const API_ENDPOINTS = {
   },
 
   cart: {
+    merge: "/cart/merge",
     list: "/cart",
     add: "/cart",
     update: (id: string | number) => `/cart/${id}`,

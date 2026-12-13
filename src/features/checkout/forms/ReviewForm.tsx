@@ -10,7 +10,7 @@ import {
   Phone,
 } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import { roundCurrency } from "@/shared/utils/currency";
 
 interface ReviewFormProps {
@@ -38,16 +38,23 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
   const discount = Number(values.discount ?? 0);
 
   const additionalCosts = roundCurrency(shippingCost + paymentFee + codFee);
+
   const subtotal = roundCurrency(
-    (cartItems ?? []).reduce((sum, item) => {
-      const quantity = Number(item.quantity ?? 1);
+    cartItems.reduce((sum, item) => {
+      const quantity = Number(item.quantity);
+      const unitPrice = Number(item.variant?.price ?? 0);
+
       const itemTotal =
-        item.item_total != null
+        "item_total" in item
           ? Number(item.item_total)
-          : Number(item.variant?.price ?? item.product?.price ?? 0) * quantity;
-      return sum + (Number.isFinite(itemTotal) ? itemTotal : 0);
+          : unitPrice * quantity;
+
+      return sum + (
+        Number.isFinite(itemTotal) ? itemTotal : 0
+      );
     }, 0)
   );
+
   const total = roundCurrency(
     Math.max(0, subtotal + additionalCosts + tax - discount)
   );

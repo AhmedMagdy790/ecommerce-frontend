@@ -2,7 +2,7 @@ import { useFormContext } from "react-hook-form";
 import { Button } from "@/shared/components/Button";
 import { useTranslation } from "react-i18next";
 
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import ShippingMethod from "../components/ShippingMethod";
 import type { ShippingOption } from "@/features/shipping/model/types/shipping.types";
 import { useLang } from "@/shared/context/LanguageContext";
@@ -84,10 +84,18 @@ export default function ShippingMethodForm({ onNext, onBack }: ShippingMethodFor
       shouldDirty: true,
     });
 
-    const items = cartItems?.map((item) => ({
-      product_variant_id: item.product_variant_id ?? item.id,
-      quantity: item.quantity,
-    })) ?? [];
+    const items = cartItems.map((item) => {
+      const productVariantId = Number(item.product_variant_id);
+
+      if (!Number.isSafeInteger(productVariantId) || productVariantId <= 0) {
+        throw new Error("Invalid product variant ID.");
+      }
+
+      return {
+        product_variant_id: productVariantId,
+        quantity: item.quantity,
+      };
+    });
 
     const calculation = await calculateShipping({
       city_id: cityId,

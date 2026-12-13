@@ -2,7 +2,7 @@
 
 import { storeApi } from "@/api/client";
 import type { SuccessApiResponse } from "@/shared/types/api.types";
-import type { ICartItem } from "../model/types/cart.types";
+import type { CartMergePayload, ICartItem } from "../model/types/cart.types";
 
 export const cartService = {
     /**
@@ -15,9 +15,25 @@ export const cartService = {
     },
 
     /**
+     * Merge guest cart items into the authenticated user's cart.
+     */
+    mergeCart: async (payload: CartMergePayload): Promise<ICartItem[]> => {
+        const response = await storeApi.mergeCart<
+            SuccessApiResponse<{ cart_items: ICartItem[] }>
+        >(payload);
+
+        return response.data.cart_items ?? [];
+    },
+
+    /**
      * Add the requested quantity to an item variant in the cart.
      */
-    addToCart: async (payload: { product_variant_id: number | string; quantity: number }): Promise<ICartItem> => {
+    addToCart: async (
+        payload: {
+            product_variant_id: number | string;
+            quantity: number;
+        }
+    ): Promise<ICartItem> => {
         const response = await storeApi.addToCart(payload);
 
         return response.data.cart_item;
@@ -26,7 +42,10 @@ export const cartService = {
     /**
      * Set the exact quantity of an existing cart item.
      */
-    updateQuantity: async (id: string | number, quantity: number): Promise<ICartItem> => {
+    updateQuantity: async (
+        id: string | number,
+        quantity: number
+    ): Promise<ICartItem> => {
         const response = await storeApi.updateCartItem<
             SuccessApiResponse<{ cart_item: ICartItem }>
         >(id, { quantity });

@@ -1,11 +1,9 @@
-// src/components/cart/CartList.tsx
-
-import type { ICartItem } from "@/features/cart/model/types/cart.types";
+import type { CartItemData } from "@/features/cart/model/types/cart.types";
 import CartItem from "./CartItem";
 import { useLang } from "@/shared/context/LanguageContext";
 
 interface CartListProps {
-  items: ICartItem[];
+  items: CartItemData[];
   onIncrease?: (id: number | string) => void;
   onDecrease?: (id: number | string) => void;
   onRemove?: (id: number | string) => void;
@@ -19,8 +17,7 @@ export default function CartList({
 }: CartListProps) {
   const { isRTL } = useLang();
 
-  // Guard clause: filter out any null/undefined items just in case
-  const validItems = items?.filter(Boolean) || [];
+  const validItems = items?.filter(Boolean) ?? [];
 
   if (validItems.length === 0) return null;
 
@@ -30,24 +27,16 @@ export default function CartList({
       role="list"
       className="flex flex-col gap-4 list-none m-0 p-0 w-full"
     >
-      {validItems.map((item, index) => {
-        // Debug safeguard log
-        if (!item) {
-          console.warn(`CartList: item at index ${index} is undefined`);
-          return null;
-        }
-
-        return (
-          <li key={item.id ?? index} className="w-full">
-            <CartItem
-              item={item}
-              onIncrease={onIncrease}
-              onDecrease={onDecrease}
-              onRemove={onRemove}
-            />
-          </li>
-        );
-      })}
+      {validItems.map((item) => (
+        <li key={item.product_variant_id} className="w-full">
+          <CartItem
+            item={item}
+            onIncrease={onIncrease}
+            onDecrease={onDecrease}
+            onRemove={onRemove}
+          />
+        </li>
+      ))}
     </ul>
   );
 }

@@ -8,7 +8,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { useCart } from "@/pages/Cart/hook/useCart";
+import { useCart } from "@/features/cart/hooks/useCart";
 import { formatCurrency } from "@/shared/utils/currency";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useRegion } from "@/shared/context/RegionContext";
@@ -53,16 +53,22 @@ export default function CheckoutSummary({
     return Number.isFinite(parsed) ? parsed : 0;
   };
 
-  const subtotal = cartItems?.reduce(
-    (sum, item) => {
-      const quantity = amount(item.quantity);
-      const itemTotal = item.item_total != null
-        ? amount(item.item_total)
-        : amount(item.variant?.price ?? item.product?.price) * quantity;
-      return sum + itemTotal;
-    },
-    0
-  ) ?? 0;
+  const subtotal = roundCurrency(
+    cartItems.reduce((sum, item) => {
+      const quantity = Number(item.quantity);
+      const unitPrice = Number(item.variant?.price ?? 0);
+
+      const itemTotal =
+        "item_total" in item
+          ? Number(item.item_total)
+          : unitPrice * quantity;
+
+      return sum + (
+        Number.isFinite(itemTotal) ? itemTotal : 0
+      );
+    }, 0)
+  );
+
   const taxAmount = amount(tax);
   const discountAmount = amount(discount);
   const shippingAmount = amount(shipping_cost);

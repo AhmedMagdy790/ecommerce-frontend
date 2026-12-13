@@ -1,21 +1,19 @@
 // src/pages/Cart/CartPage.tsx
-
 import { useTranslation } from "react-i18next";
 import { ShoppingBag, Trash2, Loader2 } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
 
 import CartList from "@/features/cart/components/CartList";
 import CartSummary from "@/features/cart/components/CartSummary";
-import EmptyCart from "@/features/cart/components/EmptyCart";
 import { useCartCalculations } from "@/hooks/useCartCalculations";
-import { useCart } from "./hook/useCart";
-import type { ICartItem } from "@/features/cart/model/types/cart.types";
+import { useCart } from "../../features/cart/hooks/useCart";
 import { Container } from "@/shared/components/layout/Container";
 import { useAuth } from "@/hooks/useAuth";
+import { useCartStore } from "@/features/cart/model/store/cart.store";
 
 export default function CartPage() {
   const { t } = useTranslation("cart");
-  const { lang, isRTL } = useLang();
+  const { isRTL } = useLang();
   const { loading: lodingAuth } = useAuth();
 
   const {
@@ -32,50 +30,75 @@ export default function CartPage() {
 
   const { subtotal, shipping, tax, total, discount } = useCartCalculations(cartItems || []);
 
-  // Handlers المدعومة بالتحديث الفوري عبر الـ Hook
+  const isCartSyncing = useCartStore(
+    (state) => state.isSyncing
+  );
+
+  const pendingMerge = useCartStore(
+    (state) => state.pendingMerge
+  );
+
+  const retryGuestCartSync = useCartStore(
+    (state) => state.requestGuestCartSyncRetry
+  );
+
+  const fontFamilyStyle = {
+    fontFamily: isRTL ? "var(--font-arabic)" : "var(--font-sans)",
+  };
+
   const handleIncrease = async (cartItemId: number | string) => {
-    const item = cartItems.find((i: ICartItem) => i.id === cartItemId);
-    if (item) {
-      await updateQuantity({
-        id: item.id,
-        quantity: item.quantity + 1,
-      });
-    }
+    const item = cartItems.find(
+      (item) => Number(item.product_variant_id) === Number(cartItemId)
+    );
+
+    if (!item) return;
+
+    await updateQuantity({
+      id: item.product_variant_id,
+      quantity: item.quantity + 1,
+    });
   };
 
   const handleDecrease = async (cartItemId: number | string) => {
-    const item = cartItems.find((i: ICartItem) => i.id === cartItemId);
-    if (item) {
-      if (item.quantity <= 1) {
-        await removeFromCart(cartItemId);
-        return;
-      }
+    const item = cartItems.find(
+      (item) => Number(item.product_variant_id) === Number(cartItemId)
+    );
 
-      await updateQuantity({
-        id: item.id,
-        quantity: item.quantity - 1,
-      });
+    if (!item) return;
+
+    if (item.quantity <= 1) {
+      await removeFromCart(item.product_variant_id);
+      return;
     }
+
+    await updateQuantity({
+      id: item.product_variant_id,
+      quantity: item.quantity - 1,
+    });
   };
 
-  const handleRemove = async (cartItemId: number | string) => {
-    await removeFromCart(cartItemId);
+  const handleRemove = async (productVariantId: number | string) => {
+    await removeFromCart(productVariantId);
   };
 
   const handleClearCart = async () => {
     await clearCart();
   };
 
-  if (isLoading || lodingAuth && cartItems.length === 0) {
+  if (
+    isLoading ||
+    isCartSyncing ||
+    (lodingAuth && cartItems.length === 0)
+  ) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center bg-background">
-        <Loader2 className="animate-spin text-primary" size={48} strokeWidth={2} />
+        <Loader2
+          className="animate-spin text-primary"
+          size={48}
+          strokeWidth={2}
+        />
       </div>
     );
-  }
-
-  if (!cartItems || cartItems.length === 0) {
-    return <EmptyCart />;
   }
 
   return (
@@ -92,28 +115,58 @@ export default function CartPage() {
               <span className="inline-flex items-center justify-center h-8 w-8 rounded-card bg-surface-secondary border border-border text-primary">
                 <ShoppingBag size={18} strokeWidth={2.2} />
               </span>
-              <span 
-                className="text-xs font-semibold text-primary uppercase tracking-wider" 
-                style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+              <span
+                className="text-xs font-semibold text-primary uppercase tracking-wider"
+                style={fontFamilyStyle}
               >
-                {t("badge", { defaultValue: lang === "ar" ? "مشترياتك الحالية" : "Your Shopping Session" })}
+                {t("badge", { defaultValue: "Your Shopping Session" })}
               </span>
             </div>
 
-            <h1 
-              className="text-3xl sm:text-4xl font-bold tracking-tight text-text-primary" 
-              style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+            <h1
+              className="text-3xl sm:text-4xl font-bold tracking-tight text-text-primary"
+              style={fontFamilyStyle}
             >
-              {t("title", { defaultValue: lang === "ar" ? "سلة المشتريات" : "Shopping Cart" })}
+              {t("title", { defaultValue: "Shopping Cart" })}
             </h1>
 
-            <p 
-              className="text-sm text-text-secondary font-medium" 
-              style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+            <p
+              className="text-sm text-text-secondary font-medium"
+              style={fontFamilyStyle}
             >
-              {t("itemsCount", { count: cartItems.length, defaultValue: lang === "ar" ? `لديك ${cartItems.length} عناصر في حقيبتك.` : `You have ${cartItems.length} items in your bag.` })}
+              {t("itemsCount", {
+                count: cartItems.length,
+                defaultValue: `You have ${cartItems.length} items in your bag.`,
+              })}
             </p>
           </div>
+
+          {/* Sync Retry Banner */}
+          {pendingMerge && !isCartSyncing && (
+            <div className="mb-6 flex flex-col gap-3 rounded-panel border border-border bg-surface-secondary p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold text-text-primary" style={fontFamilyStyle}>
+                  {t("sync.failedTitle", { defaultValue: "Cart synchronization failed" })}
+                </p>
+
+                <p className="mt-1 text-sm text-text-secondary" style={fontFamilyStyle}>
+                  {t("sync.failedDescription", {
+                    defaultValue: "Your cart is saved. Please try syncing again.",
+                  })}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={retryGuestCartSync}
+                disabled={isCartSyncing}
+                style={fontFamilyStyle}
+                className="inline-flex h-10 items-center justify-center rounded-card bg-primary px-5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t("sync.retry", { defaultValue: "Retry" })}
+              </button>
+            </div>
+          )}
 
           {/* Header Action Buttons */}
           <div className="flex items-center gap-3">
@@ -121,10 +174,10 @@ export default function CartPage() {
               onClick={handleClearCart}
               disabled={isClearing || isLoading}
               className="inline-flex items-center h-10 px-4 rounded-card bg-surface-secondary border border-border text-red-600 dark:text-red-400 text-sm font-bold gap-2 transition-all duration-200 hover:opacity-80 active:scale-95 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 shadow-xs"
-              style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+              style={fontFamilyStyle}
             >
               {isClearing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} strokeWidth={2} />}
-              <span>{t("clearCart", { defaultValue: lang === "ar" ? "إفراغ السلة" : "Clear Cart" })}</span>
+              <span>{t("clearCart", { defaultValue: "Clear Cart" })}</span>
             </button>
           </div>
         </div>
