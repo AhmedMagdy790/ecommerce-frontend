@@ -62,7 +62,7 @@ export const HeaderDashboard = ({
                         className="
                             inline-flex items-center justify-center gap-2 
                             rounded-[var(--radius-md)] bg-[var(--color-primary)] 
-                            px-4 py-2.5 text-sm font-medium text-white 
+                            px-4 py-2.5 text-sm font-medium text-[var(--text-inverse)] 
                             hover:bg-[var(--color-primary-hover)] 
                             transition-all duration-[var(--duration-fast)]
                             shadow-[var(--shadow-xs)] active:scale-95

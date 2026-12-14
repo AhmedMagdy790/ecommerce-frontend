@@ -99,51 +99,54 @@ export default function BaseModel({
       <div
         onClick={(e) => e.stopPropagation()}
         className={`
-          relative px-4 sm:p-6 lg:p-8 w-full ${maxWidth}
-          max-h-[90vh] flex flex-col
-          rounded-[var(--radius-xl)]  
-          bg-[var(--card-bg)]/85
-          border border-[var(--color-border)]
-          backdrop-blur-xl
+          relative flex w-full flex-col
+          ${maxWidth}
+          max-h-[min(90dvh,850px)]
+          overflow-hidden
+          rounded-2xl
+          border border-[var(--card-border)]
+          bg-[var(--card-bg)]
           shadow-[var(--shadow-xl)]
-          z-[var(--z-modal)]
-          transition-all duration-200
-          ${show ? "scale-100 translate-y-0 opacity-100" : "scale-95 translate-y-4 opacity-0"}
+          transition-all duration-200 ease-out
+          ${show
+            ? "translate-y-0 scale-100 opacity-100"
+            : "translate-y-3 scale-[0.98] opacity-0"
+          }
         `}
       >
-        {/* تدرج سفلي متطابق مع لون الـ Card */}
-        <div className="pointer-events-none z-10 absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-[var(--card-bg)] to-transparent" />
-
+  
         {/* Close Button */}
         <button
+          type="button"
           onClick={closeModal}
+          aria-label="Close modal"
           className="
-            absolute 
-            top-5 
-            inset-e-5 
-            w-10 
-            h-10 
-            rounded-full 
-            bg-[var(--color-surface-secondary)] 
-            hover:bg-[var(--color-border)] 
-            transition-colors
-            flex 
-            items-center 
-            justify-center
+            absolute end-4 top-4 z-30
+            flex size-9 items-center justify-center
+            rounded-full
+            bg-[var(--surface-secondary)]
+            text-[var(--text-secondary)]
             shadow-[var(--shadow-xs)]
+            transition-all duration-200
+            hover:bg-[var(--surface-hover)]
+            hover:text-[var(--text-primary)]
+            active:scale-95
+            focus-visible:outline-2
+            focus-visible:outline-offset-2
+            focus-visible:outline-[var(--brand-primary)]
           "
-          title="Close Modal"
         >
-          <X size={20} className="text-[var(--color-text-primary)]" />
+          <X size={18} />
         </button>
 
         {/* Header */}
-        <div className="mb-4 shrink-0 pe-10">
-          <h4 className="text-xl lg:text-2xl font-bold text-[var(--color-text-primary)]">
+        <div className="shrink-0 border-b border-[var(--border)] px-5 py-5 pe-16 sm:px-7">
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">
             {title}
-          </h4>
+          </h2>
+
           {description && (
-            <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
+            <p className="mt-1.5 text-sm leading-6 text-[var(--text-secondary)]">
               {description}
             </p>
           )}
@@ -152,22 +155,29 @@ export default function BaseModel({
         {/* Content */}
         <div
           className="
-            relative flex-1 min-h-[250px] overflow-y-auto
-            pe-2
-            scrollbar-thin scrollbar-thumb-[var(--color-border)]
-            scrollbar-track-transparent
+            min-h-0 flex-1
+            overflow-y-auto
+            overscroll-contain
+            px-5 py-5
+            sm:px-7
           "
         >
-          {isLoading ? (
-            <ModalLoading />
-          ) : (
-            children
-          )}
+          {isLoading ? <ModalLoading /> : children}
         </div>
 
         {/* Action Footer */}
         {action && (
-          <div className="flex gap-4 justify-end shrink-0 border-t border-[var(--color-border)] mt-4 pt-4">
+          <div
+            className="
+              relative z-20
+              flex shrink-0 flex-wrap
+              items-center justify-end gap-3
+              border-t border-[var(--border)]
+              bg-[var(--card-bg)]
+              px-5 py-4
+              sm:px-7
+            "
+          >
             {action}
           </div>
         )}

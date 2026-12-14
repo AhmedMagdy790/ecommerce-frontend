@@ -1,30 +1,49 @@
-// src/shared/hooks/useModal.ts
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 
-export function useModal<T = any>() {
+export function useModal<T = unknown>() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<T | null>(null);
   const [mode, setMode] = useState<"create" | "edit">("create");
 
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearPendingCloseTimer();
+  }, [clearPendingCloseTimer]);
+
   const openCreateModal = useCallback(() => {
+    clearPendingCloseTimer();
     setMode("create");
     setEditingItem(null);
     setIsOpen(true);
-  }, []);
+  }, [clearPendingCloseTimer]);
 
-  const openEditModal = useCallback((item: T) => {
-    setMode("edit");
-    setEditingItem(item);
-    setIsOpen(true);
-  }, []);
+  const openEditModal = useCallback(
+    (item: T) => {
+      clearPendingCloseTimer();
+      setMode("edit");
+      setEditingItem(item);
+      setIsOpen(true);
+    },
+    [clearPendingCloseTimer]
+  );
 
   const closeModal = useCallback(() => {
+    clearPendingCloseTimer();
     setIsOpen(false);
-    setTimeout(() => {
+    closeTimerRef.current = setTimeout(() => {
       setEditingItem(null);
       setMode("create");
+      closeTimerRef.current = null;
     }, 200);
-  }, []);
+  }, [clearPendingCloseTimer]);
 
   return {
     mode,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation } from "react-router-dom";
 import { useSidebar } from "@/app/providers/SidebarContext";
 import { navItems, othersItems } from "../../../constants/sidebarData";
 import { SidebarLogo } from "./SidebarLogo";
@@ -30,11 +30,17 @@ const AppSidebar: React.FC = () => {
     }
   }, []);
 
-  // تنضيف الـ timeout لو الكومبوننت اتشال قبل ما الـ setTimeout يخلص
   useEffect(() => clearHoverTimeout, [clearHoverTimeout]);
 
   const isActive = useCallback(
-    (path: string): boolean => location.pathname === path,
+    (path: string): boolean => {
+      if (location.pathname === path) return true;
+
+      return (
+        path !== "/admin" &&
+        location.pathname.startsWith(`${path}/`)
+      );
+    },
     [location.pathname]
   );
 
@@ -72,15 +78,26 @@ const AppSidebar: React.FC = () => {
       ? submenuOverride.value
       : routeSubmenu;
 
-  const handleSubmenuToggle = useCallback((index: number, menuType: "main" | "others") => {
-    setSubmenuOverride({
-      pathname: location.pathname,
-      value:
-        openSubmenu?.type === menuType && openSubmenu.index === index
-          ? null
-          : { type: menuType, index },
-    });
-  }, [location.pathname, openSubmenu]);
+  const handleSubmenuToggle = useCallback(
+    (index: number, menuType: "main" | "others") => {
+      setSubmenuOverride((prev) => {
+        const currentOpen =
+          prev?.pathname === location.pathname
+            ? prev.value
+            : routeSubmenu;
+
+        const isSameSubmenu =
+          currentOpen?.type === menuType &&
+          currentOpen.index === index;
+
+        return {
+          pathname: location.pathname,
+          value: isSameSubmenu ? null : { type: menuType, index },
+        };
+      });
+    },
+    [location.pathname, routeSubmenu]
+  );
 
   const showFullSidebar = Boolean(isExpanded || isHovered || isMobileOpen);
   const currentWidthClass = showFullSidebar
@@ -112,19 +129,19 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      aria-label="Sidebar navigation"
-      className={`fixed 
-        top-[calc(var(--header-height))] md:top-0
-         flex flex-col 
-        h-[calc(100vh-var(--header-height))] md:h-screen
-        bg-[var(--color-background)] dark:bg-[var(--color-surface)] 
-        transition-all duration-300 ease-in-out transform-gpu
-        text-[var(--color-text-primary)] dark:text-[var(--color-text-primary)]
-        z-[var(--z-sidebar)] overflow-hidden
-        ${dir === "rtl" ? "border-s border-[var(--color-border)] right-0" : "border-e border-[var(--color-border)] left-0"}
-        ${currentWidthClass}
-        ${isMobileOpen ? "translate-x-0" : translateClasses}
-      `}
+        aria-label="Sidebar navigation"
+        className={`fixed 
+          top-[calc(var(--header-height))] md:top-0
+           flex flex-col 
+          h-[calc(100vh-var(--header-height))] md:h-screen
+          bg-[var(--background)] dark:bg-[var(--surface)] 
+          transition-all duration-300 ease-in-out transform-gpu
+          text-[var(--text-primary)]
+          z-[var(--z-sidebar)] overflow-hidden
+          ${dir === "rtl" ? "border-s border-[var(--border)] right-0" : "border-e border-[var(--border)] left-0"}
+          ${currentWidthClass}
+          ${isMobileOpen ? "translate-x-0" : translateClasses}
+        `}
     >
       <SidebarLogo
         isExpanded={isExpanded}
@@ -139,6 +156,7 @@ const AppSidebar: React.FC = () => {
       >
         <nav aria-label="Main menu" className="mb-6 px-2 pe-3 w-full">
           <div className="flex flex-col gap-2">
+
             <SidebarMenuSection
               title="Menu"
               items={navItems}

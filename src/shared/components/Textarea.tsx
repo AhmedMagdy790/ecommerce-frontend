@@ -1,81 +1,127 @@
-import { type TextareaHTMLAttributes, forwardRef } from "react";
+import {
+  type TextareaHTMLAttributes,
+  forwardRef,
+} from "react";
 
-interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+import { cn } from "@/shared/utils/cn";
+
+interface TextareaProps
+  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   error?: string;
   containerClassName?: string;
+  resize?: "none" | "vertical" | "both";
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, error, containerClassName = "", ...props }, ref) => {
+  (
+    {
+      label,
+      error,
+      containerClassName,
+      className,
+      resize = "vertical",
+      id,
+      name,
+      disabled,
+      required,
+      ...props
+    },
+    ref,
+  ) => {
+    const textareaId = id ?? name;
+    const errorId = textareaId ? `${textareaId}-error` : undefined;
+
+    const resizeClasses = {
+      none: "resize-none",
+      vertical: "resize-y",
+      both: "resize",
+    };
+
     return (
-      <div className={`flex flex-col gap-2 w-full ${containerClassName}`}>
-        {/* Label */}
+      <div className={cn("flex w-full flex-col gap-2", containerClassName)}>
         {label && (
-          <label className="text-xs font-semibold text-[var(--color-text-secondary)] px-1">
+          <label
+            htmlFor={textareaId}
+            className="
+              px-1 text-sm font-medium
+              text-[var(--text-secondary)]
+            "
+          >
             {label}
+
+            {required && (
+              <span
+                aria-hidden="true"
+                className="ms-1 text-[var(--error)]"
+              >
+                *
+              </span>
+            )}
           </label>
         )}
 
-        <div className="relative group">
-          {/* Textarea */}
+        <div className="group relative">
           <textarea
             ref={ref}
-            className={`
-              w-full 
-              min-h-[120px] 
-              p-4 
-              bg-[var(--color-background)] 
-              border 
-              ${error ? "border-[var(--color-error)]" : "border-[var(--color-border)]"} 
-              rounded-[var(--radius-lg)] 
-              text-[var(--color-text-primary)] 
-              placeholder-[var(--color-text-muted)]
-              text-sm
-              resize-none
-              outline-none 
-              transition-all 
-              duration-[var(--duration-fast)]
-              focus:border-[var(--color-primary)]
-              focus:ring-2 
-              focus:ring-[var(--color-primary)]/20
-              disabled:opacity-50 
-              disabled:cursor-not-allowed
-              scrollbar-thin 
-              scrollbar-thumb-[var(--color-border)] 
-              scrollbar-track-transparent
-            `}
+            id={textareaId}
+            name={name}
+            disabled={disabled}
+            required={required}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={cn(
+              `
+                min-h-[120px] w-full
+                rounded-[var(--radius-md)]
+                border bg-[var(--input-bg)]
+                p-4 text-sm leading-6
+                text-[var(--text-primary)]
+                placeholder:text-[var(--text-muted)]
+                outline-none
+                transition-all duration-150
+                disabled:cursor-not-allowed
+                disabled:bg-[var(--surface-secondary)]
+                disabled:opacity-60
+                focus:ring-2
+                scrollbar-thin
+                scrollbar-thumb-[var(--border)]
+                scrollbar-track-transparent
+              `,
+              error
+                ? `
+                    border-[var(--error)]
+                    focus:border-[var(--error)]
+                    focus:ring-[var(--error)]/15
+                  `
+                : `
+                    border-[var(--input-border)]
+                    hover:border-[var(--border-hover)]
+                    focus:border-[var(--input-focus)]
+                    focus:ring-[var(--input-focus)]/15
+                  `,
+              resizeClasses[resize],
+              className,
+            )}
             {...props}
-          />
-
-          {/* Glow effect */}
-          <div
-            className={`
-              pointer-events-none 
-              absolute 
-              inset-0 
-              rounded-[var(--radius-lg)]
-              opacity-0 
-              group-focus-within:opacity-100
-              transition-opacity 
-              duration-200
-              ${error 
-                ? "shadow-[0_0_20px_rgba(var(--red-500-rgb),0.15)]" 
-                : "shadow-[0_0_20px_rgba(var(--color-primary-rgb),0.15)]"
-              }
-            `}
           />
         </div>
 
-        {/* Error */}
         {error && (
-          <span className="text-xs text-[var(--color-error)] font-medium px-1">
+          <p
+            id={errorId}
+            role="alert"
+            className="
+              px-1 text-xs font-medium
+              text-[var(--error)]
+            "
+          >
             {error}
-          </span>
+          </p>
         )}
       </div>
     );
-  }
+  },
 );
 
 Textarea.displayName = "Textarea";
