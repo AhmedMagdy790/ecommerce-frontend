@@ -1,6 +1,6 @@
 // src/shared/components/CustomSelect.tsx
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLang } from "../context/LanguageContext";
 
@@ -12,6 +12,7 @@ export type Option = {
 };
 
 type Props = {
+  id?: string | number; 
   value?: Option["value"] | Option["value"][];
   onChange: (value: Option["value"] | Option["value"][] | "") => void;
   label?: string;
@@ -26,6 +27,7 @@ type Props = {
 };
 
 export default function CustomSelect({
+  id,
   value,
   onChange,
   renderOption,
@@ -40,11 +42,22 @@ export default function CustomSelect({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [dropdownStyles, setDropdownStyles] = useState<React.CSSProperties>({});
   const { lang } = useLang();
+
+  const generatedId = useId();
+
+  const triggerId = id !== undefined
+    ? String(id)
+    : generatedId;
+
+  const dropdownId = `${triggerId}-listbox`;
+  const errorId = `${triggerId}-error`;
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [dropdownStyles, setDropdownStyles] = useState<React.CSSProperties>({});
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
 
   // تحديد الخيارات المحددة (سواء كانت قيمة مفردة أو مصفوفة)
   const selectedOptions = useMemo(() => {
@@ -116,19 +129,24 @@ export default function CustomSelect({
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      const dropdownEl = document.getElementById("custom-select-portal-dropdown");
-      if (
-        wrapperRef.current && 
-        !wrapperRef.current.contains(target) && 
-        (!dropdownEl || !dropdownEl.contains(target))
-      ) {
+
+      const clickedInsideWrapper =
+        wrapperRef.current?.contains(target);
+
+      const clickedInsideDropdown =
+        dropdownRef.current?.contains(target);
+
+      if (!clickedInsideWrapper && !clickedInsideDropdown) {
         setOpen(false);
         setSearch("");
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
   }, []);
 
   const handleSelect = (optionValue: Option["value"]) => {
@@ -150,14 +168,12 @@ export default function CustomSelect({
   };
 
   return (
-    <div className="w-full relative" ref={wrapperRef}>
+    <div ref={wrapperRef} className="relative">
       {/* Label */}
       {label && (
         <label
+          htmlFor={triggerId}
           className="text-xs font-semibold text-[var(--color-text-secondary)] px-1 mb-2 block"
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          aria-invalid={!!error}
         >
           {label}
         </label>
@@ -165,9 +181,15 @@ export default function CustomSelect({
 
       {/* Trigger */}
       <button
+        id={triggerId}
+        aria-controls={open ? `${dropdownId}-options` : undefined}
         ref={triggerRef}
         type="button"
         disabled={disabled}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : undefined}
         onClick={() => {
           if (!disabled) {
             setDropdownStyles({});
@@ -197,12 +219,15 @@ export default function CustomSelect({
           ${disabled ? "opacity-50 cursor-not-allowed" : ""}
         `}
       >
-        <div className="flex items-center gap-2 flex-wrap truncate">
+        <span className="flex items-center gap-2 flex-wrap truncate">
           {error && (
             <span
-              className="w-2.5 h-2.5 rounded-full bg-[var(--color-error)] shrink-0 animate-pulse"
-              title={error}
-            />
+              id={errorId}
+              role="alert"
+              className="text-xs text-[var(--color-error)] font-medium px-1 mt-1 block"
+            >
+              {error}
+            </span>
           )}
 
           {selectedOptions.length > 0 ? (
@@ -227,7 +252,7 @@ export default function CustomSelect({
               {placeholder}
             </span>
           )}
-        </div>
+        </span>
 
         <svg
           className={`w-4 h-4 text-[var(--color-text-muted)] transition-transform duration-[var(--duration-normal)] shrink-0 ${
@@ -250,7 +275,9 @@ export default function CustomSelect({
       {open &&
         createPortal(
           <div
-            id="custom-select-portal-dropdown"
+            id={dropdownId}
+            ref={dropdownRef}
+            role="presentation"
             style={dropdownStyles}
             className="
               bg-[var(--card-bg)] 
@@ -294,7 +321,10 @@ export default function CustomSelect({
             )}
 
             <ul
+              id={`${dropdownId}-options`}
               role="listbox"
+              aria-labelledby={triggerId}
+              aria-multiselectable={isMulti || undefined}
               data-ignore-outside-click
               className="max-h-60 overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-[var(--color-border)] scrollbar-track-transparent"
             >
