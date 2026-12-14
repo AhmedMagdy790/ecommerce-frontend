@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useSidebar } from "@/app/providers/SidebarContext";
 import { createPortal } from "react-dom";
+import { ModalLoading } from "./ModalLoading";
 
 interface BaseModelProps {
   isOpen: boolean;
@@ -28,26 +29,31 @@ export default function BaseModel({
   const { isExpanded, isHovered, isMobileOpen } = useSidebar();
   const [show, setShow] = useState(false);
 
-  // Handle open/close animation
   useEffect(() => {
-    let mountTimer: ReturnType<typeof setTimeout>;
-    let animationTimer: ReturnType<typeof setTimeout>;
+    let animationFrame: number;
+    let unmountTimer: ReturnType<typeof setTimeout>;
 
     if (isOpen) {
-      mountTimer = setTimeout(() => {
+      animationFrame = requestAnimationFrame(() => {
         setIsMounted(true);
-        animationTimer = setTimeout(() => setShow(true), 10);
-      }, 0);
+
+        requestAnimationFrame(() => {
+          setShow(true);
+        });
+      });
     } else {
-      animationTimer = setTimeout(() => {
+      animationFrame = requestAnimationFrame(() => {
         setShow(false);
-        mountTimer = setTimeout(() => setIsMounted(false), 200);
-      }, 0);
+      });
+
+      unmountTimer = setTimeout(() => {
+        setIsMounted(false);
+      }, 200);
     }
 
     return () => {
-      clearTimeout(mountTimer);
-      clearTimeout(animationTimer);
+      cancelAnimationFrame(animationFrame);
+      clearTimeout(unmountTimer);
     };
   }, [isOpen]);
 
@@ -153,16 +159,18 @@ export default function BaseModel({
 
         {/* Content */}
         <div
-          className={`
-            flex-1 overflow-y-auto
+          className="
+            relative flex-1 min-h-[250px] overflow-y-auto
             pe-2
             scrollbar-thin scrollbar-thumb-[var(--color-border)]
             scrollbar-track-transparent
-            transition
-            ${isLoading ? "pointer-events-none opacity-60" : ""}
-          `}
+          "
         >
-          {children}
+          {isLoading ? (
+            <ModalLoading />
+          ) : (
+            children
+          )}
         </div>
 
         {/* Action Footer */}
