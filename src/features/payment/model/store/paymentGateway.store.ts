@@ -21,9 +21,10 @@ import type {
 
 
 import { paymentGatewayStatsHooks } from "./paymentGatewayStatsHooks";
+import type { TranslatedText } from "@/shared/types/types";
 
 export const usePaymentGatewayStore = createFeatureStore<
-  PaymentGateway,                  // TModel
+  PaymentGateway<TranslatedText>,                  // TModel
   CreatePaymentGatewayDto,         // TCreateDto
   UpdatePaymentGatewayDto,         // TUpdateDto
   PaymentGatewayFilters,           // TFilters

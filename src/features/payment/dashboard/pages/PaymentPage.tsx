@@ -10,6 +10,7 @@ import type { PaymentGateway } from "../../model/types/payment.types";
 import { usePaymentGatewayPage } from "../../hooks/usePaymentGatewayPage";
 import PaymentStats from "../components/PaymentStats";
 import PaymentGatewayModal from "../components/PaymentGatewayModal";
+import type { TranslatedText } from "@/shared/types/types";
 
 
 export default function PaymentGatewaysPage() {
@@ -84,7 +85,7 @@ export default function PaymentGatewaysPage() {
       {stats && <PaymentStats stats={stats} />}
 
       {/* DataTable Component */}
-      <DataTable<PaymentGateway>
+      <DataTable<PaymentGateway<TranslatedText>>
         data={currentData}
         loading={isLoading}
         showTrashed={showTrashed}

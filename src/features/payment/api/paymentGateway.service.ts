@@ -7,6 +7,7 @@ import type {
 } from "../model/types/payment.dto";
 import type { PaymentGatewayListResponse } from "../model/types/payment.api";
 import type { Option } from "@/shared/components/CustomSelect";
+import type { TranslatedText } from "@/shared/types/types";
 
 export const paymentGatewayService = {
   getAll(params?: PaymentGatewayFilters) {
@@ -20,28 +21,28 @@ export const paymentGatewayService = {
 
   create(payload: CreatePaymentGatewayDto) {
     return adminApi.createPaymentGateway<
-      SuccessApiResponse<{ gateway: PaymentGateway }>,
+      SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>,
       CreatePaymentGatewayDto
     >(payload);
   },
 
   update(id: number | string, payload: UpdatePaymentGatewayDto) {
     return adminApi.updatePaymentGateway<
-      SuccessApiResponse<{ gateway: PaymentGateway }>,
+      SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>,
       UpdatePaymentGatewayDto
     >(id, payload);
   },
 
   getById(id: number | string) {
-    return adminApi.editPaymentGateway<SuccessApiResponse<{ gateway: PaymentGateway }>>(id);
+    return adminApi.editPaymentGateway<SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>>(id);
   },
 
   toggleStatus(id: number | string) {
-    return adminApi.togglePaymentGatewayStatus<SuccessApiResponse<{ gateway: PaymentGateway }>>(id);
+    return adminApi.togglePaymentGatewayStatus<SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>>(id);
   },
 
   toggleTestMode(id: number | string) {
-    return adminApi.togglePaymentGatewayTestMode<SuccessApiResponse<{ gateway: PaymentGateway }>>(id);
+    return adminApi.togglePaymentGatewayTestMode<SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>>(id);
   },
 
   delete(id: number | string) {
@@ -49,7 +50,7 @@ export const paymentGatewayService = {
   },
 
   restore(id: number | string) {
-    return adminApi.restorePaymentGateway<SuccessApiResponse<{ gateway: PaymentGateway }>>(id);
+    return adminApi.restorePaymentGateway<SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>>(id);
   },
 
   forceDelete(id: number | string) {

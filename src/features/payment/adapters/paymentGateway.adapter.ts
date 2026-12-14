@@ -14,22 +14,23 @@ import type {
 } from "../model/types/payment.dto";
 import type { PaymentGatewayListResponse, PaymentGatewaySingleResponse } from "../model/types/payment.api";
 import { extractStatsSafely } from "@/shared/utils/helper";
+import type { TranslatedText } from "@/shared/types/types";
 
 
 export const paymentGatewayAdapter = {
-  fromListResponse(response: PaginatedApiResponse<PaymentGateway>): PaymentGateway[] {
+  fromListResponse(response: PaginatedApiResponse<PaymentGateway<TranslatedText>>): PaymentGateway<TranslatedText>[] {
     return response.data.items;
   },
 
-  fromCreateResponse(response: SuccessApiResponse<{ gateway: PaymentGateway }>): PaymentGateway {
+  fromCreateResponse(response: SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>): PaymentGateway<TranslatedText> {
     return response.data.gateway;
   },
 
-  fromUpdateResponse(response: SuccessApiResponse<{ gateway: PaymentGateway }>): PaymentGateway {
+  fromUpdateResponse(response: SuccessApiResponse<{ gateway: PaymentGateway<TranslatedText> }>): PaymentGateway<TranslatedText> {
     return response.data.gateway;
   },
 
-  fromToggleResponse(response: PaymentGatewaySingleResponse): PaymentGateway {
+  fromToggleResponse(response: PaymentGatewaySingleResponse): PaymentGateway<TranslatedText> {
     return response.data.gateway;
   },
 
@@ -41,7 +42,7 @@ export const paymentGatewayAdapter = {
     });
   },
 
-  extractPagination(response: PaginatedApiResponse<PaymentGateway>): PaginationMeta {
+  extractPagination(response: PaginatedApiResponse<PaymentGateway<TranslatedText>>): PaginationMeta {
     return (
       response.data.pagination ?? {
         type: "server",
