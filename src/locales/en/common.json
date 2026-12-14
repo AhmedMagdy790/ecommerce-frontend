@@ -219,7 +219,12 @@
     "network": "Network error",
     "title": "Something went wrong",
     "default_message": "An unexpected error occurred. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "unexpected": "Unexpected error",
+    "pageLoadFailed": "Failed to load the page. Please try again.",
+    "status": "Error {{status}}",
+    "notFound": "The page you're looking for doesn't exist.",
+    "forbidden": "You don't have permission to access this page."
   },
 
   "error": "Something went wrong",
@@ -249,7 +254,9 @@
     "edit": "Edit",
     "delete": "Delete",
     "restore": "Restore",
-    "permanentDelete": "Delete permanently"
+    "permanentDelete": "Delete permanently",
+    "retry": "Retry",
+    "backHome": "Back to dashboard"
   },
   "total_items": "Total items",
   "show": "Show",
