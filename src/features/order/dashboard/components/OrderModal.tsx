@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { Input } from "@/shared/components/ui/Input";
 import BaseModel from "@/shared/components/BaseModal";
-import type { IModal } from "@/shared/types/types";
+import type { IModal, TranslatedText } from "@/shared/types/types";
 import CustomSelect from "@/shared/components/CustomSelect";
 import { Textarea } from "@/shared/components/Textarea";
 
@@ -14,21 +14,30 @@ import { ActionButtons } from "@/shared/components/ActionButtons";
 import { useOrderForm } from "../hook/useOrderForm";
 import type { Order } from "../../model/types/order.types";
 
+
 interface IOrderModal extends IModal {
-  order?: Order | null;
+  order?: Order<TranslatedText> | null;
+  mode?: "create" | "edit";
 }
 
-export default function OrderModal({ isOpen, closeModal, order }: IOrderModal) {
+export default function OrderModal({
+  isOpen,
+  closeModal,
+  order,
+  mode,
+}: IOrderModal) {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const { 
-    methods, 
-    onSubmit, 
-    isSubmitting, 
-    submitError, 
-    isEditMode 
+  const {
+    methods,
+    onSubmit,
+    isSubmitting,
+    submitError,
+    isEditMode,
   } = useOrderForm(order, closeModal, isOpen);
+
+  const effectiveIsEditMode = mode ? mode === "edit" : isEditMode;
 
   const {
     register,
@@ -36,11 +45,14 @@ export default function OrderModal({ isOpen, closeModal, order }: IOrderModal) {
     formState: { errors },
   } = methods;
 
-  const paymentMethodOptions = useMemo(() => [
-    { label: t("payment.cash", "Cash on Delivery"), value: "cash" },
-    { label: t("payment.online", "Online Payment"), value: "online" },
-    { label: t("payment.wallet", "Mobile Wallet"), value: "wallet" },
-  ], [t]);
+  const paymentMethodOptions = useMemo(
+    () => [
+      { label: t("payment.cash", "Cash on Delivery"), value: "cash" },
+      { label: t("payment.online", "Online Payment"), value: "online" },
+      { label: t("payment.wallet", "Mobile Wallet"), value: "wallet" },
+    ],
+    [t]
+  );
 
   return (
     <BaseModel
@@ -57,24 +69,26 @@ export default function OrderModal({ isOpen, closeModal, order }: IOrderModal) {
         />
       }
       title={
-        isEditMode
+        effectiveIsEditMode
           ? t("order.editOrder", "Edit Order")
           : t("order.addNewOrder", "Create New Order")
       }
-      description={t("order.modalDescription", "Enter order and customer details to manage it in store")}
+      description={t(
+        "order.modalDescription",
+        "Enter order and customer details to manage it in store"
+      )}
       maxWidth="max-w-2xl"
     >
       <form ref={formRef} onSubmit={onSubmit} className="flex flex-col">
         {submitError && (
-          <div className="p-3 mb-4 text-xs font-medium text-white bg-[var(--color-error)] rounded-[var(--radius-md)]">
+          <div className="p-3 mb-4 text-xs font-medium text-[var(--text-inverse)] bg-[var(--color-error)] rounded-[var(--radius-md)]">
             {submitError}
           </div>
         )}
 
         <div className="space-y-5 py-3">
-          
           {/* قسم بيانات العميل */}
-          <div className="border-b pb-3 mb-2 font-semibold text-sm text-gray-700 dark:text-gray-300">
+          <div className="border-b border-[var(--border)] pb-3 mb-2 font-semibold text-sm text-[var(--text-primary)]">
             {t("order.sections.customer", "Customer Information")}
           </div>
 
@@ -115,7 +129,7 @@ export default function OrderModal({ isOpen, closeModal, order }: IOrderModal) {
           </div>
 
           {/* قسم الشحن والعنوان */}
-          <div className="border-b pb-3 mb-2 pt-2 font-semibold text-sm text-gray-700 dark:text-gray-300">
+          <div className="border-b border-[var(--border)] pb-3 mb-2 pt-2 font-semibold text-sm text-[var(--text-primary)]">
             {t("order.sections.shipping", "Shipping Details")}
           </div>
 
@@ -147,7 +161,7 @@ export default function OrderModal({ isOpen, closeModal, order }: IOrderModal) {
           </div>
 
           {/* قسم الدفع والملاحظات */}
-          <div className="border-b pb-3 mb-2 pt-2 font-semibold text-sm text-gray-700 dark:text-gray-300">
+          <div className="border-b border-[var(--border)] pb-3 mb-2 pt-2 font-semibold text-sm text-[var(--text-primary)]">
             {t("order.sections.payment", "Payment & Notes")}
           </div>
 
@@ -183,7 +197,6 @@ export default function OrderModal({ isOpen, closeModal, order }: IOrderModal) {
             error={errors.notes?.message}
             {...register("notes")}
           />
-
         </div>
       </form>
     </BaseModel>

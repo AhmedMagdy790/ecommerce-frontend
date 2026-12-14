@@ -6,30 +6,37 @@ import BaseModel from "@/shared/components/BaseModal";
 import CustomSelect from "@/shared/components/CustomSelect";
 import type { IModal, TranslatedText } from "@/shared/types/types";
 import type { Order, OrderStatus } from "../../model/types/order.types";
-import { useOrderPage } from "../hook/useOrderPage";
 
 interface IOrderStatusModal extends IModal {
   order?: Order<TranslatedText> | null;
+  onStatusChange: (orderId: number | string, status: OrderStatus) => Promise<void> | void;
+  isSubmitting?: boolean;
 }
 
-export default function OrderStatusModal({ isOpen, closeModal, order }: IOrderStatusModal) {
+export default function OrderStatusModal({
+  isOpen,
+  closeModal,
+  order,
+  onStatusChange,
+  isSubmitting = false,
+}: IOrderStatusModal) {
   const { t } = useTranslation();
 
-  const [selectedStatus, setSelectedStatus] = useState<OrderStatus>(order?.status ?? "pending");
+  const [selectedStatus, setSelectedStatus] = useState<OrderStatus>(
+    order?.status ?? "pending"
+  );
 
-  const {
-    handleStatusChange,
-    isLoading
-  } = useOrderPage();
-
-  const statusOptions = useMemo(() => [
-    { label: `⏳ ${t("order_status.pending", "Pending")}`, value: "pending" },
-    { label: `🔄 ${t("order_status.processing", "Processing")}`, value: "processing" },
-    { label: `🚚 ${t("order_status.shipped", "Shipped")}`, value: "shipped" },
-    { label: `✅ ${t("order_status.completed", "Completed")}`, value: "completed" },
-    { label: `❌ ${t("order_status.cancelled", "Cancelled")}`, value: "cancelled" },
-    { label: `↩️ ${t("order_status.returned", "Returned")}`, value: "returned" },
-  ], [t]);
+  const statusOptions = useMemo(
+    () => [
+      { label: `⏳ ${t("order_status.pending", "Pending")}`, value: "pending" },
+      { label: `🔄 ${t("order_status.processing", "Processing")}`, value: "processing" },
+      { label: `🚚 ${t("order_status.shipped", "Shipped")}`, value: "shipped" },
+      { label: `✅ ${t("order_status.completed", "Completed")}`, value: "completed" },
+      { label: `❌ ${t("order_status.cancelled", "Cancelled")}`, value: "cancelled" },
+      { label: `↩️ ${t("order_status.returned", "Returned")}`, value: "returned" },
+    ],
+    [t]
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,10 +45,7 @@ export default function OrderStatusModal({ isOpen, closeModal, order }: IOrderSt
       return;
     }
 
-    console.log("order", order)
-    console.log("selectedStatus", selectedStatus)
-
-    await handleStatusChange(order.id, selectedStatus);
+    await onStatusChange(order.id, selectedStatus);
     closeModal();
   };
 
@@ -50,24 +54,25 @@ export default function OrderStatusModal({ isOpen, closeModal, order }: IOrderSt
   return (
     <BaseModel
       isOpen={isOpen}
-      isLoading={isLoading}
+      isLoading={isSubmitting}
       closeModal={closeModal}
       action={
         <div className="flex gap-2 justify-end w-full">
           <button
             type="button"
             onClick={closeModal}
-            className="px-4 py-2 border rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+            disabled={isSubmitting}
+            className="px-4 py-2 border border-[var(--border)] rounded-xl text-sm font-medium text-[var(--text-primary)] bg-[var(--surface-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
           >
             {t("buttons.cancel", "Cancel")}
           </button>
           <button
             type="button"
-            disabled={isLoading || !order}
+            disabled={isSubmitting || !order}
             onClick={handleSubmit}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-2 bg-[var(--brand-primary)] text-[var(--text-inverse)] rounded-xl text-sm font-semibold hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
           >
-            {isLoading ? t("common.saving", "Saving...") : t("common.save", "Save Changes")}
+            {isSubmitting ? t("common.saving", "Saving...") : t("common.save", "Save Changes")}
           </button>
         </div>
       }
@@ -77,11 +82,11 @@ export default function OrderStatusModal({ isOpen, closeModal, order }: IOrderSt
     >
       <form onSubmit={handleSubmit} className="py-3 space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
             {t("order.columns.status", "Status")}
           </label>
           <CustomSelect
-            disabled={isLoading || !order}
+            disabled={isSubmitting || !order}
             placeholder={t("order.selectStatus", "Select status...")}
             options={statusOptions}
             value={selectedStatus}
