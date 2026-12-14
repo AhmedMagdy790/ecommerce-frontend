@@ -4,65 +4,34 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-import { useLang } from "@/shared/context/LanguageContext";
+const INCLUDED_KEYS = [
+  "scope.included.application",
+  "scope.included.database",
+  "scope.included.cache",
+  "scope.included.queue",
+  "scope.included.reverb",
+  "scope.included.ack",
+] as const;
 
-const scopeItems = {
-  included: {
-    en: [
-      "Application availability",
-      "Database connectivity",
-      "Cache read and write operations",
-      "Queue worker execution",
-      "Reverb event broadcasting",
-      "Browser event acknowledgment",
-    ],
-    ar: [
-      "توفر التطبيق",
-      "الاتصال بقاعدة البيانات",
-      "عمليات القراءة والكتابة في Cache",
-      "تنفيذ المهام بواسطة Queue Worker",
-      "إرسال أحداث Reverb",
-      "تأكيد استقبال المتصفح للأحداث",
-    ],
-  },
-
-  excluded: {
-    en: [
-      "Creating or modifying real orders",
-      "Customer notifications",
-      "Payment processing",
-      "External shipping provider operations",
-    ],
-    ar: [
-      "إنشاء أو تعديل طلبات حقيقية",
-      "إرسال إشعارات للعملاء",
-      "تنفيذ عمليات الدفع",
-      "تنفيذ عمليات مع شركات الشحن الخارجية",
-    ],
-  },
-};
+const EXCLUDED_KEYS = [
+  "scope.excluded.orders",
+  "scope.excluded.notifications",
+  "scope.excluded.payments",
+  "scope.excluded.shipping",
+] as const;
 
 export default function DiagnosticsScope() {
-  const { lang } = useLang();
-
-  const isArabic = lang === "ar";
-
-  const includedItems = isArabic
-    ? scopeItems.included.ar
-    : scopeItems.included.en;
-
-  const excludedItems = isArabic
-    ? scopeItems.excluded.ar
-    : scopeItems.excluded.en;
+  const { t } = useTranslation("diagnostics");
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <div className="mb-5 flex items-center gap-2">
-        <Info size={19} className="text-primary" />
+        <Info size={19} className="text-[var(--brand-primary)]" />
 
-        <h2 className="font-semibold text-gray-900 dark:text-white">
-          {isArabic ? "نطاق الفحص" : "Diagnostic Scope"}
+        <h2 className="font-semibold text-[var(--text-primary)]">
+          {t("scope.title")}
         </h2>
       </div>
 
@@ -70,62 +39,68 @@ export default function DiagnosticsScope() {
         {/* Included */}
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck size={17} className="text-green-600" />
+            <ShieldCheck size={17} className="text-emerald-600 dark:text-emerald-400" />
 
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-              {isArabic ? "يشمل الفحص" : "Included in checks"}
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              {t("scope.includedTitle")}
             </h3>
           </div>
 
           <ul className="space-y-2">
-            {includedItems.map((item) => (
-              <li
-                key={item}
-                className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400"
-              >
-                <CheckCircle2
-                  size={16}
-                  className="mt-0.5 shrink-0 text-green-600"
-                />
-                {item}
-              </li>
-            ))}
+            {INCLUDED_KEYS.map((key) => {
+              const label = t(key);
+
+              return (
+                <li
+                  key={key}
+                  className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"
+                >
+                  <CheckCircle2
+                    size={16}
+                    className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  />
+                  <span>{label}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
-        <div className="border-t border-gray-100 dark:border-gray-800" />
+        <div className="border-t border-[var(--border)]" />
 
         {/* Excluded */}
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <Info size={17} className="text-gray-500" />
+            <Info size={17} className="text-[var(--text-muted)]" />
 
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-              {isArabic ? "خارج نطاق الفحص" : "Outside diagnostic scope"}
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              {t("scope.excludedTitle")}
             </h3>
           </div>
 
           <ul className="space-y-2">
-            {excludedItems.map((item) => (
-              <li
-                key={item}
-                className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400"
-              >
-                <XCircle
-                  size={16}
-                  className="mt-0.5 shrink-0 text-gray-400"
-                />
-                {item}
-              </li>
-            ))}
+            {EXCLUDED_KEYS.map((key) => {
+              const label = t(key);
+
+              return (
+                <li
+                  key={key}
+                  className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"
+                >
+                  <XCircle
+                    size={16}
+                    className="mt-0.5 shrink-0 text-[var(--text-muted)]"
+                  />
+                  <span>{label}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
 
-      <p className="mt-5 rounded-lg bg-gray-50 p-3 text-xs leading-5 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-        {isArabic
-          ? "الفحوصات التشخيصية لا تنشئ طلبات حقيقية ولا تغير بيانات المتجر."
-          : "Diagnostic checks do not create real orders or modify store data."}
+      <p className="mt-5 rounded-lg bg-[var(--surface-secondary)] p-3 text-xs leading-5 text-[var(--text-secondary)]">
+        {t("scope.note")}
       </p>
     </section>
   );

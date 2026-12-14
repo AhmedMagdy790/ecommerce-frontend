@@ -6,8 +6,7 @@ import {
   Clock3,
   LoaderCircle,
 } from "lucide-react";
-
-import { useLang } from "@/shared/context/LanguageContext";
+import { useTranslation } from "react-i18next";
 
 import type { DiagnosticRun } from "../../model/types/diagnostics.api";
 
@@ -18,40 +17,28 @@ type DiagnosticsActivityProps = {
 
 const statusConfig = {
   running: {
-    label: {
-      en: "Running",
-      ar: "جاري الفحص",
-    },
+    labelKey: "activity.status.running",
     icon: LoaderCircle,
     className:
       "bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400",
     animate: true,
   },
   completed: {
-    label: {
-      en: "Completed",
-      ar: "مكتمل",
-    },
+    labelKey: "activity.status.completed",
     icon: CheckCircle2,
     className:
       "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400",
     animate: false,
   },
   degraded: {
-    label: {
-      en: "Degraded",
-      ar: "مكتمل مع مشاكل",
-    },
+    labelKey: "activity.status.degraded",
     icon: AlertTriangle,
     className:
       "bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400",
     animate: false,
   },
   failed: {
-    label: {
-      en: "Failed",
-      ar: "فشل",
-    },
+    labelKey: "activity.status.failed",
     icon: AlertCircle,
     className:
       "bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400",
@@ -84,11 +71,7 @@ function getDuration(
   const start = new Date(startedAt).getTime();
   const end = new Date(completedAt).getTime();
 
-  if (
-    Number.isNaN(start) ||
-    Number.isNaN(end) ||
-    end < start
-  ) {
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) {
     return "—";
   }
 
@@ -103,62 +86,52 @@ export default function DiagnosticsActivity({
   runs,
   isLoading = false,
 }: DiagnosticsActivityProps) {
-  const { lang } = useLang();
-  const isArabic = lang === "ar";
+  const { t, i18n } = useTranslation("diagnostics");
+  const isArabic = i18n.language?.startsWith("ar");
   const locale = isArabic ? "ar-EG" : "en-US";
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+    <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-gray-100 p-5 dark:border-gray-800">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400">
+      <div className="flex items-center gap-3 border-b border-[var(--border)] p-5">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]">
           <Activity size={21} />
         </div>
 
         <div>
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-            {isArabic
-              ? "نشاط عمليات الفحص"
-              : "Diagnostics Activity"}
+          <h2 className="font-semibold text-[var(--text-primary)]">
+            {t("activity.title")}
           </h2>
 
-          <p className="text-sm text-gray-500">
-            {isArabic
-              ? "سجل عمليات فحص النظام."
-              : "System diagnostic run history."}
+          <p className="text-sm text-[var(--text-secondary)]">
+            {t("activity.subtitle")}
           </p>
         </div>
       </div>
 
       {/* Loading */}
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 p-8 text-sm text-gray-500">
+        <div className="flex items-center justify-center gap-2 p-8 text-sm text-[var(--text-muted)]">
           <LoaderCircle size={18} className="animate-spin" />
 
-          {isArabic
-            ? "جاري تحميل سجل الفحص..."
-            : "Loading diagnostic activity..."}
+          {t("activity.loading")}
         </div>
       ) : runs.length === 0 ? (
         /* Empty state */
         <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
-          <Activity size={28} className="text-gray-300 dark:text-gray-600" />
+          <Activity size={28} className="text-[var(--text-muted)] opacity-60" />
 
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {isArabic
-              ? "لا توجد عمليات فحص حتى الآن."
-              : "No diagnostic activity yet."}
+          <p className="text-sm font-medium text-[var(--text-primary)]">
+            {t("activity.emptyTitle")}
           </p>
 
-          <p className="text-xs text-gray-400">
-            {isArabic
-              ? "قم بتشغيل فحص النظام لعرض النتائج هنا."
-              : "Run system diagnostics to see activity here."}
+          <p className="text-xs text-[var(--text-muted)]">
+            {t("activity.emptyDescription")}
           </p>
         </div>
       ) : (
         /* Activity list */
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
+        <div className="divide-y divide-[var(--border)]">
           {runs.map((run) => {
             const config = statusConfig[run.status];
             const StatusIcon = config.icon;
@@ -169,18 +142,16 @@ export default function DiagnosticsActivity({
                 className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                  <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
                     <Activity size={17} />
                   </div>
 
                   <div className="min-w-0 space-y-1">
-                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {isArabic
-                        ? "فحص النظام"
-                        : "System Diagnostic"}
+                    <h3 className="text-sm font-medium text-[var(--text-primary)]">
+                      {t("activity.runTitle")}
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
                       <span className="flex items-center gap-1">
                         <Clock3 size={13} />
 
@@ -189,24 +160,21 @@ export default function DiagnosticsActivity({
 
                       <span>
                         {run.completed_at
-                          ? isArabic
-                            ? `المدة: ${getDuration(
+                          ? t("activity.duration", {
+                              seconds: getDuration(
                                 run.started_at,
                                 run.completed_at,
                                 locale
-                              )} ثانية`
-                            : `Duration: ${getDuration(
-                                run.started_at,
-                                run.completed_at,
-                                locale
-                              )} sec`
-                          : isArabic
-                            ? "لم يكتمل بعد"
-                            : "Not completed yet"}
+                              ),
+                            })
+                          : t("activity.notCompleted")}
                       </span>
                     </div>
 
-                    <p className="truncate text-[11px] text-gray-400" dir="ltr">
+                    <p
+                      className="truncate text-[11px] text-[var(--text-muted)]"
+                      dir="ltr"
+                    >
                       {run.id}
                     </p>
                   </div>
@@ -217,12 +185,10 @@ export default function DiagnosticsActivity({
                 >
                   <StatusIcon
                     size={14}
-                    className={
-                      config.animate ? "animate-spin" : undefined
-                    }
+                    className={config.animate ? "animate-spin" : undefined}
                   />
 
-                  {config.label[isArabic ? "ar" : "en"]}
+                  {t(config.labelKey)}
                 </div>
               </div>
             );

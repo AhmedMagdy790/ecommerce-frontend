@@ -7,8 +7,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { useState } from "react";
-
-import { useLang } from "@/shared/context/LanguageContext";
+import { useTranslation } from "react-i18next";
 
 import type {
   EnvironmentCheckGroup as EnvironmentCheckGroupType,
@@ -24,30 +23,30 @@ type EnvironmentGroupProps = {
 const statusConfig: Record<
   EnvironmentCheckStatus,
   {
-    label: { en: string; ar: string };
+    labelKey: string;
     icon: typeof CheckCircle2;
     className: string;
   }
 > = {
   passed: {
-    label: { en: "Passed", ar: "سليم" },
+    labelKey: "environment.group.status.passed",
     icon: CheckCircle2,
-    className: "text-emerald-600",
+    className: "text-emerald-600 dark:text-emerald-400",
   },
   failed: {
-    label: { en: "Failed", ar: "فشل" },
+    labelKey: "environment.group.status.failed",
     icon: AlertCircle,
-    className: "text-red-600",
+    className: "text-red-600 dark:text-red-400",
   },
   warning: {
-    label: { en: "Warning", ar: "تحذير" },
+    labelKey: "environment.group.status.warning",
     icon: AlertTriangle,
-    className: "text-amber-600",
+    className: "text-amber-600 dark:text-amber-400",
   },
   missing: {
-    label: { en: "Missing", ar: "مفقود" },
+    labelKey: "environment.group.status.missing",
     icon: CircleHelp,
-    className: "text-red-600",
+    className: "text-red-600 dark:text-red-400",
   },
 };
 
@@ -68,59 +67,55 @@ export default function EnvironmentGroup({
   description,
   checks,
 }: EnvironmentGroupProps) {
-  const { lang } = useLang();
-  const isArabic = lang === "ar";
+  const { t } = useTranslation("diagnostics");
 
   const [isExpanded, setIsExpanded] = useState(true);
 
   const entries = Object.entries(checks ?? {});
   const failedCount = entries.filter(
-    ([, check]) =>
-      check.status === "failed" || check.status === "missing"
+    ([, check]) => check.status === "failed" || check.status === "missing"
   ).length;
 
   return (
-    <section className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
+    <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
       <button
         type="button"
         onClick={() => setIsExpanded((previous) => !previous)}
-        className="flex w-full items-center justify-between gap-3 p-4 text-start transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50"
+        className="flex w-full items-center justify-between gap-3 p-4 text-start transition-colors hover:bg-[var(--surface-hover)]"
       >
         <div className="min-w-0">
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+          <h3 className="font-semibold text-[var(--text-primary)]">
             {title}
           </h3>
 
           {description && (
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               {description}
             </p>
           )}
 
-          <p className="mt-2 text-xs text-gray-400">
-            {entries.length} {isArabic ? "فحص" : "checks"}
+          <p className="mt-2 text-xs text-[var(--text-muted)]">
+            {t("environment.group.checksCount", { count: entries.length })}
             {failedCount > 0 && (
-              <span className="ms-2 text-red-600">
-                · {failedCount} {isArabic ? "مشكلة" : "issues"}
+              <span className="ms-2 text-red-600 dark:text-red-400">
+                · {t("environment.group.issuesCount", { count: failedCount })}
               </span>
             )}
           </p>
         </div>
 
         {isExpanded ? (
-          <ChevronUp size={18} className="shrink-0 text-gray-400" />
+          <ChevronUp size={18} className="shrink-0 text-[var(--text-muted)]" />
         ) : (
-          <ChevronDown size={18} className="shrink-0 text-gray-400" />
+          <ChevronDown size={18} className="shrink-0 text-[var(--text-muted)]" />
         )}
       </button>
 
       {isExpanded && (
-        <div className="divide-y divide-gray-100 border-t border-gray-100 dark:divide-gray-800 dark:border-gray-800">
+        <div className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
           {entries.length === 0 ? (
-            <p className="p-4 text-sm text-gray-400">
-              {isArabic
-                ? "لا توجد نتائج متاحة."
-                : "No check results available."}
+            <p className="p-4 text-sm text-[var(--text-muted)]">
+              {t("environment.group.noResults")}
             </p>
           ) : (
             entries.map(([key, check]) => {
@@ -132,7 +127,7 @@ export default function EnvironmentGroup({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <code
                       dir="ltr"
-                      className="break-all text-xs font-medium text-gray-800 dark:text-gray-200"
+                      className="break-all text-xs font-medium text-[var(--text-primary)]"
                     >
                       {key}
                     </code>
@@ -141,24 +136,18 @@ export default function EnvironmentGroup({
                       className={`flex items-center gap-1 text-xs font-medium ${config.className}`}
                     >
                       <StatusIcon size={14} />
-                      {config.label[isArabic ? "ar" : "en"]}
+                      {t(config.labelKey)}
                     </span>
                   </div>
 
                   {check.configured !== undefined && (
-                    <p className="text-xs text-gray-500">
-                      {isArabic ? "تم الإعداد:" : "Configured:"}{" "}
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {t("environment.group.configured")}{" "}
                       {check.configured === null
-                        ? isArabic
-                          ? "لا ينطبق"
-                          : "N/A"
+                        ? t("environment.group.notApplicable")
                         : check.configured
-                          ? isArabic
-                            ? "نعم"
-                            : "Yes"
-                          : isArabic
-                            ? "لا"
-                            : "No"}
+                          ? t("environment.group.yes")
+                          : t("environment.group.no")}
                     </p>
                   )}
 
@@ -166,14 +155,14 @@ export default function EnvironmentGroup({
                     check.expected !== undefined) && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {check.actual !== undefined && (
-                        <div className="rounded-md bg-gray-50 p-2 dark:bg-gray-800">
-                          <p className="text-[11px] text-gray-500">
-                            {isArabic ? "القيمة الفعلية" : "Actual value"}
+                        <div className="rounded-md bg-[var(--surface-secondary)] p-2">
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            {t("environment.group.actualValue")}
                           </p>
 
                           <p
                             dir="ltr"
-                            className="mt-1 break-all text-xs font-medium text-gray-800 dark:text-gray-200"
+                            className="mt-1 break-all text-xs font-medium text-[var(--text-primary)]"
                           >
                             {formatValue(check.actual)}
                           </p>
@@ -181,14 +170,14 @@ export default function EnvironmentGroup({
                       )}
 
                       {check.expected !== undefined && (
-                        <div className="rounded-md bg-gray-50 p-2 dark:bg-gray-800">
-                          <p className="text-[11px] text-gray-500">
-                            {isArabic ? "القيمة المتوقعة" : "Expected value"}
+                        <div className="rounded-md bg-[var(--surface-secondary)] p-2">
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            {t("environment.group.expectedValue")}
                           </p>
 
                           <p
                             dir="ltr"
-                            className="mt-1 break-all text-xs font-medium text-gray-800 dark:text-gray-200"
+                            className="mt-1 break-all text-xs font-medium text-[var(--text-primary)]"
                           >
                             {check.expected}
                           </p>
@@ -198,7 +187,7 @@ export default function EnvironmentGroup({
                   )}
 
                   {check.message && (
-                    <p className="text-xs leading-relaxed text-gray-500">
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                       {check.message}
                     </p>
                   )}

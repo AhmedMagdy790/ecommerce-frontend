@@ -1,0 +1,141 @@
+{
+  "runError": "Failed to start diagnostics. Please try again.",
+  "monitorError": "Unable to retrieve diagnostic results.",
+  "reverbError": "The real-time event test or its acknowledgement failed.",
+  "orderEventError": "The test order-created event failed to send or be acknowledged.",
+  "loadingResults": "Loading diagnostic results...",
+  "queueReverbTitle": "Test Queue & Reverb",
+  "queueReverbDesc": "Checks queue status, dispatches a Reverb test event, and logs errors.",
+  "testing": "Testing...",
+  "runFirst": "Run diagnostics first",
+  "orderEventTitle": "Test Order-Created Event",
+  "orderEventDesc": "Broadcasts a test event to admins only; no real order is created.",
+  "sendLabel": "Send: ",
+  "sendFailed": "Failed",
+  "sent": "Sent",
+  "arrivalLabel": "Arrival: ",
+  "acknowledging": "Acknowledging...",
+  "receivedAcked": "Received & Acked",
+  "waitingArrival": "Waiting for arrival",
+  "sending": "Sending...",
+  "connecting": "Connecting...",
+  "resendEvent": "Resend Event",
+  "sendAgain": "Send Again",
+  "sendTestEvent": "Send Test Event",
+  "overviewTitle": "Service Health",
+  "overviewSubtitle": "Health status of the system's core components.",
+  "loading": "Loading...",
+  "neverChecked": "Never checked",
+  "services": {
+    "application": {
+      "name": "Application",
+      "description": "Checks application availability and execution."
+    },
+    "database": {
+      "name": "Database",
+      "description": "Checks database connectivity."
+    },
+    "cache": {
+      "name": "Cache",
+      "description": "Verifies cache read and write operations."
+    },
+    "queue": {
+      "name": "Queue Worker",
+      "description": "Verifies background job execution."
+    },
+    "reverb": {
+      "name": "Reverb",
+      "description": "Checks real-time event broadcasting and delivery."
+    }
+  },
+  "environment": {
+    "title": "Environment Diagnostics",
+    "subtitle": "Validate environment variables and configuration consistency.",
+    "checking": "Checking...",
+    "totalChecks": "Total checks:",
+    "errors": "Errors:",
+    "loadingConfig": "Loading environment configuration...",
+    "status": {
+      "passed": "Configuration Valid",
+      "failed": "Configuration Errors",
+      "warning": "Warnings Detected",
+      "missing": "Missing Variables",
+      "pending": "Waiting for Results"
+    },
+    "groups": {
+      "application": {
+        "title": "Application",
+        "description": "Application environment and core configuration."
+      },
+      "database": {
+        "title": "Database",
+        "description": "Database connection configuration."
+      },
+      "cache": {
+        "title": "Cache",
+        "description": "Cache driver and configuration."
+      },
+      "queue": {
+        "title": "Queue",
+        "description": "Queue connection and worker configuration."
+      },
+      "reverb": {
+        "title": "Reverb",
+        "description": "Broadcasting and WebSocket configuration."
+      }
+    },
+    "group": {
+      "checksCount": "{{count}} checks",
+      "issuesCount": "{{count}} issues",
+      "noResults": "No check results available.",
+      "configured": "Configured:",
+      "notApplicable": "N/A",
+      "yes": "Yes",
+      "no": "No",
+      "actualValue": "Actual value",
+      "expectedValue": "Expected value",
+      "status": {
+        "passed": "Passed",
+        "failed": "Failed",
+        "warning": "Warning",
+        "missing": "Missing"
+      }
+    }
+  },
+  "activity": {
+    "title": "Diagnostics Activity",
+    "subtitle": "System diagnostic run history.",
+    "loading": "Loading diagnostic activity...",
+    "emptyTitle": "No diagnostic activity yet.",
+    "emptyDescription": "Run system diagnostics to see activity here.",
+    "runTitle": "System Diagnostic",
+    "duration": "Duration: {{seconds}} sec",
+    "notCompleted": "Not completed yet",
+    "status": {
+      "running": "Running",
+      "completed": "Completed",
+      "degraded": "Degraded",
+      "failed": "Failed"
+    }
+  },
+  "scope": {
+    "title": "Diagnostic Scope",
+    "includedTitle": "Included in checks",
+    "excludedTitle": "Outside diagnostic scope",
+    "note": "Diagnostic checks do not create real orders or modify store data.",
+    "included": {
+      "application": "Application availability",
+      "database": "Database connectivity",
+      "cache": "Cache read and write operations",
+      "queue": "Queue worker execution",
+      "reverb": "Reverb event broadcasting",
+      "ack": "Browser event acknowledgment"
+    },
+    "excluded": {
+      "orders": "Creating or modifying real orders",
+      "notifications": "Customer notifications",
+      "payments": "Payment processing",
+      "shipping": "External shipping provider operations"
+    }
+  }
+}

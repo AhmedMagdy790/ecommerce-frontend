@@ -5,6 +5,7 @@ import {
   LoaderCircle,
   Send,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import DiagnosticsHeader from "../../components/diagnostics-header/DiagnosticsHeader";
 import DiagnosticsOverview from "../../components/diagnostics-overview/DiagnosticsOverview";
@@ -17,12 +18,10 @@ import { useDiagnosticRun } from "../../hooks/useDiagnosticRun";
 
 import { diagnosticsServices } from "../../api/diagnostics.service";
 
-import { useLang } from "@/shared/context/LanguageContext";
 import echo from "@/lib/echo";
 
 export default function SystemDiagnosticsPage() {
-  const { lang } = useLang();
-  const isArabic = lang === "ar";
+  const { t } = useTranslation("diagnostics");
 
   const [diagnosticId, setDiagnosticId] = useState<string>();
   const [reverbTestFailed, setReverbTestFailed] = useState(false);
@@ -290,85 +289,54 @@ export default function SystemDiagnosticsPage() {
         isRunning={runDiagnostics.isPending}
       />
 
-      {/* Run error */}
       {runDiagnostics.isError && (
         <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
           <AlertCircle size={18} className="shrink-0" />
-          <p>
-            {isArabic
-              ? "حدث خطأ أثناء بدء الفحص. حاول مرة أخرى."
-              : "Failed to start diagnostics. Please try again."}
-          </p>
+          <p>{t("runError")}</p>
         </div>
       )}
 
-      {/* Monitoring error */}
       {diagnosticQuery.isError && (
         <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
           <AlertCircle size={18} className="shrink-0" />
-          <p>
-            {isArabic
-              ? "تعذر تحميل نتائج الفحص."
-              : "Unable to retrieve diagnostic results."}
-          </p>
+          <p>{t("monitorError")}</p>
         </div>
       )}
 
-      {/* Reverb error */}
       {reverbTestFailed && (
         <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
           <AlertCircle size={18} className="shrink-0" />
-          <p>
-            {isArabic
-              ? "فشل اختبار الاتصال الفوري أو تأكيد استلام الحدث."
-              : "The real-time event test or its acknowledgement failed."}
-          </p>
+          <p>{t("reverbError")}</p>
         </div>
       )}
 
-      {/* Order event error */}
       {orderEventTestFailed && (
         <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
           <AlertCircle size={18} className="shrink-0" />
-          <p>
-            {isArabic
-              ? "فشل إرسال أو تأكيد وصول حدث إنشاء الطلب التجريبي."
-              : "The test order-created event failed to send or be acknowledged."}
-          </p>
+          <p>{t("orderEventError")}</p>
         </div>
       )}
 
-      {/* Initial loading */}
       {diagnosticQuery.isLoading && diagnosticId && (
-        <div className="flex items-center gap-2 text-sm text-gray-500">
+        <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
           <LoaderCircle size={16} className="animate-spin" />
-          {isArabic
-            ? "جاري تحميل نتائج الفحص..."
-            : "Loading diagnostic results..."}
+          {t("loadingResults")}
         </div>
       )}
 
-      {/* Main content */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6 xl:col-span-2">
-          {/* Queue & Reverb test card */}
-          <section className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 sm:flex-row sm:items-center sm:justify-between">
+          <section className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-                {isArabic
-                  ? "اختبار Queue و Reverb"
-                  : "Test Queue & Reverb"}
+              <h2 className="font-semibold text-[var(--text-primary)]">
+                {t("queueReverbTitle")}
               </h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {isArabic
-                  ? "يتحقق من حالة الطابور ويبث حدث اختبار عبر Reverb ويسجل أي خطأ في اللوج."
-                  : "Checks queue status, dispatches a Reverb test event, and logs errors."}
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                {t("queueReverbDesc")}
               </p>
               {(queueStatus || reverbStatus) && (
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                  {isArabic
-                    ? `Queue: ${queueStatus ?? "-"} | Reverb: ${reverbStatus ?? "-"}`
-                    : `Queue: ${queueStatus ?? "-"} | Reverb: ${reverbStatus ?? "-"}`}
+                <p className="mt-2 text-sm text-[var(--text-primary)]">
+                  {`Queue: ${queueStatus ?? "-"} | Reverb: ${reverbStatus ?? "-"}`}
                 </p>
               )}
             </div>
@@ -377,7 +345,7 @@ export default function SystemDiagnosticsPage() {
               type="button"
               onClick={handleTestQueueAndReverb}
               disabled={!diagnosticId || queueReverbTestPending}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-inverse)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {queueReverbTestPending ? (
                 <LoaderCircle size={17} className="animate-spin" />
@@ -388,63 +356,42 @@ export default function SystemDiagnosticsPage() {
                 <Send size={17} />
               )}
               {queueReverbTestPending
-                ? isArabic
-                  ? "جاري الاختبار..."
-                  : "Testing..."
+                ? t("testing")
                 : !diagnosticId
-                  ? isArabic
-                    ? "ابدأ الفحص أولًا"
-                    : "Run diagnostics first"
-                  : isArabic
-                    ? "اختبار Queue و Reverb"
-                    : "Test Queue & Reverb"}
+                  ? t("runFirst")
+                  : t("queueReverbTitle")}
             </button>
           </section>
 
-          {/* Order-created test event card: separated send & arrival stages */}
-          <section className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 sm:flex-row sm:items-center sm:justify-between">
+          <section className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-                {isArabic
-                  ? "اختبار حدث إنشاء الطلب"
-                  : "Test Order-Created Event"}
+              <h2 className="font-semibold text-[var(--text-primary)]">
+                {t("orderEventTitle")}
               </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {isArabic
-                  ? "يرسل حدثًا تجريبيًا للمشرفين فقط، ولا ينشئ طلبًا حقيقيًا."
-                  : "Broadcasts a test event to admins only; no real order is created."}
+              <p className="text-sm text-[var(--text-secondary)]">
+                {t("orderEventDesc")}
               </p>
 
               {orderEventStatus && (
-                <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+                <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--text-secondary)]">
                   <span>
-                    {isArabic ? "الإرسال: " : "Send: "}
-                    <strong>
+                    {t("sendLabel")}
+                    <strong className="text-[var(--text-primary)]">
                       {orderEventStatus === "failed"
-                        ? isArabic
-                          ? "فشل الإرسال"
-                          : "Failed"
-                        : isArabic
-                          ? "تم الإرسال"
-                          : "Sent"}
+                        ? t("sendFailed")
+                        : t("sent")}
                     </strong>
                   </span>
                   <span>•</span>
                   <span>
-                    {isArabic ? "وصول المتصفح: " : "Arrival: "}
-                    <strong>
+                    {t("arrivalLabel")}
+                    <strong className="text-[var(--text-primary)]">
                       {orderEventAckPending
-                        ? isArabic
-                          ? "جاري تأكيد الوصول..."
-                          : "Acknowledging..."
+                        ? t("acknowledging")
                         : orderBrowserReceived || orderEventStatus === "acknowledged"
-                          ? isArabic
-                            ? "وصل وتم التأكيد"
-                            : "Received & Acked"
+                          ? t("receivedAcked")
                           : orderEventStatus === "sent"
-                            ? isArabic
-                              ? "بانتظار الوصول"
-                              : "Waiting for arrival"
+                            ? t("waitingArrival")
                             : "-"}
                     </strong>
                   </span>
@@ -460,7 +407,7 @@ export default function SystemDiagnosticsPage() {
                 !orderChannelReady ||
                 orderEventSendPending
               }
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-medium text-[var(--text-inverse)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {orderEventSendPending ? (
                 <LoaderCircle size={17} className="animate-spin" />
@@ -470,28 +417,16 @@ export default function SystemDiagnosticsPage() {
                 <Send size={17} />
               )}
               {orderEventSendPending
-                ? isArabic
-                  ? "جاري الإرسال..."
-                  : "Sending..."
+                ? t("sending")
                 : !diagnosticId
-                  ? isArabic
-                    ? "ابدأ الفحص أولًا"
-                    : "Run diagnostics first"
+                  ? t("runFirst")
                   : !orderChannelReady
-                    ? isArabic
-                      ? "جاري الاتصال..."
-                      : "Connecting..."
+                    ? t("connecting")
                     : orderEventStatus === "sent" && !orderBrowserReceived
-                      ? isArabic
-                        ? "إعادة إرسال الحدث"
-                        : "Resend Event"
+                      ? t("resendEvent")
                       : orderBrowserReceived || orderEventStatus === "acknowledged"
-                        ? isArabic
-                          ? "إرسال اختبار جديد"
-                          : "Send Again"
-                        : isArabic
-                          ? "إرسال حدث الاختبار"
-                          : "Send Test Event"}
+                        ? t("sendAgain")
+                        : t("sendTestEvent")}
             </button>
           </section>
 

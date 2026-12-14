@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import DiagnosticStatus from "../shared/DiagnosticStatus";
 
@@ -19,21 +20,23 @@ export default function DiagnosticServiceCard({
   icon: Icon,
   check,
 }: DiagnosticServiceCardProps) {
+  const { t } = useTranslation("diagnostics");
+
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 transition-shadow hover:shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-shadow hover:shadow-sm">
       {/* Header */}
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
             <Icon size={20} />
           </div>
 
           <div>
-            <h3 className="font-semibold text-gray-900 dark:text-white">
+            <h3 className="font-semibold text-[var(--text-primary)]">
               {name}
             </h3>
 
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               {description}
             </p>
           </div>
@@ -43,15 +46,15 @@ export default function DiagnosticServiceCard({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+      <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
         <span>
           {check?.checked_at
             ? new Date(check.checked_at).toLocaleString()
-            : "Never checked"}
+            : t("neverChecked")}
         </span>
 
         {check?.message && (
-          <span className="max-w-[55%] truncate text-right">
+          <span className="max-w-[55%] truncate text-end">
             {check.message}
           </span>
         )}
