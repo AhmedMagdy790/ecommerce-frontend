@@ -30,19 +30,20 @@ export default function BaseModel({
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    let animationFrame: number;
+    let firstFrame: number;
+    let secondFrame: number;
     let unmountTimer: ReturnType<typeof setTimeout>;
 
     if (isOpen) {
-      animationFrame = requestAnimationFrame(() => {
+      firstFrame = requestAnimationFrame(() => {
         setIsMounted(true);
 
-        requestAnimationFrame(() => {
+        secondFrame = requestAnimationFrame(() => {
           setShow(true);
         });
       });
     } else {
-      animationFrame = requestAnimationFrame(() => {
+      firstFrame = requestAnimationFrame(() => {
         setShow(false);
       });
 
@@ -52,31 +53,22 @@ export default function BaseModel({
     }
 
     return () => {
-      cancelAnimationFrame(animationFrame);
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(secondFrame);
       clearTimeout(unmountTimer);
     };
-  }, [isOpen]);
+}, [isOpen]);
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = previousOverflow;
     };
   }, [isOpen]);
-
-  // ESC close
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeModal();
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [closeModal]);
 
   useEffect(() => {
     if (!isOpen) return;
