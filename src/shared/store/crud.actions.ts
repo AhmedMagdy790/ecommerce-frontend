@@ -1,4 +1,3 @@
-
 import { type StateCreator } from "zustand";
 import { castDraft, current, type Draft } from "immer";
 
@@ -48,20 +47,12 @@ export interface CrudState<T extends Entity> {
  * Actions
  * =======================================================*/
 
-export interface CrudActions<
-  T extends Entity,
-  CreateDto,
-  UpdateDto,
-  Filters,
-> {
+export interface CrudActions<T extends Entity, CreateDto, UpdateDto, Filters> {
   fetch(filters?: Filters): Promise<void>;
 
   create(payload: CreateDto): Promise<T | undefined>;
 
-  update(
-    id: number | string,
-    payload: UpdateDto
-  ): Promise<T | undefined>;
+  update(id: number | string, payload: UpdateDto): Promise<T | undefined>;
 
   delete(id: number | string): Promise<void>;
 
@@ -76,34 +67,19 @@ export interface CrudActions<
  * Slice
  * =======================================================*/
 
-type CrudSlice<
-  T extends Entity,
-  CreateDto,
-  UpdateDto,
-  Filters,
-> =
-  CrudState<T> &
-  CrudActions<
-    T,
-    CreateDto,
-    UpdateDto,
-    Filters
-  >;
+type CrudSlice<T extends Entity, CreateDto, UpdateDto, Filters> = CrudState<T> &
+  CrudActions<T, CreateDto, UpdateDto, Filters>;
 
 /* =========================================================
  * Store Creator
  * =======================================================*/
 
-type FullStoreCreator<TState> =
-  StateCreator<
-    TState,
-    [
-      ["zustand/devtools", never],
-      ["zustand/immer", never],
-    ],
-    [],
-    TState
-  >;
+type FullStoreCreator<TState> = StateCreator<
+  TState,
+  [["zustand/devtools", never], ["zustand/immer", never]],
+  [],
+  TState
+>;
 
 /* =========================================================
  * Lifecycle
@@ -117,36 +93,23 @@ export interface CrudLifecycle<
   ListResponse,
   CreateResponse,
   UpdateResponse,
-  TState extends CrudSlice<
-    T,
-    CreateDto,
-    UpdateDto,
-    Filters
-  >,
+  TState extends CrudSlice<T, CreateDto, UpdateDto, Filters>,
 > {
-  onFetched?: (
-    response: ListResponse,
-    items: T[],
-    get: () => TState
-  ) => void;
+  onFetched?: (response: ListResponse, items: T[], get: () => TState) => void;
 
-  onCreated?: (
-    item: T,
-    response: CreateResponse,
-    get: () => TState
-  ) => void;
+  onCreated?: (item: T, response: CreateResponse, get: () => TState) => void;
 
   onUpdated?: (
     oldItem: T | undefined,
     newItem: T,
     response: UpdateResponse,
-    get: () => TState
+    get: () => TState,
   ) => void;
 
   onDeleted?: (
     id: number | string,
     previousItem: T | undefined,
-    get: () => TState
+    get: () => TState,
   ) => void;
 }
 
@@ -167,10 +130,7 @@ export type CrudService<
 
   create(payload: CreateDto): Promise<TCreateResponse>;
 
-  update(
-    id: number | string,
-    payload: UpdateDto
-  ): Promise<TUpdateResponse>;
+  update(id: number | string, payload: UpdateDto): Promise<TUpdateResponse>;
 
   delete(id: number | string): Promise<TDeleteResponse>;
 };
@@ -207,9 +167,7 @@ export interface CrudOptions<
 
   extractList(response: ListResponse): T[];
 
-  extractPagination?: (
-    response: ListResponse
-  ) => PaginationMeta;
+  extractPagination?: (response: ListResponse) => PaginationMeta;
 
   messages?: CrudMessages;
 }
@@ -237,29 +195,16 @@ export function createCrudStore<
     TCreateResponse,
     TUpdateResponse,
     TDeleteResponse
-  >
+  >,
 ) {
-  type Slice = CrudSlice<
-    T,
-    CreateDto,
-    UpdateDto,
-    Filters
-  >;
+  type Slice = CrudSlice<T, CreateDto, UpdateDto, Filters>;
 
-  return function createCrudInstance<
-    TState extends Slice,
-  >(
-    set: Parameters<
-      FullStoreCreator<TState>
-    >[0],
+  return function createCrudInstance<TState extends Slice>(
+    set: Parameters<FullStoreCreator<TState>>[0],
 
-    get: Parameters<
-      FullStoreCreator<TState>
-    >[1],
+    get: Parameters<FullStoreCreator<TState>>[1],
 
-    _store: Parameters<
-      FullStoreCreator<TState>
-    >[2],
+    _store: Parameters<FullStoreCreator<TState>>[2],
 
     lifecycle?: CrudLifecycle<
       T,
@@ -270,7 +215,7 @@ export function createCrudStore<
       TCreateResponse,
       TUpdateResponse,
       TState
-    >
+    >,
   ): Slice {
     const {
       service,
@@ -284,25 +229,13 @@ export function createCrudStore<
 
     let latestFetchRequestId = 0;
 
-    const executeSubmit = (
-      action: () => Promise<unknown>,
-      fallback: string
-    ) =>
-      createAsyncAction(
-        set,
-        "isSubmitting",
-        "submitError"
-      )(action, fallback);
+    const pendingFetches = new Map<string, Promise<void>>();
 
-    const executeDelete = (
-      action: () => Promise<unknown>,
-      fallback: string
-    ) =>
-      createAsyncAction(
-        set,
-        "isDeleting",
-        "deleteError"
-      )(action, fallback);
+    const executeSubmit = (action: () => Promise<unknown>, fallback: string) =>
+      createAsyncAction(set, "isSubmitting", "submitError")(action, fallback);
+
+    const executeDelete = (action: () => Promise<unknown>, fallback: string) =>
+      createAsyncAction(set, "isDeleting", "deleteError")(action, fallback);
 
     return {
       items: [],
@@ -325,55 +258,69 @@ export function createCrudStore<
        * ===================================================*/
 
       async fetch(filters) {
+        const requestKey = JSON.stringify(filters ?? null);
+
         const requestId = ++latestFetchRequestId;
+
+        const existingRequest = pendingFetches.get(requestKey);
+
+        // إعادة استخدام الطلب الموجود
+        if (existingRequest) {
+          await existingRequest;
+          return;
+        }
 
         set((state) => {
           state.isFetching = true;
           state.fetchError = null;
         });
 
-        try {
-          const response = await service.getAll(filters);
+        const request: Promise<void> = Promise.resolve()
+          .then(async () => {
+            const response = await service.getAll(filters);
 
-          // تجاهل نتيجة أي طلب أقدم من أحدث طلب
-          if (requestId !== latestFetchRequestId) {
-            return;
-          }
-
-          const items = extractList(response);
-
-          set((state) => {
-            state.items = castDraft(items);
-
-            if (extractPagination) {
-              state.pagination = extractPagination(response);
+            // تجاهل الاستجابة القديمة
+            if (requestId !== latestFetchRequestId) {
+              return;
             }
 
-            lifecycle?.onFetched?.(
-              response,
-              items,
-              get
-            );
+            const items = extractList(response);
 
-            state.isFetching = false;
+            set((state) => {
+              state.items = castDraft(items);
+
+              if (extractPagination) {
+                state.pagination = extractPagination(response);
+              }
+
+              lifecycle?.onFetched?.(response, items, get);
+            });
+          })
+          .catch((error) => {
+            if (requestId === latestFetchRequestId) {
+              set((state) => {
+                state.fetchError = getErrorMessage(
+                  error,
+                  messages?.fetch ?? "فشل تحميل البيانات",
+                );
+              });
+            }
+
+            throw error;
+          })
+          .finally(() => {
+            pendingFetches.delete(requestKey);
+
+            if (requestId === latestFetchRequestId) {
+              set((state) => {
+                state.isFetching = false;
+              });
+            }
           });
-        } catch (error) {
-          // لا نسمح لطلب قديم بتغيير حالة الخطأ
-          if (requestId !== latestFetchRequestId) {
-            return;
-          }
 
-          set((state) => {
-            state.fetchError = getErrorMessage(
-              error,
-              messages?.fetch ?? "فشل تحميل البيانات"
-            );
+        pendingFetches.set(requestKey, request);
 
-            state.isFetching = false;
-          });
-
-          throw error;
-        }
+        await request;
       },
 
       /* =====================================================
@@ -383,35 +330,23 @@ export function createCrudStore<
       async create(payload) {
         let createdItem: T | undefined;
 
-        await executeSubmit(
-          async () => {
-            const response =
-              await service.create(payload);
+        await executeSubmit(async () => {
+          const response = await service.create(payload);
 
-            const item =
-              extractItem(response);
+          const item = extractItem(response);
 
-            if (!item) {
-              return;
-            }
+          if (!item) {
+            return;
+          }
 
-            createdItem = item;
+          createdItem = item;
 
-            set((state) => {
-              state.items.unshift(
-                castDraft(item)
-              );
+          set((state) => {
+            state.items.unshift(castDraft(item));
 
-              lifecycle?.onCreated?.(
-                item,
-                response,
-                get
-              );
-            });
-          },
-          messages?.create ??
-            "فشل الإضافة"
-        );
+            lifecycle?.onCreated?.(item, response, get);
+          });
+        }, messages?.create ?? "فشل الإضافة");
 
         return createdItem;
       },
@@ -423,50 +358,38 @@ export function createCrudStore<
       async update(id, payload) {
         let updatedItem: T | undefined;
 
-        await executeSubmit(
-          async () => {
-            const response =
-              await service.update(
-                id,
-                payload
-              );
+        await executeSubmit(async () => {
+          const response = await service.update(id, payload);
 
-            const item =
-              extractUpdate(response);
+          const item = extractUpdate(response);
 
-            if (!item) {
-              return;
+          if (!item) {
+            return;
+          }
+
+          updatedItem = item;
+
+          set((state) => {
+            const oldItem = findItemById(state.items, id);
+
+            const index = state.items.findIndex(
+              (currentItem) => String(currentItem.id) === String(id),
+            );
+
+            if (index !== -1) {
+              state.items[index] = castDraft(item);
+            } else {
+              state.items.unshift(castDraft(item));
             }
 
-            updatedItem = item;
-
-            set((state) => {
-              const oldItem = findItemById(state.items, id);
-
-              const index = state.items.findIndex(
-                (currentItem) =>
-                  String(currentItem.id) === String(id)
-              );
-
-              if (index !== -1) {
-                state.items[index] = castDraft(item);
-              } else {
-                state.items.unshift(castDraft(item));
-              }
-
-              lifecycle?.onUpdated?.(
-                oldItem
-                  ? current(oldItem)
-                  : undefined,
-                item,
-                response,
-                get
-              );
-            });
-          },
-          messages?.update ??
-            "فشل التحديث"
-        );
+            lifecycle?.onUpdated?.(
+              oldItem ? current(oldItem) : undefined,
+              item,
+              response,
+              get,
+            );
+          });
+        }, messages?.update ?? "فشل التحديث");
 
         return updatedItem;
       },
@@ -478,83 +401,51 @@ export function createCrudStore<
       async delete(id) {
         const currentState = get();
 
-        const previousItems = [
-          ...currentState.items,
-        ];
+        const previousItems = [...currentState.items];
 
-        const previousPagination =
-          currentState.pagination;
+        const previousPagination = currentState.pagination;
 
-        const previousSelectedIds = [
-          ...currentState.selectedIds,
-        ];
+        const previousSelectedIds = [...currentState.selectedIds];
 
-        const previousSelectedItem =
-          currentState.selectedItem;
+        const previousSelectedItem = currentState.selectedItem;
 
-        const targetItem =
-          previousItems.find(
-            (item) =>
-              String(item.id) ===
-              String(id)
-          );
+        const targetItem = previousItems.find(
+          (item) => String(item.id) === String(id),
+        );
 
         set((state) => {
-          state.items =
-            state.items.filter(
-              (item) =>
-                String(item.id) !==
-                String(id)
-            );
+          state.items = state.items.filter(
+            (item) => String(item.id) !== String(id),
+          );
 
-          state.selectedIds =
-            state.selectedIds.filter(
-              (selectedId) =>
-                String(selectedId) !==
-                String(id)
-            );
+          state.selectedIds = state.selectedIds.filter(
+            (selectedId) => String(selectedId) !== String(id),
+          );
 
           if (
             state.selectedItem &&
-            String(
-              state.selectedItem.id
-            ) === String(id)
+            String(state.selectedItem.id) === String(id)
           ) {
             state.selectedItem = null;
           }
 
-          lifecycle?.onDeleted?.(
-            id,
-            targetItem,
-            get
-          );
+          lifecycle?.onDeleted?.(id, targetItem, get);
         });
 
         try {
           await executeDelete(
             () => service.delete(id),
-            messages?.delete ??
-              "فشل الحذف"
+            messages?.delete ?? "فشل الحذف",
           );
         } catch (error) {
           set((state) => {
-            state.items =
-              castDraft(
-                previousItems
-              );
+            state.items = castDraft(previousItems);
 
-            state.pagination =
-              previousPagination;
+            state.pagination = previousPagination;
 
-            state.selectedIds =
-              castDraft(
-                previousSelectedIds
-              );
+            state.selectedIds = castDraft(previousSelectedIds);
 
-            setSelectedItemSafely(
-              state,
-              previousSelectedItem
-            );
+            setSelectedItemSafely(state, previousSelectedItem);
           });
 
           throw error;
@@ -573,18 +464,12 @@ export function createCrudStore<
 
       toggleSelectId(id) {
         set((state) => {
-          const index =
-            state.selectedIds.findIndex(
-              (selectedId) =>
-                String(selectedId) ===
-                String(id)
-            );
+          const index = state.selectedIds.findIndex(
+            (selectedId) => String(selectedId) === String(id),
+          );
 
           if (index !== -1) {
-            state.selectedIds.splice(
-              index,
-              1
-            );
+            state.selectedIds.splice(index, 1);
           } else {
             state.selectedIds.push(id);
           }
@@ -606,30 +491,19 @@ export function createCrudStore<
  * Helpers
  * =======================================================*/
 
-
 function findItemById<T extends Entity>(
   items: T[],
   id: number | string,
 ): T | undefined {
-  return items.find(
-    (currentItem) =>
-      String(currentItem.id) === String(id),
-  );
+  return items.find((currentItem) => String(currentItem.id) === String(id));
 }
 
 function setSelectedItemSafely<T extends Entity>(
   state: {
-    selectedItem:
-      | (T extends object ? Draft<T> : T)
-      | null;
+    selectedItem: (T extends object ? Draft<T> : T) | null;
   },
   item: T | null,
 ): void {
   state.selectedItem =
-    item === null
-      ? null
-      : castDraft(item) as
-          T extends object
-            ? Draft<T>
-            : T;
+    item === null ? null : (castDraft(item) as T extends object ? Draft<T> : T);
 }

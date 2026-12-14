@@ -11,6 +11,7 @@ import {
 
 import type { PaginationMeta } from "../types/api.types";
 import type { Entity } from "./crud.actions";
+import { getErrorMessage } from "../utils/handleServerError";
 
 /* =========================================================
  * Types
@@ -223,19 +224,16 @@ export function createSoftDeleteStore<
       messages,
     } = options;
 
+    let latestFetchTrashedKey: string | null = null;
+
+    const pendingTrashedFetches = new Map<
+      string,
+      Promise<void>
+    >();
+
     /* =====================================================
      * Async Helpers
      * ===================================================*/
-
-    const executeFetch = (
-      action: () => Promise<unknown>,
-      fallback: string
-    ) =>
-      createAsyncAction(
-        set,
-        "isFetchingTrashed",
-        "fetchTrashedError"
-      )(action, fallback);
 
     const executeAction = (
       action: () => Promise<unknown>,
@@ -266,27 +264,47 @@ export function createSoftDeleteStore<
 
       /* ---------------------------------------------------
        * Fetch Trashed
-       * -------------------------------------------------*/
-
+      * -------------------------------------------------*/
       async fetchTrashed(filters) {
-        await executeFetch(
-          async () => {
-            const getTrashedFn =
-              service.getTrashed;
+        const requestKey = JSON.stringify(filters ?? null);
+
+        latestFetchTrashedKey = requestKey;
+
+        const existingRequest =
+          pendingTrashedFetches.get(requestKey);
+
+        if (existingRequest) {
+          set((state) => {
+            state.isFetchingTrashed = true;
+          });
+
+          await existingRequest;
+          return;
+        }
+
+        set((state) => {
+          state.isFetchingTrashed = true;
+          state.fetchTrashedError = null;
+        });
+
+        const request: Promise<void> = Promise.resolve()
+          .then(async () => {
+            const getTrashedFn = service.getTrashed;
 
             if (!getTrashedFn) {
               return;
             }
 
-            const response =
-              await getTrashedFn(filters);
+            const response = await getTrashedFn(filters);
 
-            const items =
-              extractList(response);
+            if (latestFetchTrashedKey !== requestKey) {
+              return;
+            }
+
+            const items = extractList(response);
 
             set((state) => {
-              state.trashedItems =
-                castDraft(items);
+              state.trashedItems = castDraft(items);
 
               onFetchedTrashed?.(
                 response,
@@ -296,15 +314,38 @@ export function createSoftDeleteStore<
               );
 
               if (extractPagination) {
-                state.pagination =
-                  extractPagination(response);
+                state.pagination = extractPagination(response);
               }
             });
-          },
-          messages?.fetchTrashed ??
-            "فشل تحميل العناصر المحذوفة"
-        );
+          })
+          .catch((error) => {
+            if (latestFetchTrashedKey === requestKey) {
+              set((state) => {
+                state.fetchTrashedError = getErrorMessage(
+                  error,
+                  messages?.fetchTrashed ??
+                    "فشل تحميل العناصر المحذوفة"
+                );
+              });
+            }
+
+            throw error;
+          })
+          .finally(() => {
+            pendingTrashedFetches.delete(requestKey);
+
+            if (latestFetchTrashedKey === requestKey) {
+              set((state) => {
+                state.isFetchingTrashed = false;
+              });
+            }
+          });
+
+        pendingTrashedFetches.set(requestKey, request);
+
+        await request;
       },
+
 
       /* ---------------------------------------------------
        * Trash

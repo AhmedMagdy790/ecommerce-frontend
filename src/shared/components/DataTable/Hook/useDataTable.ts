@@ -4,6 +4,7 @@ import {
   useEffect,
   useCallback,
   type SetStateAction,
+  useRef,
 } from "react";
 
 import type { DataTableProps } from "../types";
@@ -16,6 +17,10 @@ export interface SortConfig<T> {
   order: SortOrder;
 }
 
+export interface ServerRequestOptions {
+  force?: boolean;
+}
+
 function compareValues(
   aValue: unknown,
   bValue: unknown,
@@ -24,19 +29,13 @@ function compareValues(
   if (aValue == null) return 1;
   if (bValue == null) return -1;
 
-  if (
-    typeof aValue === "string" &&
-    typeof bValue === "string"
-  ) {
+  if (typeof aValue === "string" && typeof bValue === "string") {
     return order === "asc"
       ? aValue.localeCompare(bValue)
       : bValue.localeCompare(aValue);
   }
 
-  if (
-    aValue instanceof Date &&
-    bValue instanceof Date
-  ) {
+  if (aValue instanceof Date && bValue instanceof Date) {
     return order === "asc"
       ? aValue.getTime() - bValue.getTime()
       : bValue.getTime() - aValue.getTime();
@@ -55,7 +54,7 @@ function compareValues(
 
 export function useDataTable<
   T extends { id: string | number },
-  F extends object = Record<string, unknown>
+  F extends Record<string, unknown> = Record<string, unknown>
 >({
   data = [],
   paginationMode = "client",
@@ -65,32 +64,24 @@ export function useDataTable<
   pageSize: initialPageSize = 10,
 }: Pick<
   DataTableProps<T, F>,
-  | "data"
-  | "paginationMode"
-  | "filterSideServer"
-  | "meta"
-  | "pageSize"
+  "data" | "paginationMode" | "filterSideServer" | "meta" | "pageSize"
 > & {
   searchableFields?: (keyof T | string)[];
 }) {
   // ==================== States ====================
 
   const [clientPage, setClientPage] = useState(1);
-
   const [serverPage, setServerPage] = useState(1);
-
   const [filters, setFiltersState] = useState<Partial<F>>({});
-
   const [searchTerm, setSearchTermState] = useState("");
-
   const [debouncedSearch, setDebouncedSearch] = useState("");
-
   const [sortConfig, setSortConfig] = useState<SortConfig<T>>({
     key: null,
     order: null,
   });
-
   const [pageSize, setPageSize] = useState(initialPageSize);
+
+  const pendingRequests = useRef(new Map<string, Promise<unknown>>());
 
   // ==================== Filter & Search Handlers ====================
 
@@ -105,8 +96,6 @@ export function useDataTable<
 
   const setSearchTerm = useCallback(
     (nextSearch: SetStateAction<string>) => {
-      setServerPage(1);
-      setClientPage(1);
       setSearchTermState(nextSearch);
     },
     []
@@ -115,31 +104,59 @@ export function useDataTable<
   // ==================== Derived Values ====================
 
   const currentPage =
-    paginationMode === "server"
-      ? serverPage
-      : clientPage;
+    paginationMode === "server" ? serverPage : clientPage;
 
   // ==================== Server Request ====================
 
+  const filterSideServerRef = useRef(filterSideServer);
+  useEffect(() => {
+    filterSideServerRef.current = filterSideServer;
+  }, [filterSideServer]);
+
   const sendServerRequest = useCallback(
-    (pageToFetch: number, customPageSize?: number) => {
-      filterSideServer?.({
+    (page: number, options?: ServerRequestOptions) => {
+      const fn = filterSideServerRef.current as
+        | ((
+            reqFilters: F & { search: string; page: number; per_page: number },
+            reqOptions?: ServerRequestOptions
+          ) => unknown)
+        | undefined;
+
+      if (!fn) return;
+
+      const requestFilters = {
         ...filters,
         search: debouncedSearch,
-        page: pageToFetch,
-        per_page: customPageSize ?? pageSize,
+        page,
+        per_page: pageSize,
       } as F & {
         search: string;
         page: number;
         per_page: number;
+      };
+
+      const key = JSON.stringify({
+        ...requestFilters,
+        force: Boolean(options?.force),
       });
+
+      const existingPending = pendingRequests.current.get(key);
+      if (existingPending) {
+        return existingPending;
+      }
+
+      const request = Promise.resolve()
+        .then(() => fn(requestFilters, options))
+        .finally(() => {
+          if (pendingRequests.current.get(key) === request) {
+            pendingRequests.current.delete(key);
+          }
+        });
+
+      pendingRequests.current.set(key, request);
+      return request;
     },
-    [
-      filterSideServer,
-      filters,
-      debouncedSearch,
-      pageSize,
-    ]
+    [filters, debouncedSearch, pageSize]
   );
 
   // ==================== Sorting ====================
@@ -163,28 +180,23 @@ export function useDataTable<
   // ==================== Search Debounce ====================
 
   useEffect(() => {
+    if (searchTerm === debouncedSearch) return;
+
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
+      setServerPage(1);
+      setClientPage(1);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerm, debouncedSearch]);
 
   // ==================== Server Pagination ====================
 
   useEffect(() => {
-    if (paginationMode !== "server") {
-      return;
-    }
-
-    sendServerRequest(1);
-  }, [
-    paginationMode,
-    filters,
-    debouncedSearch,
-    pageSize,
-    sendServerRequest,
-  ]);
+    if (paginationMode !== "server") return;
+    sendServerRequest(serverPage);
+  }, [paginationMode, serverPage, sendServerRequest]);
 
   // ==================== Client Filtering ====================
 
@@ -225,11 +237,7 @@ export function useDataTable<
         sortConfig.order
       )
     );
-  }, [
-    filteredData,
-    sortConfig,
-    paginationMode,
-  ]);
+  }, [filteredData, sortConfig, paginationMode]);
 
   // ==================== Pagination ====================
 
@@ -238,22 +246,13 @@ export function useDataTable<
       return meta?.last_page ?? 1;
     }
 
-    return Math.ceil(
-      sortedData.length / pageSize
-    ) || 1;
-  }, [
-    paginationMode,
-    meta?.last_page,
-    sortedData.length,
-    pageSize,
-  ]);
+    return Math.ceil(sortedData.length / pageSize) || 1;
+  }, [paginationMode, meta?.last_page, sortedData.length, pageSize]);
 
   const activeCurrentPage = currentPage;
 
   const activeTotalPages =
-    paginationMode === "server"
-      ? meta?.last_page ?? 1
-      : totalPages;
+    paginationMode === "server" ? meta?.last_page ?? 1 : totalPages;
 
   // ==================== Current Data ====================
 
@@ -266,61 +265,41 @@ export function useDataTable<
     const end = clientPage * pageSize;
 
     return sortedData.slice(start, end);
-  }, [
-    paginationMode,
-    sortedData,
-    clientPage,
-    pageSize,
-  ]);
+  }, [paginationMode, sortedData, clientPage, pageSize]);
 
   // ==================== Page Change ====================
 
   const handlePageChange = useCallback(
     (page: number) => {
-      if (
-        page < 1 ||
-        page > activeTotalPages
-      ) {
+      if (page < 1 || page > activeTotalPages) {
         return;
       }
 
       if (paginationMode === "server") {
         setServerPage(page);
-        sendServerRequest(page);
         return;
       }
 
       setClientPage(page);
     },
-    [
-      activeTotalPages,
-      paginationMode,
-      sendServerRequest,
-    ]
+    [activeTotalPages, paginationMode]
   );
 
   // ==================== Refresh Table ====================
 
   const handleRefresh = useCallback(() => {
     if (paginationMode === "server") {
-      sendServerRequest(activeCurrentPage);
+      return sendServerRequest(activeCurrentPage, { force: true });
     }
-  }, [
-    paginationMode,
-    sendServerRequest,
-    activeCurrentPage,
-  ]);
+  }, [paginationMode, sendServerRequest, activeCurrentPage]);
 
   // ==================== Page Size Change ====================
 
-  const handlePageSizeChange = useCallback(
-    (size: number) => {
-      setPageSize(size);
-      setServerPage(1);
-      setClientPage(1);
-    },
-    []
-  );
+  const handlePageSizeChange = useCallback((size: number) => {
+    setPageSize(size);
+    setServerPage(1);
+    setClientPage(1);
+  }, []);
 
   // ==================== Return ====================
 
@@ -348,8 +327,6 @@ export function useDataTable<
     setPageSize,
 
     totalRecords:
-      paginationMode === "server"
-        ? meta?.total
-        : sortedData.length,
+      paginationMode === "server" ? meta?.total : sortedData.length,
   };
 }

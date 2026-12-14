@@ -1,5 +1,5 @@
 // src/features/product/dashboard/hooks/useProductsPage.ts
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { confirm } from "@/shared/components/confirmModal/confirm";
 import { useProductStore } from "../../model/store/useProductStore";
 import type { InitialProductData } from "../../model/types/productForm.types";
@@ -41,11 +41,6 @@ export function useProductsPage() {
         },
         [showTrashed, fetch, fetchTrashed]
     );
-
-    useEffect(() => {
-        void handleFilterServer();
-    }, [handleFilterServer]);
-
 
     const handleEdit = async (product: Product<TranslatedText>) => {
         try {
