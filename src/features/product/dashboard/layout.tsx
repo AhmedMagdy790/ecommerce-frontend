@@ -3,7 +3,7 @@
 import { Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import PageHeader from "@/shared/components/PageHeader";
+import { PageHeader } from "@/shared/components/PageHeader";
 import Breadcrumb from "@/shared/components/Breadcrumb";
 
 export default function ProductLayout() {
@@ -20,7 +20,6 @@ export default function ProductLayout() {
 
       <PageHeader
         title={t("layout.title", "Products")}
-        description={t("layout.description", "Manage your products")}
       />
 
       <Outlet />
