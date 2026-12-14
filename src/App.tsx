@@ -2,10 +2,11 @@ import { RouterProvider } from "react-router-dom";
 import { router } from "./app/routes";
 import { Toaster } from "react-hot-toast";
 import { GlobalErrorRenderer } from "./shared/components/feedback/GlobalErrorDialog";
+import { useAppVersion } from "./shared/hooks/useAppVersion";
 
 
 function App() {
-
+  useAppVersion();
 
   return (
     <>

@@ -6,6 +6,7 @@ import UserLayout from "@/app/layouts/UserLayout";
 import { CheckoutGuard } from "@/features/checkout/components/CheckoutGuard";
 import { AuthGuard } from "../Guard/AuthGuard";
 import CategoryRoute from "./CategoryRoute";
+import { CheckoutUpdateLock } from "@/features/checkout/components/CheckoutUpdateLock";
 
 const ProductPage = lazy(() => import("@/features/product/public/pages/ProductPage"));
 const DynamicCmsPage = lazy(() => import("@/pages/CMS/DynamicPage"));
@@ -47,18 +48,31 @@ export const publicRoutes: RouteObject = {
     { path: "products/:slug", Component: ProductPage },
     { path: "cart", Component: CartPage },
 
-    {
-      Component: CheckoutGuard,
-      children: [{ path: "checkout", Component: CheckoutPage }],
-    },
-
     { path: "order/success/:id", Component: OrderSuccessPage },
     { path: "orders/:id", Component: OrderDetailsPage },
 
+    {
+      Component: CheckoutUpdateLock,
+      children: [
+        {
+          Component: CheckoutGuard,
+          children: [
+            { path: "checkout", Component: CheckoutPage },
+          ],
+        },
+        {
+          path: "checkout/payment/stripe/return",
+          Component: StripeReturnPage,
+        },
+        {
+          path: "checkout/payment/stripe/cancel",
+          Component: StripeCancelPage,
+        },
+      ],
+    },
+
     // { path: "checkout/payment/paypal/return", Component: PayPalReturnPage },
     // { path: "checkout/payment/paypal/cancel", Component: PayPalCancelPage },
-    { path: "checkout/payment/stripe/return", Component: StripeReturnPage },
-    { path: "checkout/payment/stripe/cancel", Component: StripeCancelPage },
 
     { path: "pages/:slug", Component: DynamicCmsPage },
 
