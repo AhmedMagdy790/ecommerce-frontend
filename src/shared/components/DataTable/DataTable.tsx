@@ -33,6 +33,7 @@ export default function DataTable<
   onDelete,
   onRestore,
   filterFields = [],
+  initialFilters = {},
   searchableFields = ["name", "title"],
   pageSize: propPageSize,
   pageSizeOptions,
@@ -62,6 +63,7 @@ export default function DataTable<
     meta,
     searchableFields,
     pageSize: propPageSize,
+    initialFilters
   });
 
   const hasActions = Boolean(onEdit || onDelete || onRestore);
