@@ -25,6 +25,7 @@ import { orderRoutes } from "@/features/order/dashboard/routes";
 import { rolesRoutes } from "@/features/roles/dashboard/routes";
 import { managerRoutes } from "@/features/managers/dashboard/routes";
 import { systemDiagnosticsRoutes } from "@/features/system-diagnostics/dashboard/routes";
+import DashboardErrorBoundary from "../layouts/DashboardErrorBoundary";
 
 export const dashboardRoutes: RouteObject = {
   element: <AdminGuard />,
@@ -32,6 +33,7 @@ export const dashboardRoutes: RouteObject = {
     {
       path: "/admin",
       element: <DashboardLayout />,
+      errorElement: <DashboardErrorBoundary />,
       children: [
         {
           index: true,
