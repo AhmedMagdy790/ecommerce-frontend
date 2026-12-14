@@ -26,13 +26,14 @@ function compareValues(
   bValue: unknown,
   order: SortOrder
 ): number {
+  if (aValue == null && bValue == null) return 0;
   if (aValue == null) return 1;
   if (bValue == null) return -1;
 
   if (typeof aValue === "string" && typeof bValue === "string") {
     return order === "asc"
-      ? aValue.localeCompare(bValue)
-      : bValue.localeCompare(aValue);
+      ? aValue.localeCompare(bValue, undefined, { numeric: true, sensitivity: "base" })
+      : bValue.localeCompare(aValue, undefined, { numeric: true, sensitivity: "base" });
   }
 
   if (aValue instanceof Date && bValue instanceof Date) {
@@ -52,9 +53,17 @@ function compareValues(
   return 0;
 }
 
+function buildRequestKey(payload: Record<string, unknown>): string | null {
+  try {
+    return JSON.stringify(payload) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function useDataTable<
   T extends { id: string | number },
-  F extends Record<string, unknown> = Record<string, unknown>
+  F extends object = Record<string, unknown>
 >({
   data = [],
   paginationMode = "client",
@@ -62,51 +71,53 @@ export function useDataTable<
   meta,
   searchableFields,
   pageSize: initialPageSize = 10,
+  initialFilters = {},
 }: Pick<
   DataTableProps<T, F>,
-  "data" | "paginationMode" | "filterSideServer" | "meta" | "pageSize"
+  | "data"
+  | "paginationMode"
+  | "filterSideServer"
+  | "meta"
+  | "pageSize"
 > & {
   searchableFields?: (keyof T | string)[];
+  initialFilters?: Partial<F>;
 }) {
-  // ==================== States ====================
-
   const [clientPage, setClientPage] = useState(1);
   const [serverPage, setServerPage] = useState(1);
-  const [filters, setFiltersState] = useState<Partial<F>>({});
+  const [filters, setFiltersState] = useState<Partial<F>>(
+    () => initialFilters
+  );
   const [searchTerm, setSearchTermState] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortConfig, setSortConfig] = useState<SortConfig<T>>({
     key: null,
     order: null,
   });
+
   const [pageSize, setPageSize] = useState(initialPageSize);
+  const [prevInitialPageSize, setPrevInitialPageSize] = useState(initialPageSize);
+
+  if (initialPageSize !== prevInitialPageSize) {
+    setPrevInitialPageSize(initialPageSize);
+    setPageSize(initialPageSize);
+  }
 
   const pendingRequests = useRef(new Map<string, Promise<unknown>>());
 
-  // ==================== Filter & Search Handlers ====================
+  const setFilters = useCallback((nextFilters: SetStateAction<Partial<F>>) => {
+    setServerPage(1);
+    setClientPage(1);
+    setFiltersState(nextFilters);
+  }, []);
 
-  const setFilters = useCallback(
-    (nextFilters: SetStateAction<Partial<F>>) => {
-      setServerPage(1);
-      setClientPage(1);
-      setFiltersState(nextFilters);
-    },
-    []
-  );
+  const setSearchTerm = useCallback((nextSearch: SetStateAction<string>) => {
+    setSearchTermState(nextSearch);
+    setServerPage(1);
+    setClientPage(1);
+  }, []);
 
-  const setSearchTerm = useCallback(
-    (nextSearch: SetStateAction<string>) => {
-      setSearchTermState(nextSearch);
-    },
-    []
-  );
-
-  // ==================== Derived Values ====================
-
-  const currentPage =
-    paginationMode === "server" ? serverPage : clientPage;
-
-  // ==================== Server Request ====================
+  const currentPage = paginationMode === "server" ? serverPage : clientPage;
 
   const filterSideServerRef = useRef(filterSideServer);
   useEffect(() => {
@@ -135,40 +146,40 @@ export function useDataTable<
         per_page: number;
       };
 
-      const key = JSON.stringify({
-        ...requestFilters,
-        force: Boolean(options?.force),
-      });
+      const key = options?.force
+        ? null
+        : buildRequestKey({
+            ...(requestFilters as Record<string, unknown>),
+            force: false,
+          });
 
-      const existingPending = pendingRequests.current.get(key);
-      if (existingPending) {
-        return existingPending;
+      if (key) {
+        const existingPending = pendingRequests.current.get(key);
+        if (existingPending) {
+          return existingPending;
+        }
       }
 
       const request = Promise.resolve()
         .then(() => fn(requestFilters, options))
         .finally(() => {
-          if (pendingRequests.current.get(key) === request) {
+          if (key && pendingRequests.current.get(key) === request) {
             pendingRequests.current.delete(key);
           }
         });
 
-      pendingRequests.current.set(key, request);
+      if (key) {
+        pendingRequests.current.set(key, request);
+      }
       return request;
     },
     [filters, debouncedSearch, pageSize]
   );
 
-  // ==================== Sorting ====================
-
   const handleSort = useCallback((key: keyof T) => {
     setSortConfig((prev) => {
       const next =
-        prev.key !== key
-          ? "asc"
-          : prev.order === "asc"
-            ? "desc"
-            : null;
+        prev.key !== key ? "asc" : prev.order === "asc" ? "desc" : null;
 
       return {
         key: next ? key : null,
@@ -177,69 +188,38 @@ export function useDataTable<
     });
   }, []);
 
-  // ==================== Search Debounce ====================
-
   useEffect(() => {
     if (searchTerm === debouncedSearch) return;
 
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
-      setServerPage(1);
-      setClientPage(1);
     }, 400);
 
     return () => clearTimeout(timer);
   }, [searchTerm, debouncedSearch]);
-
-  // ==================== Server Pagination ====================
 
   useEffect(() => {
     if (paginationMode !== "server") return;
     sendServerRequest(serverPage);
   }, [paginationMode, serverPage, sendServerRequest]);
 
-  // ==================== Client Filtering ====================
-
   const filteredData = useMemo(() => {
     if (paginationMode === "server") {
       return data;
     }
 
-    return filterItems(
-      data,
-      debouncedSearch,
-      filters,
-      searchableFields
-    );
-  }, [
-    data,
-    debouncedSearch,
-    filters,
-    paginationMode,
-    searchableFields,
-  ]);
-
-  // ==================== Sorting ====================
+    return filterItems(data, debouncedSearch, filters, searchableFields);
+  }, [data, debouncedSearch, filters, paginationMode, searchableFields]);
 
   const sortedData = useMemo(() => {
-    if (
-      paginationMode === "server" ||
-      !sortConfig.key ||
-      !sortConfig.order
-    ) {
+    if (paginationMode === "server" || !sortConfig.key || !sortConfig.order) {
       return filteredData;
     }
 
     return [...filteredData].sort((a, b) =>
-      compareValues(
-        a[sortConfig.key!],
-        b[sortConfig.key!],
-        sortConfig.order
-      )
+      compareValues(a[sortConfig.key!], b[sortConfig.key!], sortConfig.order)
     );
   }, [filteredData, sortConfig, paginationMode]);
-
-  // ==================== Pagination ====================
 
   const totalPages = useMemo(() => {
     if (paginationMode === "server") {
@@ -254,8 +234,6 @@ export function useDataTable<
   const activeTotalPages =
     paginationMode === "server" ? meta?.last_page ?? 1 : totalPages;
 
-  // ==================== Current Data ====================
-
   const currentData = useMemo(() => {
     if (paginationMode === "server") {
       return sortedData;
@@ -266,8 +244,6 @@ export function useDataTable<
 
     return sortedData.slice(start, end);
   }, [paginationMode, sortedData, clientPage, pageSize]);
-
-  // ==================== Page Change ====================
 
   const handlePageChange = useCallback(
     (page: number) => {
@@ -285,23 +261,17 @@ export function useDataTable<
     [activeTotalPages, paginationMode]
   );
 
-  // ==================== Refresh Table ====================
-
   const handleRefresh = useCallback(() => {
     if (paginationMode === "server") {
       return sendServerRequest(activeCurrentPage, { force: true });
     }
   }, [paginationMode, sendServerRequest, activeCurrentPage]);
 
-  // ==================== Page Size Change ====================
-
   const handlePageSizeChange = useCallback((size: number) => {
     setPageSize(size);
     setServerPage(1);
     setClientPage(1);
   }, []);
-
-  // ==================== Return ====================
 
   return {
     currentPage,

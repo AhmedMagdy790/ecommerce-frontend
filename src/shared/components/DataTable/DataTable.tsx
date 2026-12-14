@@ -1,17 +1,26 @@
-// src/shared/components/DataTable/DataTable.tsx
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Column, DataTableProps } from "./types";
 import { useDataTable } from "./Hook/useDataTable";
 import { Pagination } from "../Pagination/Pagination";
-import FilterDataTable from "./FiltterDataTable";
 import { useLanguage } from "@/hooks/useLanguage";
 
 import { DataTableHeaderConfig } from "./DataTableHeaderConfig";
 import { DataTableDesktop } from "./DataTableDesktop";
 import { DataTableMobile } from "./DataTableMobile";
+import FilterDataTable from "./FiltterDataTable";
 
-export default function DataTable<T extends { id: string | number }>({
+interface ExtendedDataTableProps<
+  T extends { id: string | number },
+  F extends object = Record<string, unknown>
+> extends DataTableProps<T, F> {
+  loading?: boolean;
+}
+
+export default function DataTable<
+  T extends { id: string | number },
+  F extends object = Record<string, unknown>
+>({
   data,
   columns,
   paginationMode,
@@ -24,10 +33,10 @@ export default function DataTable<T extends { id: string | number }>({
   onDelete,
   onRestore,
   filterFields = [],
-  searchableFields = ['name', 'title'],
+  searchableFields = ["name", "title"],
   pageSize: propPageSize,
   pageSizeOptions,
-}: DataTableProps<T, any> & { loading?: boolean }) {
+}: ExtendedDataTableProps<T, F>) {
   const { t } = useTranslation("common");
   const { dir } = useLanguage();
 
@@ -55,27 +64,30 @@ export default function DataTable<T extends { id: string | number }>({
     pageSize: propPageSize,
   });
 
-
   const hasActions = Boolean(onEdit || onDelete || onRestore);
 
-  const renderCellContent = useCallback((col: Column<T>, item: T) => {
-    let value = undefined;
+  const renderCellContent = useCallback((col: Column<T>, item: T): React.ReactNode => {
+    let value: unknown = undefined;
+    
     if (col.accessor) {
       value = typeof col.accessor === "function" ? col.accessor(item) : item[col.accessor];
     }
+
     if (col.render) {
       return col.render(value, item);
     }
     return value as React.ReactNode;
   }, []);
 
+  const hasData = currentData.length > 0;
+
   return (
     <div className="space-y-4" dir={dir}>
-
-      <FilterDataTable
+      <FilterDataTable<F>
         filterFields={filterFields}
-        setFilters={setFilters}
         filters={filters}
+        setFilters={setFilters}
+        initialFilters={initialFilters}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
       />
@@ -89,7 +101,6 @@ export default function DataTable<T extends { id: string | number }>({
       />
 
       <div className="relative bg-[var(--card-bg)] backdrop-blur-xl rounded-[var(--radius-xl)] border border-[var(--color-border)] overflow-x-auto shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all">
-        {/* شاشة التحميل (Loader) */}
         {loading && (
           <div className="absolute inset-0 bg-[var(--card-bg)]/80 backdrop-blur-sm z-10 flex items-center justify-center p-12 text-sm text-[var(--color-text-muted)]">
             <div className="flex items-center gap-3 animate-pulse">
@@ -99,7 +110,7 @@ export default function DataTable<T extends { id: string | number }>({
           </div>
         )}
 
-        {!loading && currentData.length > 0 ? (
+        {hasData ? (
           <>
             <DataTableDesktop
               data={currentData}
@@ -125,7 +136,7 @@ export default function DataTable<T extends { id: string | number }>({
               onRestore={onRestore}
             />
           </>
-        ) : !loading && currentData.length === 0 ? (
+        ) : !loading ? (
           <div className="p-12 text-center text-sm text-[var(--color-text-muted)]">
             {t("no_results")}
           </div>
@@ -134,7 +145,6 @@ export default function DataTable<T extends { id: string | number }>({
         )}
       </div>
 
-      {/* 4. الترقيم */}
       <Pagination
         currentPage={activeCurrentPage}
         lastPage={activeTotalPages}

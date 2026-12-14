@@ -5,12 +5,14 @@ import CustomSelect, { type Option } from "../../CustomSelect";
 
 
 interface SelectFilterProps {
+    id?: string | number;
     value: string | number | boolean | undefined;
     onChange: (value: unknown) => void;
     options?: Option[];
 }
 
 export const SelectFilter: React.FC<SelectFilterProps> = ({
+    id,
     value,
     onChange,
     options = [],
@@ -19,6 +21,7 @@ export const SelectFilter: React.FC<SelectFilterProps> = ({
 
     return (
         <CustomSelect
+            id={id !== undefined ? String(id) : undefined}
             searchStatus={true}
             value={value}
             onChange={onChange}
