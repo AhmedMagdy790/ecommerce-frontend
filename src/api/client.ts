@@ -1,85 +1,8 @@
 import axiosInstance from "@/api/axios-instance"; 
 import { API_ENDPOINTS } from "@/api/endpoints";
-import { handleApiError } from "@/api/error";
 import type { EntityId } from "@/shared/types/entity";
 import type { AxiosRequestConfig } from "axios";
-import toast from "react-hot-toast";
-
-interface CacheCallbacks<T> {
-  key: string;
-  get: (key: string) => T | undefined;
-  set: (key: string, data: T, ttlMs?: number) => void;
-  ttlMs?: number;
-}
-
-interface RequestOptions<T> {
-  showSuccess?: boolean;
-  cache?: CacheCallbacks<T>;
-}
-
-const pendingRequests = new Map<string, Promise<unknown>>();
-
-const request = async <T = unknown>(
-  fn: () => Promise<{ data: T }>,
-  options?: RequestOptions<T>
-): Promise<T> => {
-  const cache = options?.cache;
-
-  if (cache) {
-    // Check Cache
-    const cached = cache.get(cache.key);
-
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    // Prevent duplicate requests
-    const pending = pendingRequests.get(cache.key);
-
-    if (pending) {
-      return pending as Promise<T>;
-    }
-  }
-
-  const execute = async (): Promise<T> => {
-    try {
-      const response = await fn();
-      const payload = response.data as T & { message?: string };
-
-      // Save in Cache
-      if (cache) {
-        cache.set(
-          cache.key,
-          response.data,
-          cache.ttlMs
-        );
-      }
-
-      if (options?.showSuccess && payload.message) {
-        toast.success(payload.message);
-      }
-
-      return response.data;
-    } catch (error) {
-      handleApiError(error);
-      throw error;
-    }
-  };
-
-  if (!cache) {
-    return execute();
-  }
-
-  const promise = execute().finally(() => {
-    if (pendingRequests.get(cache.key) === promise) {
-      pendingRequests.delete(cache.key);
-    }
-  });
-
-  pendingRequests.set(cache.key, promise);
-
-  return promise;
-};
+import { request, type RequestOptions } from "./request";
 
 
 // 1. واجهة المستخدم (Storefront API)
@@ -168,21 +91,77 @@ acknowledgeOrderCreatedEvent: <T = unknown>(diagnosticId: string) => request<T>(
   restoreCategory: <T = any>(id: string | number) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.categories.restore(id)), { showSuccess: true }),
   toggleCategoryStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.categories.status(id)), {showSuccess: true}),
 
+
   // Products
-  getProducts: <T = any>(params?: Record<string, any>) => 
-    request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.products.list, { params })),
-  getProductById: <T = any>(id: string | number) =>
-    request<T>(() =>
-        axiosInstance.get(API_ENDPOINTS.admin.products.show(id))
+  getProducts: <T = any>(
+    params?: Record<string, any>,
+    opts?: { force?: boolean }
+  ) =>
+    request<T>(
+      () =>
+        axiosInstance.get(
+          API_ENDPOINTS.admin.products.list,
+          { params }
+        ),
+      {
+        cacheKey: `products:active:${JSON.stringify(params ?? {})}`,
+        ttlMs: 60_000,
+        force: opts?.force,
+      }
     ),
-  getTrashedProducts: <T = any>(params?: Record<string, any>) => 
-    request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.products.trashed, { params })),
-  createProduct: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.store, data), { showSuccess: true}),
-  updateProduct: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.update(id), data), { showSuccess: true}),
-  deleteProduct: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.products.destroy(id))),
-  forceDeleteProduct: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.products.forceDelete(id))),
-  restoreProduct: <T = any>(id: string | number) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.restore(id))),
-  toggleProductStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.products.toggleStatus(id))),
+
+  getProductById: <T = any>(id: string | number) =>
+    request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.products.show(id))),
+
+  getTrashedProducts: <T = any>(params?: Record<string, any>, opts?: { force?: boolean }) =>
+    request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.products.trashed, { params }), {
+      cacheKey: `products:trashed:${JSON.stringify(params ?? {})}`,
+      force: opts?.force,
+    }),
+
+  createProduct: <T = any, D = Record<string, any>>(
+    data: D
+  ) =>
+    request<T>(
+      () => axiosInstance.post(
+        API_ENDPOINTS.admin.products.store,
+        data
+      ),
+      {
+        showSuccess: true,
+        invalidate: "products:",
+      }
+    ),
+
+  updateProduct: <T = any, D = Record<string, any>>(id: string | number, data: D) =>
+    request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.update(id), data), {
+      showSuccess: true,
+      invalidate: "products:",
+    }),
+
+  deleteProduct: <T = any>(id: string | number) =>
+    request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.products.destroy(id)), {
+      showSuccess: true,
+      invalidate: "products:",
+    }),
+
+  forceDeleteProduct: <T = any>(id: string | number) =>
+    request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.products.forceDelete(id)), {
+      showSuccess: true,
+      invalidate: "products:",
+    }),
+
+  restoreProduct: <T = any>(id: string | number) =>
+    request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.restore(id)), {
+      showSuccess: true,
+      invalidate: "products:",
+    }),
+
+  toggleProductStatus: <T = any>(id: string | number) =>
+    request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.products.toggleStatus(id)), {
+      showSuccess: true,
+      invalidate: "products:",
+    }),
 
   // Variants
   getVariants: <T = any, P = Record<string, any>>(params?: P) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.variants.index, { params })),
@@ -267,7 +246,7 @@ acknowledgeOrderCreatedEvent: <T = unknown>(diagnosticId: string) => request<T>(
   removeCityShippingRate: <T = any>(cityId: string | number, courierId: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.cities.removeShippingRate(cityId, courierId))),
 
   // Countries
-  getCountries: <T = any>(params?: Record<string, any>, options?: RequestOptions<T>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.countries.index, { params }), options),
+  getCountries: <T = any>(params?: Record<string, any>, options?: RequestOptions) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.countries.index, { params }), options),
   createCountry: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.countries.store, data), { showSuccess: true }),
   updateCountry: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.put(API_ENDPOINTS.admin.countries.update(id), data), { showSuccess: true }),
   deleteCountry: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.countries.destroy(id)), { showSuccess: true }),
