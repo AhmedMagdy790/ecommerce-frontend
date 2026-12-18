@@ -99,13 +99,13 @@ export const useCheckoutSelectionStore = create<CheckoutSelectionState>()(
             selectedItems: persisted.selectedItems
               .map((i: unknown) =>
                 typeof i === "object" && i !== null
-                  ? Number((i as any).product_variant_id)
+                  ? Number((i as { product_variant_id: string }).product_variant_id)
                   : Number(i),
               )
               .filter((n: number) => Number.isSafeInteger(n) && n > 0),
           };
         }
-        return persisted as any;
+        return persisted;
       },
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     }

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -10,10 +10,30 @@ import {
 
 import { useRegion } from "@/shared/context/RegionContext";
 import { useCheckoutSelection } from "@/features/checkout/hooks/useCheckoutSelection";
+import { useCart } from "@/features/cart/hooks/useCart";
 
 export function useCheckoutForm() {
   const { selectedItems } = useCheckoutSelection();
+  const { cartItems } = useCart();
   const { selectedCountry, isLoading } = useRegion();
+
+  const selectedIds = useMemo(
+    () => new Set(selectedItems),
+    [selectedItems]
+  );
+
+  const checkoutItems = useMemo(
+    () =>
+      cartItems
+        .filter((item) =>
+          selectedIds.has(Number(item.product_variant_id))
+        )
+        .map((item) => ({
+          product_variant_id: Number(item.product_variant_id),
+          quantity: Number(item.quantity),
+        })),
+    [cartItems, selectedIds]
+  );
 
   const form = useForm<CheckoutFormInput, unknown, CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
@@ -29,10 +49,7 @@ export function useCheckoutForm() {
       city_id: undefined,
       shipping_rate_id: undefined,
       payment_gateway_id: "",
-      items: selectedItems.map((item) => ({
-        product_variant_id: Number(item.product_variant_id),
-        quantity: Number(item.quantity),
-      })),
+      items: [],
       coupon_code: "",
       notes: "",
     },
@@ -49,15 +66,10 @@ export function useCheckoutForm() {
   }, [selectedCountry, isLoading, setValue]);
 
   useEffect(() => {
-    const formattedItems = selectedItems.map((item) => ({
-      product_variant_id: Number(item.product_variant_id),
-      quantity: Number(item.quantity),
-    }));
-
-    setValue("items", formattedItems, {
+    setValue("items", checkoutItems, {
       shouldValidate: true,
     });
-  }, [selectedItems, setValue]);
+  }, [checkoutItems, setValue]);
 
   return form;
 }

@@ -8,19 +8,24 @@ import CheckoutSummary from "../components/CheckoutSummary";
 import CheckoutSteps from "../components/CheckoutSteps";
 import CheckoutError from "../components/CheckoutError";
 
+
 import { useCheckoutForm } from "../hooks/useCheckoutForm";
 import { useCheckoutStep } from "../hooks/useCheckoutStep";
 import { useCheckoutSubmit } from "../hooks/useCheckoutSubmit";
 import { ShippingCalculationProvider } from "../context/ShippingCalculationProvider";
 import { useLang } from "@/shared/context/LanguageContext";
 import { Container } from "@/shared/components/layout/Container";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { useEffect } from "react";
 
 
 export default function CheckoutPage() {
   const { t } = useTranslation("checkout");
   const { isRTL, lang } = useLang();
-
   const methods = useCheckoutForm();
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated
+  );
 
   const {
     currentStep,
@@ -29,14 +34,21 @@ export default function CheckoutPage() {
     setStep,
   } = useCheckoutStep(methods.trigger);
 
-
   const {
     submit,
     loading,
-    error
+    error,
+    reset,
   } = useCheckoutSubmit();
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      reset();
+    }
+  }, [isAuthenticated, reset]);
+
   const onSubmitHandler = methods.handleSubmit(
+
     async (data) => {
       await submit(data);
     },

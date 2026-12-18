@@ -1,16 +1,20 @@
-// src/pages/Checkout/components/CheckoutGuard.tsx
 import { Navigate, Outlet } from "react-router-dom";
-import { useCart } from "@/features/cart/hooks/useCart";
-import CheckoutLoading from "./CheckoutLoading";
+
+import { useCheckoutSelection } from "../hooks/useCheckoutSelection";
+import { useCheckoutHydrated } from "../hooks/useCheckoutHydrated";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import Spinner from "@/shared/components/Spinner";
 
 export function CheckoutGuard() {
-  const { cartItems, isLoading: isCartLoading } = useCart();
+  const { hasSelection } = useCheckoutSelection();
+  const hydrated = useCheckoutHydrated();
+  const isInitialized = useAuthStore((s) => s.isInitialized);
 
-  if (isCartLoading) {
-    return <CheckoutLoading />;
+  if (!hydrated || !isInitialized) {
+    return <Spinner />;
   }
 
-  if (!cartItems?.length) {
+  if (!hasSelection) {
     return <Navigate to="/cart" replace />;
   }
 
