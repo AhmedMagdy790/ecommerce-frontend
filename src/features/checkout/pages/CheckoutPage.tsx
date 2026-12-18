@@ -1,5 +1,5 @@
 // src/pages/Checkout/CheckoutPage.tsx
-
+import { useEffect } from "react";
 import { FormProvider } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -16,7 +16,6 @@ import { ShippingCalculationProvider } from "../context/ShippingCalculationProvi
 import { useLang } from "@/shared/context/LanguageContext";
 import { Container } from "@/shared/components/layout/Container";
 import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
-import { useEffect } from "react";
 
 
 export default function CheckoutPage() {

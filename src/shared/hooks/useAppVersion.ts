@@ -10,6 +10,7 @@ interface VersionResponse {
 
 export function useAppVersion() {
   useEffect(() => {
+    if (import.meta.env.DEV) return;
     let isActive = true;
     let isChecking = false;
     let pendingVersion: string | null = null;
