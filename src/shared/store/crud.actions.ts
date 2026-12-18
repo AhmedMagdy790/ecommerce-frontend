@@ -260,8 +260,6 @@ export function createCrudStore<
       async fetch(filters) {
         const requestKey = JSON.stringify(filters ?? null);
 
-        const requestId = ++latestFetchRequestId;
-
         const existingRequest = pendingFetches.get(requestKey);
 
         // إعادة استخدام الطلب الموجود
@@ -269,6 +267,8 @@ export function createCrudStore<
           await existingRequest;
           return;
         }
+
+        const requestId = ++latestFetchRequestId;
 
         set((state) => {
           state.isFetching = true;

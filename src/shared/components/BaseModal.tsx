@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { useSidebar } from "@/app/providers/SidebarContext";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+
+import { useSidebar } from "@/app/providers/SidebarContext";
+import { useIsMobile } from "@/app/providers/useIsMobile";
 import { ModalLoading } from "./ModalLoading";
+import { useLang } from "../context/LanguageContext";
 
 interface BaseModelProps {
   isOpen: boolean;
@@ -15,49 +18,74 @@ interface BaseModelProps {
   maxWidth?: string;
 }
 
+const SIDEBAR_EXPANDED_WIDTH = 290;
+const SIDEBAR_COLLAPSED_WIDTH = 90;
+
 export default function BaseModel({
   isOpen,
   closeModal,
-  isLoading,
+  isLoading = false,
   title,
   description,
   children,
   action,
-  maxWidth = "max-w-lg"
+  maxWidth = "max-w-lg",
 }: BaseModelProps) {
   const [isMounted, setIsMounted] = useState(false);
-  const { isExpanded, isHovered, isMobileOpen } = useSidebar();
   const [show, setShow] = useState(false);
 
+  const isMobile = useIsMobile();
+  const { isRTL } = useLang();
+
+  const {
+    isExpanded,
+    isHovered,
+    isMobileOpen,
+  } = useSidebar();
+
+  const isSidebarExpanded = isExpanded || isHovered;
+
+  const sidebarWidth =
+    isSidebarExpanded
+      ? SIDEBAR_EXPANDED_WIDTH
+      : SIDEBAR_COLLAPSED_WIDTH;
+
+  const offset = isMobile ? 0 : sidebarWidth;
+
   useEffect(() => {
-    let firstFrame: number;
-    let secondFrame: number;
-    let unmountTimer: ReturnType<typeof setTimeout>;
+    let mountFrame = 0;
+    let showFrame = 0;
+    let unmountFrame = 0;
+    let unmountTimer: ReturnType<typeof setTimeout> | undefined;
 
     if (isOpen) {
-      firstFrame = requestAnimationFrame(() => {
+      mountFrame = requestAnimationFrame(() => {
         setIsMounted(true);
 
-        secondFrame = requestAnimationFrame(() => {
+        showFrame = requestAnimationFrame(() => {
           setShow(true);
         });
       });
     } else {
-      firstFrame = requestAnimationFrame(() => {
+      unmountFrame = requestAnimationFrame(() => {
         setShow(false);
-      });
 
-      unmountTimer = setTimeout(() => {
-        setIsMounted(false);
-      }, 200);
+        unmountTimer = setTimeout(() => {
+          setIsMounted(false);
+        }, 200);
+      });
     }
 
     return () => {
-      cancelAnimationFrame(firstFrame);
-      cancelAnimationFrame(secondFrame);
-      clearTimeout(unmountTimer);
+      cancelAnimationFrame(mountFrame);
+      cancelAnimationFrame(showFrame);
+      cancelAnimationFrame(unmountFrame);
+
+      if (unmountTimer !== undefined) {
+        clearTimeout(unmountTimer);
+      }
     };
-}, [isOpen]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,31 +101,46 @@ export default function BaseModel({
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeModal();
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeModal();
+      }
     };
 
-    window.addEventListener("keydown", handleEsc);
+    window.addEventListener("keydown", handleEscape);
 
-    return () => window.removeEventListener("keydown", handleEsc);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
   }, [isOpen, closeModal]);
 
   if (!isMounted) return null;
 
+  const horizontalStyle: React.CSSProperties = isMobileOpen && isMobile
+    ? { left: 0, right: 0 }
+    : isRTL
+      ? { right: offset, left: 0 }
+      : { left: offset, right: 0 };
+
   return createPortal(
     <div
       onClick={closeModal}
-      className={` 
-        fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center p-3
-        bg-[var(--overlay)] backdrop-blur-md
-        transition-all duration-200
+      style={horizontalStyle}
+      className={`
+        fixed inset-y-0 z-[var(--z-modal-backdrop)]
+        flex items-center justify-center
+        p-3
+        bg-[var(--overlay)]
+        backdrop-blur-md
+        transition-opacity duration-200
         ${show ? "opacity-100" : "opacity-0"}
-        ${isExpanded || isHovered ? "lg:ms-[290px]" : "lg:ms-[90px]"}
-        ${isMobileOpen ? "ms-0" : "ms-0"}
       `}
     >
       <div
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="base-modal-title"
+        onClick={(event) => event.stopPropagation()}
         className={`
           relative flex w-full flex-col
           ${maxWidth}
@@ -108,14 +151,13 @@ export default function BaseModel({
           bg-[var(--card-bg)]
           shadow-[var(--shadow-xl)]
           transition-all duration-200 ease-out
-          ${show
-            ? "translate-y-0 scale-100 opacity-100"
-            : "translate-y-3 scale-[0.98] opacity-0"
+          ${
+            show
+              ? "translate-y-0 scale-100 opacity-100"
+              : "translate-y-3 scale-[0.98] opacity-0"
           }
         `}
       >
-  
-        {/* Close Button */}
         <button
           type="button"
           onClick={closeModal}
@@ -126,11 +168,9 @@ export default function BaseModel({
             rounded-full
             bg-[var(--surface-secondary)]
             text-[var(--text-secondary)]
-            shadow-[var(--shadow-xs)]
-            transition-all duration-200
+            transition-colors
             hover:bg-[var(--surface-hover)]
             hover:text-[var(--text-primary)]
-            active:scale-95
             focus-visible:outline-2
             focus-visible:outline-offset-2
             focus-visible:outline-[var(--brand-primary)]
@@ -139,9 +179,11 @@ export default function BaseModel({
           <X size={18} />
         </button>
 
-        {/* Header */}
-        <div className="shrink-0 border-b border-[var(--border)] px-5 py-5 pe-16 sm:px-7">
-          <h2 className="text-xl font-bold text-[var(--text-primary)]">
+        <header className="shrink-0 border-b border-[var(--border)] px-5 py-5 pe-16 sm:px-7">
+          <h2
+            id="base-modal-title"
+            className="text-xl font-bold text-[var(--text-primary)]"
+          >
             {title}
           </h2>
 
@@ -150,10 +192,9 @@ export default function BaseModel({
               {description}
             </p>
           )}
-        </div>
+        </header>
 
-        {/* Content */}
-        <div
+        <main
           className="
             min-h-0 flex-1
             overflow-y-auto
@@ -163,11 +204,10 @@ export default function BaseModel({
           "
         >
           {isLoading ? <ModalLoading /> : children}
-        </div>
+        </main>
 
-        {/* Action Footer */}
         {action && (
-          <div
+          <footer
             className="
               relative z-20
               flex shrink-0 flex-wrap
@@ -179,7 +219,7 @@ export default function BaseModel({
             "
           >
             {action}
-          </div>
+          </footer>
         )}
       </div>
     </div>,

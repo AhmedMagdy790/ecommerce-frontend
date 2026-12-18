@@ -20,11 +20,14 @@ export const shippingService = {
     return response.data;
   },
 
-  // 3. حساب تكلفة الشحن
   async calculateShipping(
     data: ShippingCalculationRequest,
+    options?: { signal?: AbortSignal }
   ): Promise<ShippingCalculationResponse> {
-    const response = await storeApi.calculateShipping(data);
+    const response = await storeApi.calculateShipping(
+      data,
+      options
+    );
 
     return response.data.shipping_calculation;
   },

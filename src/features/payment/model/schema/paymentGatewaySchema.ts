@@ -6,7 +6,18 @@ export const paymentGatewaySchema = z.object({
   slug: z.string().min(1, "معرّف البوابة (Slug) مطلوب"),
   type: z.string().min(1, "نوع بوابة الدفع مطلوب"),
   description: createTranslatedSchema().nullable().optional(),
-  credentials: z.record(z.string(), z.any()).nullable().optional(),
+  credentials: z.object({
+    wallet_number: z.string().optional().nullable(),
+    account_name: z.string().optional().nullable(),
+    whatsapp_number: z.string().optional().nullable(),
+    ipa: z.string().optional().nullable(),
+
+    public_key: z.string().optional().nullable(),
+    secret_key: z.string().optional().nullable(),
+
+    instructions: createTranslatedSchema().nullable().optional(),
+  }).catchall(z.any()).nullable().optional(),
+
   is_active: z.boolean().optional(),
   is_test_mode: z.boolean().optional(),
   icon_name: z.string().nullable().optional(),
@@ -33,7 +44,29 @@ export const paymentGatewaySchema = z.object({
   country_ids: z.array(z.number().int().positive())
     .optional()
     .default([]),
-});
+}).superRefine((data, ctx) => {
+    const credentials = data.credentials;
+
+    if (data.slug === "vodafone_cash") {
+      if (!credentials?.wallet_number?.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["credentials", "wallet_number"],
+          message: "رقم محفظة فودافون كاش مطلوب",
+        });
+      }
+    }
+
+    if (data.slug === "instapay") {
+      if (!credentials?.ipa?.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["credentials", "ipa"],
+          message: "عنوان InstaPay مطلوب",
+        });
+      }
+    }
+  });;
 
 export type PaymentGatewayFormData = z.infer<typeof paymentGatewaySchema>;
 export type PaymentGatewayFormInput = z.input<typeof paymentGatewaySchema>;

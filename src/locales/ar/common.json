@@ -390,7 +390,13 @@
   "payment": {
     "cash": "نقدًا",
     "online": "دفع إلكتروني",
-    "wallet": "محفظة إلكترونية"
+    "wallet": "محفظة إلكترونية",
+    "wallet_number": "رقم المحفظة",
+    "ipa": "عنوان إنستا باي",
+    "account_name": "اسم صاحب الحساب",
+    "whatsapp_number": "رقم واتساب",
+    "instructions": "تعليمات الدفع",
+    "instructions_placeholder": "أدخل تعليمات الدفع للعملاء"
   },
   "saving": "جارٍ الحفظ...",
   "update": "تحديث",

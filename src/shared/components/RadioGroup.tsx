@@ -1,5 +1,3 @@
-// src/shared/components/RadioGroup.tsx
-
 import React, { forwardRef } from "react";
 
 export interface RadioOption {
@@ -7,7 +5,7 @@ export interface RadioOption {
   value: string | number;
   description?: string | React.ReactNode;
   disabled?: boolean;
-  icon?: React.ReactNode; // 🟢 Added icon support
+  icon?: React.ReactNode;
 }
 
 interface RadioGroupProps {
@@ -15,7 +13,7 @@ interface RadioGroupProps {
   error?: string;
   options: RadioOption[];
   value?: string | number | null;
-  onChange: (value: string | number) => void;
+  onChange: (value: string | number | "") => void;
   name?: string;
   containerClassName?: string;
   optionClassName?: string;
@@ -42,18 +40,21 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
     ref
   ) => {
     return (
-      <div ref={ref} className={`flex flex-col gap-2 w-full ${containerClassName}`}>
-        {/* Label */}
+      <div
+        ref={ref}
+        className={`flex flex-col gap-2 w-full ${containerClassName}`}
+      >
         {label && (
           <label className="text-xs font-semibold text-[var(--color-text-secondary)] px-1">
             {label}
           </label>
         )}
 
-        {/* Options container */}
         <div
           className={`flex ${
-            direction === "row" ? "flex-row flex-wrap gap-3" : "flex-col gap-3"
+            direction === "row"
+              ? "flex-row flex-wrap gap-3"
+              : "flex-col gap-3"
           }`}
         >
           {options.map((option) => {
@@ -63,8 +64,8 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
               value !== "" &&
               String(value) === String(option.value);
 
-            // Style variations
             let variantStyles = "";
+
             if (variant === "card") {
               variantStyles = `
                 rounded-[var(--radius-lg)] border p-4 items-start
@@ -103,22 +104,38 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
               `;
             }
 
+            const handleSelect = () => {
+              if (option.disabled) return;
+
+              if (allowDeselect && isSelected) {
+                onChange("");
+                return;
+              }
+
+              onChange(option.value);
+            };
+
             return (
               <label
                 key={option.value}
                 className={`
-                  relative
-                  flex
-                  cursor-pointer
-                  gap-3
-                  transition-all
-                  duration-[var(--duration-fast)]
-                  ${option.disabled ? "opacity-50 cursor-not-allowed" : ""}
+                  relative flex gap-3 transition-all duration-[var(--duration-fast)]
+                  ${option.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
                   ${variantStyles}
                   ${optionClassName}
                 `}
+                onClick={(event) => {
+                  if (option.disabled) {
+                    event.preventDefault();
+                    return;
+                  }
+
+                  if (allowDeselect && isSelected) {
+                    event.preventDefault();
+                    handleSelect();
+                  }
+                }}
               >
-                {/* Radio Input */}
                 {variant !== "pill" && (
                   <input
                     type="radio"
@@ -126,22 +143,33 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
                     value={option.value}
                     checked={isSelected}
                     disabled={option.disabled}
-                    onChange={() => onChange(option.value)}
+                    onChange={() => {
+                      if (!isSelected) {
+                        onChange(option.value);
+                      }
+                    }}
                     className="mt-1 h-4 w-4 accent-[var(--color-primary)] cursor-pointer disabled:cursor-not-allowed"
                   />
                 )}
 
-                {/* Content wrapper with icon support */}
                 <div className="flex-1 flex items-center gap-3">
                   {option.icon && (
                     <div className="flex-shrink-0 text-[var(--color-primary)]">
                       {option.icon}
                     </div>
                   )}
+
                   <div className="flex-1 flex flex-col">
-                    <span className={`text-sm ${variant === "pill" && isSelected ? "font-semibold text-white" : "font-medium text-[var(--color-text-primary)]"}`}>
+                    <span
+                      className={`text-sm ${
+                        variant === "pill" && isSelected
+                          ? "font-semibold text-white"
+                          : "font-medium text-[var(--color-text-primary)]"
+                      }`}
+                    >
                       {option.label}
                     </span>
+
                     {option.description && variant !== "pill" && (
                       <span className="text-xs text-[var(--color-text-muted)] mt-0.5">
                         {option.description}
@@ -149,26 +177,11 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
                     )}
                   </div>
                 </div>
-
-                {/* Transparent overlay layer for deselection / full card click */}
-                <div
-                  className="absolute inset-0 z-10 cursor-pointer"
-                  onClick={(e) => {
-                    if (option.disabled) return;
-
-                    if (allowDeselect && isSelected) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onChange("");
-                    }
-                  }}
-                />
               </label>
             );
           })}
         </div>
 
-        {/* Error */}
         {error && (
           <span className="text-xs text-[var(--color-error)] font-medium px-1">
             {error}

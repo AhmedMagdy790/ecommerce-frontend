@@ -389,10 +389,17 @@
     "cancelled": "Cancelled",
     "returned": "Returned"
   },
+
   "payment": {
     "cash": "Cash",
     "online": "Online payment",
-    "wallet": "Mobile wallet"
+    "wallet": "Mobile wallet",
+    "wallet_number": "Wallet Number",
+    "ipa": "InstaPay Address",
+    "account_name": "Account Holder Name",
+    "whatsapp_number": "WhatsApp Number",
+    "instructions": "Payment Instructions",
+    "instructions_placeholder": "Enter payment instructions for customers"
   },
   "saving": "Saving...",
   "update": "Update",

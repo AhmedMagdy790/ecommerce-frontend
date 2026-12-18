@@ -18,10 +18,21 @@ import { usePaymentGatewayForm } from "../../hooks/usePaymentGatewayForm";
 import type { PaymentGatewayFormInput } from "../../model/schema/paymentGatewaySchema";
 import { usePaymentGatewayOptions } from "../../hooks/usePaymentGatewayOptions";
 import { useCountryOptions } from "@/features/country/hooks/useCountryOptions";
+import ManualPaymentFields from "./ManualPaymentFields";
 
 interface IPaymentGatewayModal extends IModal {
   gateway?: PaymentGateway<TranslatedText> | null;
 }
+
+const gatewayTypeMap = {
+  cod: "offline",
+  instapay: "transfer",
+  vodafone_cash: "transfer",
+  bank_transfer: "transfer",
+  stripe: "online",
+  paymob: "online",
+  paypal: "online",
+} as const;
 
 export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPaymentGatewayModal) {
   const { t } = useTranslation("payment");
@@ -50,7 +61,18 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
   } = methods;
 
   const selectedType = watch("type");
-  const hideCredentials = (selectedType && selectedType !== "online");
+  const selectedSlug = watch("slug");
+
+  const isOnline = selectedType === "online";
+
+  const isVodafoneCash = selectedSlug === "vodafone_cash";
+  const isInstaPay = selectedSlug === "instapay";
+
+
+  const hideCredentials = !isOnline;
+
+
+
 
   const registerTranslatedField = (
     field: "name" | "description",
@@ -203,7 +225,20 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
                   placeholder={isGatewaysLoading ? tc("loading", "Loading...") : t("selectGateway", "Select Payment Gateway...")}
                   options={gatewayOptions}
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={(value) => {
+                    field.onChange(value);
+
+                    const type = gatewayTypeMap[
+                      value as keyof typeof gatewayTypeMap
+                    ];
+
+                    if (type) {
+                      methods.setValue("type", type, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }
+                  }}
                   error={errors.slug?.message}
                 />
               )}
@@ -292,6 +327,22 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
               </span>
             )}
           </div>
+
+          {isVodafoneCash && (
+            <ManualPaymentFields
+              type="vodafone_cash"
+              register={register}
+              errors={errors}
+            />
+          )}
+
+          {isInstaPay && (
+            <ManualPaymentFields
+              type="instapay"
+              register={register}
+              errors={errors}
+            />
+          )}
 
           {/* إعدادات الاعتماد API Keys */}
           {!hideCredentials && (
