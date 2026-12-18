@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
+import { useCart } from "@/features/cart/hooks/useCart";
 import { useShippingCalculation } from "../context/ShippingCalculationContext";
 import { useCheckoutSelection } from "./useCheckoutSelection";
+
 import type { ShippingOption } from "@/features/shipping/model/types/shipping.types";
 import type {
   CheckoutFormInput,
@@ -16,23 +18,29 @@ function parseAmount(value: unknown): number | null {
 
   const amount = Number(value);
 
-  if (!Number.isFinite(amount) || amount < 0) {
-    return null;
-  }
-
-  return amount;
+  return Number.isFinite(amount) && amount >= 0
+    ? amount
+    : null;
 }
 
 export function useShippingSelection() {
-  const {
-    watch,
-    setValue,
-  } = useFormContext<
+  const { control, setValue, getValues } = useFormContext<
     CheckoutFormInput,
     unknown,
     CheckoutFormValues
   >();
 
+  const currentCityId = useWatch({
+    control,
+    name: "city_id",
+  });
+
+  const selectedShippingId = useWatch({
+    control,
+    name: "shipping_rate_id",
+  });
+
+  const { cartItems } = useCart();
   const { selectedItems } = useCheckoutSelection();
 
   const {
@@ -45,9 +53,6 @@ export function useShippingSelection() {
     useState<number | null>(null);
 
   const requestId = useRef(0);
-
-  const currentCityId = watch("city_id");
-  const selectedShippingId = watch("shipping_rate_id");
 
   const clearPaymentFields = useCallback(() => {
     setValue("payment_gateway_id", "", {
@@ -101,11 +106,7 @@ export function useShippingSelection() {
         option.shipping_rate_id ?? option.id
       );
 
-      // التحقق من رقم شركة الشحن.
-      if (
-        !Number.isSafeInteger(targetRateId) ||
-        targetRateId <= 0
-      ) {
+      if (!Number.isSafeInteger(targetRateId) || targetRateId <= 0) {
         clearShippingSelection();
         return;
       }
@@ -122,18 +123,23 @@ export function useShippingSelection() {
 
       const cityId = Number(currentCityId);
 
-      if (
-        !Number.isSafeInteger(cityId) ||
-        cityId <= 0
-      ) {
+      if (!Number.isSafeInteger(cityId) || cityId <= 0) {
         clearShippingSelection();
         return;
       }
 
-      const items = selectedItems.map((item) => ({
-        product_variant_id: Number(item.product_variant_id),
-        quantity: Number(item.quantity),
-      }));
+      // selectedItems يحتوي على IDs فقط.
+      // بيانات الكمية تأتي من السلة الأساسية.
+      const selectedIds = new Set(selectedItems.map(Number));
+
+      const items = cartItems
+        .filter((item) =>
+          selectedIds.has(Number(item.product_variant_id))
+        )
+        .map((item) => ({
+          product_variant_id: Number(item.product_variant_id),
+          quantity: Number(item.quantity),
+        }));
 
       const hasInvalidItems = items.some(
         (item) =>
@@ -167,11 +173,21 @@ export function useShippingSelection() {
         shouldValidate: true,
       });
 
-      const calculation = await calculateShipping({
-        city_id: cityId,
-        shipping_rate_id: targetRateId,
-        items,
-      });
+      let calculation;
+
+      try {
+        calculation = await calculateShipping({
+          city_id: cityId,
+          shipping_rate_id: targetRateId,
+          items,
+        });
+      } catch {
+        if (currentRequestId === requestId.current) {
+          clearShippingSelection();
+        }
+
+        return;
+      }
 
       // تجاهل نتيجة طلب قديم.
       if (currentRequestId !== requestId.current) {
@@ -180,19 +196,20 @@ export function useShippingSelection() {
 
       // التأكد أن المدينة والشحن لم يتغيرا أثناء الحساب.
       const isCurrentSelection =
-        Number(watch("city_id")) === cityId &&
-        Number(watch("shipping_rate_id")) === targetRateId;
+        Number(getValues("city_id")) === cityId &&
+        Number(getValues("shipping_rate_id")) === targetRateId;
 
       if (!isCurrentSelection) {
         return;
       }
 
-      if (!calculation || !calculation.allowed) {
+      if (!calculation?.allowed) {
         clearShippingSelection();
         return;
       }
 
-      const customerShippingCost = calculation.customer_shipping_cost;
+      const customerShippingCost =
+        calculation.customer_shipping_cost;
 
       const fee = parseAmount(customerShippingCost?.amount);
       const currency = customerShippingCost?.currency;
@@ -229,9 +246,10 @@ export function useShippingSelection() {
       selectedShippingId,
       currentCityId,
       selectedItems,
+      cartItems,
       calculateShipping,
       setValue,
-      watch,
+      getValues,
     ]
   );
 

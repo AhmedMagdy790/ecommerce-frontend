@@ -1,50 +1,50 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { usePaymentGateways } from "./usePaymentGateways";
-import { useShippingCalculation } from "../context/ShippingCalculationContext";
 import { useCheckoutSelection } from "./useCheckoutSelection";
+import { useShippingCalculation } from "../context/ShippingCalculationContext";
+
+import { useCart } from "@/features/cart/hooks/useCart";
 
 import type {
   CheckoutFormInput,
   CheckoutFormValues,
 } from "../types/checkout";
 
-
 function parseAmount(value: unknown): number | null {
-  if (
-    value == null ||
-    String(value).trim() === ""
-  ) {
+  if (value == null || String(value).trim() === "") {
     return null;
   }
 
   const amount = Number(value);
 
-  if (!Number.isFinite(amount) || amount < 0) {
-    return null;
-  }
-
-  return amount;
+  return Number.isFinite(amount) && amount >= 0
+    ? amount
+    : null;
 }
 
 export function usePaymentSelection() {
-  const {
-    watch,
-    setValue,
-    getValues,
-  } = useFormContext<
+  const { control, setValue, getValues } = useFormContext<
     CheckoutFormInput,
     unknown,
     CheckoutFormValues
   >();
 
-  const {
-    gateways,
-    loading,
-    error,
-  } = usePaymentGateways(watch("country_id"));
+  const countryId = useWatch({ control, name: "country_id" });
+  const cityId = useWatch({ control, name: "city_id" });
+  const shippingRateId = useWatch({
+    control,
+    name: "shipping_rate_id",
+  });
+  const watchedGatewayId = useWatch({
+    control,
+    name: "payment_gateway_id",
+  });
 
+  const { gateways, loading, error } = usePaymentGateways(countryId);
+
+  const { cartItems } = useCart();
   const { selectedItems } = useCheckoutSelection();
 
   const {
@@ -54,10 +54,6 @@ export function usePaymentSelection() {
   } = useShippingCalculation();
 
   const paymentRequestId = useRef(0);
-
-  const currentCityId = watch("city_id");
-  const selectedShippingId = watch("shipping_rate_id");
-  const watchedGatewayId = watch("payment_gateway_id");
 
   const selectedGatewayId =
     typeof watchedGatewayId === "string" ||
@@ -74,7 +70,6 @@ export function usePaymentSelection() {
     setValue("payment_gateway_slug", "");
     setValue("payment_fee", 0);
     setValue("cod_fee", 0);
-    setValue("shipping_cost", 0);
 
     setValue("payment_gateway_id", "", {
       shouldValidate: true,
@@ -83,25 +78,16 @@ export function usePaymentSelection() {
   }, [cancelCalculation, setValue]);
 
   const handlePaymentChange = useCallback(
-    async (
-      gatewayIdOption: string | number | null | undefined
-    ) => {
+    async (gatewayIdOption: string | number | null | undefined) => {
       const currentRequestId = ++paymentRequestId.current;
 
-      // إلغاء الحساب السابق قبل بدء الحساب الجديد.
-      cancelCalculation();
-
-      if (
-        gatewayIdOption == null ||
-        gatewayIdOption === ""
-      ) {
+      if (gatewayIdOption == null || gatewayIdOption === "") {
         clearPaymentSelection();
         return;
       }
 
       const selectedGateway = gateways.find(
-        (gateway) =>
-          String(gateway.id) === String(gatewayIdOption)
+        (gateway) => String(gateway.id) === String(gatewayIdOption)
       );
 
       if (!selectedGateway) {
@@ -110,25 +96,31 @@ export function usePaymentSelection() {
       }
 
       const gatewayId = Number(selectedGateway.id);
-      const cityId = Number(currentCityId);
-      const shippingRateId = Number(selectedShippingId);
+      const targetCityId = Number(cityId);
+      const targetShippingRateId = Number(shippingRateId);
 
       if (
         !Number.isSafeInteger(gatewayId) ||
         gatewayId <= 0 ||
-        !Number.isSafeInteger(cityId) ||
-        cityId <= 0 ||
-        !Number.isSafeInteger(shippingRateId) ||
-        shippingRateId <= 0
+        !Number.isSafeInteger(targetCityId) ||
+        targetCityId <= 0 ||
+        !Number.isSafeInteger(targetShippingRateId) ||
+        targetShippingRateId <= 0
       ) {
         clearPaymentSelection();
         return;
       }
 
-      const items = selectedItems.map((item) => ({
-        product_variant_id: Number(item.product_variant_id),
-        quantity: Number(item.quantity),
-      }));
+      const selectedIds = new Set(selectedItems.map(Number));
+
+      const items = cartItems
+        .filter((item) =>
+          selectedIds.has(Number(item.product_variant_id))
+        )
+        .map((item) => ({
+          product_variant_id: Number(item.product_variant_id),
+          quantity: Number(item.quantity),
+        }));
 
       const hasInvalidItems = items.some(
         (item) =>
@@ -143,7 +135,6 @@ export function usePaymentSelection() {
         return;
       }
 
-      // تحديث الاختيار ومسح رسوم الحساب السابق.
       setValue("payment_gateway_id", gatewayId, {
         shouldValidate: true,
         shouldDirty: true,
@@ -153,32 +144,40 @@ export function usePaymentSelection() {
       setValue("payment_method_name", selectedGateway.name);
       setValue("payment_gateway_slug", selectedGateway.slug);
 
-      setValue("shipping_cost", 0);
       setValue("payment_fee", 0);
       setValue("cod_fee", 0);
 
-      const calculation = await calculateShipping({
-        city_id: cityId,
-        shipping_rate_id: shippingRateId,
-        items,
-        payment_gateway_id: gatewayId,
-      });
+      let calculation;
 
-      // تجاهل نتيجة أي طلب قديم.
+      try {
+        calculation = await calculateShipping({
+          city_id: targetCityId,
+          shipping_rate_id: targetShippingRateId,
+          items,
+          payment_gateway_id: gatewayId,
+        });
+      } catch {
+        if (currentRequestId === paymentRequestId.current) {
+          clearPaymentSelection();
+        }
+
+        return;
+      }
+
       if (currentRequestId !== paymentRequestId.current) {
         return;
       }
 
       const isCurrentSelection =
         Number(getValues("payment_gateway_id")) === gatewayId &&
-        Number(getValues("city_id")) === cityId &&
-        Number(getValues("shipping_rate_id")) === shippingRateId;
+        Number(getValues("city_id")) === targetCityId &&
+        Number(getValues("shipping_rate_id")) === targetShippingRateId;
 
       if (!isCurrentSelection) {
         return;
       }
 
-      if (!calculation || !calculation.allowed) {
+      if (!calculation?.allowed) {
         clearPaymentSelection();
         return;
       }
@@ -187,13 +186,8 @@ export function usePaymentSelection() {
         calculation.customer_shipping_cost?.amount
       );
 
-      const codFee = parseAmount(
-        calculation.cod_fee?.amount
-      );
-
-      const paymentFee = parseAmount(
-        calculation.payment_fee?.amount
-      );
+      const codFee = parseAmount(calculation.cod_fee?.amount);
+      const paymentFee = parseAmount(calculation.payment_fee?.amount);
 
       if (
         shippingCost === null ||
@@ -220,19 +214,18 @@ export function usePaymentSelection() {
       });
     },
     [
-      cancelCalculation,
-      clearPaymentSelection,
       gateways,
-      currentCityId,
-      selectedShippingId,
+      cityId,
+      shippingRateId,
       selectedItems,
+      cartItems,
       calculateShipping,
+      clearPaymentSelection,
       getValues,
       setValue,
     ]
   );
 
-  // إلغاء الطلب عند إزالة الـ Hook من الشجرة.
   useEffect(() => {
     return () => {
       paymentRequestId.current++;

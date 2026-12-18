@@ -9,12 +9,29 @@ import { useCartCalculations } from "@/hooks/useCartCalculations";
 import { useCart } from "../../features/cart/hooks/useCart";
 import { Container } from "@/shared/components/layout/Container";
 import { useAuth } from "@/hooks/useAuth";
-import { useCartStore } from "@/features/cart/model/store/cart.store";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { useCheckoutSelection } from "@/features/checkout/hooks/useCheckoutSelection";
+import useGuestCartSync from "@/features/cart/hooks/useGuestCartSync";
 
 export default function CartPage() {
   const { t } = useTranslation("cart");
   const { isRTL } = useLang();
   const { loading: lodingAuth } = useAuth();
+
+  const {
+    retry: handleRetrySync,
+    isSyncing,
+    syncError,
+    hasGuestCart,
+  } = useGuestCartSync();
+
+
+  const {
+    selectedItems,
+    toggleAll,
+    clearSelection,
+    removeItem
+  } = useCheckoutSelection();
 
   const {
     cartItems,
@@ -28,19 +45,41 @@ export default function CartPage() {
     isClearing,
   } = useCart();
 
-  const { subtotal, shipping, tax, total, discount } = useCartCalculations(cartItems || []);
+  const selectedIds = new Set(selectedItems);
 
-  const isCartSyncing = useCartStore(
-    (state) => state.isSyncing
+  const allSelected =
+    cartItems.length > 0 &&
+    cartItems.every((item) =>
+      selectedIds.has(Number(item.product_variant_id))
+    );
+
+  const selectedCartItems = cartItems.filter((item) =>
+    selectedIds.has(Number(item.product_variant_id))
   );
 
-  const pendingMerge = useCartStore(
-    (state) => state.pendingMerge
+  const {
+    subtotal,
+    shipping,
+    tax,
+    total,
+    discount,
+  } = useCartCalculations(selectedCartItems);
+
+  const handleToggleAll = () => {
+    if (allSelected) {
+      clearSelection();
+    } else {
+      toggleAll(
+        cartItems.map((item) => item.product_variant_id)
+      );
+    }
+  };
+
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated
   );
 
-  const retryGuestCartSync = useCartStore(
-    (state) => state.requestGuestCartSyncRetry
-  );
+  const isCartSyncing = isSyncing;
 
   const fontFamilyStyle = {
     fontFamily: isRTL ? "var(--font-arabic)" : "var(--font-sans)",
@@ -68,6 +107,7 @@ export default function CartPage() {
 
     if (item.quantity <= 1) {
       await removeFromCart(item.product_variant_id);
+      removeItem(item.product_variant_id);
       return;
     }
 
@@ -79,10 +119,12 @@ export default function CartPage() {
 
   const handleRemove = async (productVariantId: number | string) => {
     await removeFromCart(productVariantId);
+    removeItem(productVariantId);
   };
 
   const handleClearCart = async () => {
     await clearCart();
+    clearSelection();
   };
 
   if (
@@ -142,15 +184,17 @@ export default function CartPage() {
           </div>
 
           {/* Sync Retry Banner */}
-          {pendingMerge && !isCartSyncing && (
+          {isAuthenticated && hasGuestCart && !isCartSyncing && (
             <div className="mb-6 flex flex-col gap-3 rounded-panel border border-border bg-surface-secondary p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-semibold text-text-primary" style={fontFamilyStyle}>
-                  {t("sync.failedTitle", { defaultValue: "Cart synchronization failed" })}
+                  {t("sync.failedTitle", {
+                    defaultValue: "Cart synchronization failed",
+                  })}
                 </p>
 
                 <p className="mt-1 text-sm text-text-secondary" style={fontFamilyStyle}>
-                  {t("sync.failedDescription", {
+                  {syncError || t("sync.failedDescription", {
                     defaultValue: "Your cart is saved. Please try syncing again.",
                   })}
                 </p>
@@ -158,8 +202,8 @@ export default function CartPage() {
 
               <button
                 type="button"
-                onClick={retryGuestCartSync}
-                disabled={isCartSyncing}
+                onClick={handleRetrySync}
+                disabled={isSyncing}
                 style={fontFamilyStyle}
                 className="inline-flex h-10 items-center justify-center rounded-card bg-primary px-5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -189,6 +233,25 @@ export default function CartPage() {
             {(isAdding || isUpdating || isRemoving || isClearing) && (
               <div className="absolute inset-0 bg-black/5 dark:bg-white/5 z-10 rounded-panel transition-all backdrop-blur-[1px]" />
             )}
+
+            <div className="mb-4 flex items-center justify-between">
+              <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={handleToggleAll}
+                  className="size-4 accent-primary"
+                />
+
+                {isRTL ? "تحديد كل المنتجات" : "Select all items"}
+              </label>
+
+              <span className="text-sm text-text-secondary">
+                {isRTL
+                  ? `${selectedItems.length} منتجات محددة`
+                  : `${selectedItems.length} selected`}
+              </span>
+            </div>
 
             <CartList
               items={cartItems}
