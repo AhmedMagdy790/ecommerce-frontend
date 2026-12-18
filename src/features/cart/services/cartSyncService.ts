@@ -5,7 +5,6 @@ import type { ICartItem } from "@/features/cart/model/types/cart.types";
 import { getErrorMessage } from "@/shared/utils/handleServerError";
 import { AppError } from "@/shared/errors/app-error";
 import { ERROR_CODES } from "@/shared/errors/error-codes";
-import { useCheckoutSelectionStore } from "@/features/checkout/model/store/checkout-selection.store";
 
 let syncPromise: {
   key: string;
@@ -84,14 +83,6 @@ export async function ensureGuestCartSynced(
       useCartStore.getState().completeGuestCartMerge();
       lastFailedAttempt = null;
 
-      const selection = useCheckoutSelectionStore.getState();
-      for (const item of mergedCart) {
-        if (selection.isSelected(item.product_variant_id)) {
-          selection.updateQuantity(item.product_variant_id, item.quantity);
-        }
-      }
-      lastFailedAttempt = null;
-
       return mergedCart;
     } catch (error) {
       if (isCurrentOperation()) {
@@ -106,12 +97,9 @@ export async function ensureGuestCartSynced(
 
       throw error;
     } finally {
-      if (isCurrentOperation()) {
-        useCartStore.getState().setIsSyncing(false);
-      }
-
       if (syncPromise?.key === key) {
         syncPromise = null;
+        useCartStore.getState().setIsSyncing(false);
       }
     }
   })();

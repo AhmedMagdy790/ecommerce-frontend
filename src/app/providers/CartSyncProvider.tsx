@@ -44,6 +44,8 @@ export const CartSyncProvider = ({
           retryGuestCartSync
         );
 
+        if (cancelled) return;
+
         const currentAuth = useAuthStore.getState();
 
         if (
