@@ -66,15 +66,14 @@ export function getErrorMessage(
     const message = error.response?.data?.message;
     const serverError = error.response?.data?.error;
 
-    if (typeof message === "string" && message.trim()) {
-      return message;
-    }
-
-    if (typeof serverError === "string" && serverError.trim()) {
-      return serverError;
-    }
+    if (typeof message === "string" && message.trim()) return message;
+    if (typeof serverError === "string" && serverError.trim()) return serverError;
 
     return fallbackMessage;
+  }
+
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
   }
 
   return fallbackMessage;

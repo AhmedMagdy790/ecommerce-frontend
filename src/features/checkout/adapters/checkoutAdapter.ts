@@ -1,9 +1,7 @@
-import type { CartItemData } from "@/features/cart/model/types/cart.types";
 import type { CheckoutFormValues } from "../types/checkout";
 
 export function mapCheckoutPayload(
   data: Omit<CheckoutFormValues, "idempotency_key">,
-  cartItems: CartItemData[],
   idempotencyKey: string
 ) {
   return {
@@ -24,9 +22,9 @@ export function mapCheckoutPayload(
     coupon_code: data.coupon_code,
     notes: data.notes,
 
-    items: cartItems.map((item) => ({
+    items: data.items.map((item) => ({
       product_variant_id: Number(item.product_variant_id),
-      quantity: item.quantity,
+      quantity: Number(item.quantity),
     })),
   };
 }

@@ -20,14 +20,35 @@ import { OrderSkeleton } from "@/features/order/components/OrderSkeleton";
 import { mapOrderToViewModel } from "./utils/order.mapper";
 import { Container } from "@/shared/components/layout/Container";
 import { useLang } from "@/shared/context/LanguageContext";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useCheckoutSelectionStore } from "@/features/checkout/model/store/checkout-selection.store";
+import { useCartStore } from "@/features/cart/model/store/cart.store";
 
 export default function OrderSuccessPage() {
   const { t } = useTranslation("order");
   const { isRTL, lang } = useLang();
   const { id } = useParams();
-
+  const queryClient = useQueryClient();
   const isValidId = Boolean(id && id.trim() !== "");
   const { order: rawOrder, isLoading, error } = useOrderById(isValidId ? id : undefined);
+
+
+  useEffect(() => {
+    if (isLoading || !rawOrder || error) return;
+
+    const selection = useCheckoutSelectionStore.getState();
+    const ids = selection.selectedItems;
+
+    if (ids.length === 0) return;
+
+    useCartStore.getState().removeItems(ids);
+    selection.clearSelection();
+
+    void queryClient.invalidateQueries({
+      queryKey: ["cart"],
+    });
+  }, [isLoading, rawOrder, error, queryClient]);
 
   if (isLoading) {
     return <OrderSkeleton />;

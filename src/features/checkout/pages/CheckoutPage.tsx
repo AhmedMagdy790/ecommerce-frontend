@@ -29,10 +29,11 @@ export default function CheckoutPage() {
     setStep,
   } = useCheckoutStep(methods.trigger);
 
+
   const {
     submit,
     loading,
-    error,
+    error
   } = useCheckoutSubmit();
 
   const onSubmitHandler = methods.handleSubmit(
