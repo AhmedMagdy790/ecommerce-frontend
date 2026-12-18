@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
 
 import {
@@ -11,15 +11,14 @@ import { useTranslation } from "react-i18next";
 
 import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
 import { useCartStore } from "@/features/cart/model/store/cart.store";
+import { useCheckoutSelectionStore } from "@/features/checkout/model/store/checkout-selection.store";
 
 import type {
   AddToCartInput,
-  CartItemData,
   ICartItem,
 } from "@/features/cart/model/types/cart.types";
 
 import cartService from "@/features/cart/services/cartService";
-import { useCheckoutSelectionStore } from "@/features/checkout/model/store/checkout-selection.store";
 
 export const CART_QUERY_KEY = ["cart"];
 
@@ -27,55 +26,35 @@ export function useCart() {
   const queryClient = useQueryClient();
 
   const user = useAuthStore((state) => state.user);
-  const isInitialized = useAuthStore(
-    (state) => state.isInitialized
-  );
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+
   const { t } = useTranslation("cart");
 
   const isAuthenticated = !!user;
 
-  // Guest Cart - Zustand
+  // Guest cart
   const guestCartItems = useCartStore((state) => state.items);
   const guestAddToCart = useCartStore((state) => state.addToCart);
-  const guestUpdateQuantity = useCartStore(
-    (state) => state.updateQuantity
-  );
-  const guestRemoveFromCart = useCartStore(
-    (state) => state.removeFromCart
-  );
+  const guestUpdateQuantity = useCartStore((state) => state.updateQuantity);
+  const guestRemoveFromCart = useCartStore((state) => state.removeFromCart);
   const guestClearCart = useCartStore((state) => state.clearCart);
-  const guestTotalItems = useCartStore(
-    (state) => state.getTotalItems
-  );
+  const guestTotalItems = useCartStore((state) => state.getTotalItems);
 
   const guestToken = useCartStore((state) => state.guestToken);
   const getOrCreateGuestToken = useCartStore(
     (state) => state.getOrCreateGuestToken
   );
+  const isCartSyncing = useCartStore((state) => state.isSyncing);
 
   useEffect(() => {
     if (isInitialized && !isAuthenticated && !guestToken) {
       getOrCreateGuestToken();
     }
-  }, [
-    isInitialized,
-    isAuthenticated,
-    guestToken,
-    getOrCreateGuestToken,
-  ]);
+  }, [isInitialized, isAuthenticated, guestToken, getOrCreateGuestToken]);
 
-  // Each authenticated user has an independent cart cache.
-  const cartQueryKey = useMemo(
-    () =>
-      isAuthenticated
-        ? [...CART_QUERY_KEY, "user", user?.id]
-        : [...CART_QUERY_KEY, "guest", guestToken],
-    [isAuthenticated, user?.id, guestToken]
-  );
-
-  const isCartSyncing = useCartStore(
-    (state) => state.isSyncing
-  );
+  const cartQueryKey = isAuthenticated
+    ? [...CART_QUERY_KEY, "user", user.id]
+    : [...CART_QUERY_KEY, "guest", guestToken];
 
   const {
     data: serverCartItems = [],
@@ -86,7 +65,7 @@ export function useCart() {
     error,
   } = useQuery<ICartItem[]>({
     queryKey: cartQueryKey,
-    queryFn: () => cartService.getCartItems(),
+    queryFn: cartService.getCartItems,
     enabled:
       isInitialized &&
       (isAuthenticated || !!guestToken) &&
@@ -94,18 +73,22 @@ export function useCart() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const cartItems: CartItemData[] = isAuthenticated
-    ? serverCartItems
-    : guestCartItems;
+  const cartItems = isAuthenticated ? serverCartItems : guestCartItems;
 
   const totalItems = isAuthenticated
-    ? serverCartItems.reduce(
+    ? cartItems.reduce(
         (total, item) => total + Number(item.quantity || 0),
         0
       )
     : guestTotalItems();
 
-  // Add to cart - Optimistic Update
+  const findServerCartItem = (variantId: number | string) =>
+    serverCartItems.find(
+      (item) =>
+        Number(item.product_variant_id) === Number(variantId)
+    );
+
+  // Add to cart
   const addToCartMutation = useMutation({
     mutationFn: (data: AddToCartInput) =>
       cartService.addToCart({
@@ -114,9 +97,7 @@ export function useCart() {
       }),
 
     onMutate: async (data) => {
-      await queryClient.cancelQueries({
-        queryKey: cartQueryKey,
-      });
+      await queryClient.cancelQueries({ queryKey: cartQueryKey });
 
       const previousCart =
         queryClient.getQueryData<ICartItem[]>(cartQueryKey) ?? [];
@@ -173,36 +154,32 @@ export function useCart() {
       queryClient.setQueryData<ICartItem[]>(
         cartQueryKey,
         (currentCart = []) => {
-          const existingIndex = currentCart.findIndex(
+          const exists = currentCart.some(
             (item) =>
               Number(item.product_variant_id) ===
               Number(addedItem.product_variant_id)
           );
 
-          if (existingIndex === -1) {
-            return [...currentCart, addedItem];
-          }
-
-          return currentCart.map((item, index) =>
-            index === existingIndex ? addedItem : item
-          );
+          return exists
+            ? currentCart.map((item) =>
+                Number(item.product_variant_id) ===
+                Number(addedItem.product_variant_id)
+                  ? addedItem
+                  : item
+              )
+            : [...currentCart, addedItem];
         }
       );
     },
 
     onError: (_error, _variables, context) => {
       if (context?.previousCart !== undefined) {
-        queryClient.setQueryData(
-          cartQueryKey,
-          context.previousCart
-        );
+        queryClient.setQueryData(cartQueryKey, context.previousCart);
       }
     },
 
     onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: cartQueryKey,
-      });
+      void queryClient.invalidateQueries({ queryKey: cartQueryKey });
     },
   });
 
@@ -217,13 +194,15 @@ export function useCart() {
     if (!isAuthenticated) {
       guestAddToCart(data);
 
-      void cartService.addToCart({
-        product_variant_id: data.product_variant_id,
-        quantity: data.quantity,
-      }).catch((error) => {
-        console.error("[CART] Guest add failed:", error);
-        toast.error(t("addError"));
-      });
+      void cartService
+        .addToCart({
+          product_variant_id: data.product_variant_id,
+          quantity: data.quantity,
+        })
+        .catch((error) => {
+          console.error("[CART] Guest add failed:", error);
+          toast.error(t("addError"));
+        });
 
       return true;
     }
@@ -236,7 +215,6 @@ export function useCart() {
     }
   };
 
-
   // Update quantity
   const updateQuantityMutation = useMutation({
     mutationFn: ({
@@ -248,9 +226,7 @@ export function useCart() {
     }) => cartService.updateQuantity(cartItemId, quantity),
 
     onMutate: async ({ cartItemId, quantity }) => {
-      await queryClient.cancelQueries({
-        queryKey: cartQueryKey,
-      });
+      await queryClient.cancelQueries({ queryKey: cartQueryKey });
 
       const previousCart =
         queryClient.getQueryData<ICartItem[]>(cartQueryKey);
@@ -259,9 +235,7 @@ export function useCart() {
         cartQueryKey,
         (old = []) =>
           old.map((item) =>
-            item.id === cartItemId
-              ? { ...item, quantity }
-              : item
+            item.id === cartItemId ? { ...item, quantity } : item
           )
       );
 
@@ -280,10 +254,7 @@ export function useCart() {
 
     onError: (_error, _variables, context) => {
       if (context?.previousCart !== undefined) {
-        queryClient.setQueryData(
-          cartQueryKey,
-          context.previousCart
-        );
+        queryClient.setQueryData(cartQueryKey, context.previousCart);
       }
     },
   });
@@ -297,17 +268,10 @@ export function useCart() {
   }) => {
     if (!isAuthenticated) {
       guestUpdateQuantity(id, quantity);
-
-      useCheckoutSelectionStore
-        .getState()
-        .updateQuantity(id, quantity);
       return;
     }
 
-    const serverItem = serverCartItems.find(
-      (item) =>
-        item.product_variant_id === Number(id)
-    );
+    const serverItem = findServerCartItem(id);
 
     if (!serverItem) {
       throw new Error("Cart item not found");
@@ -317,10 +281,6 @@ export function useCart() {
       cartItemId: serverItem.id,
       quantity,
     });
-
-    useCheckoutSelectionStore
-      .getState()
-      .updateQuantity(id, quantity);
   };
 
   // Remove from cart
@@ -329,17 +289,14 @@ export function useCart() {
       cartService.removeFromCart(cartItemId),
 
     onMutate: async (cartItemId) => {
-      await queryClient.cancelQueries({
-        queryKey: cartQueryKey,
-      });
+      await queryClient.cancelQueries({ queryKey: cartQueryKey });
 
       const previousCart =
         queryClient.getQueryData<ICartItem[]>(cartQueryKey);
 
       queryClient.setQueryData<ICartItem[]>(
         cartQueryKey,
-        (old = []) =>
-          old.filter((item) => item.id !== cartItemId)
+        (old = []) => old.filter((item) => item.id !== cartItemId)
       );
 
       return { previousCart };
@@ -347,37 +304,28 @@ export function useCart() {
 
     onError: (_error, _cartItemId, context) => {
       if (context?.previousCart !== undefined) {
-        queryClient.setQueryData(
-          cartQueryKey,
-          context.previousCart
-        );
+        queryClient.setQueryData(cartQueryKey, context.previousCart);
       }
     },
 
     onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: cartQueryKey,
-      });
+      void queryClient.invalidateQueries({ queryKey: cartQueryKey });
     },
   });
 
   const removeFromCart = async (
     productVariantId: number | string
   ) => {
-    if (!isAuthenticated) {
-      guestRemoveFromCart(productVariantId);
-    } else {
-      const serverItem = serverCartItems.find(
-        (item) =>
-          Number(item.product_variant_id) ===
-          Number(productVariantId)
-      );
+    if (isAuthenticated) {
+      const serverItem = findServerCartItem(productVariantId);
 
       if (!serverItem) {
         throw new Error("Cart item not found");
       }
 
       await removeFromCartMutation.mutateAsync(serverItem.id);
+    } else {
+      guestRemoveFromCart(productVariantId);
     }
 
     useCheckoutSelectionStore
@@ -387,46 +335,36 @@ export function useCart() {
 
   // Clear cart
   const clearCartMutation = useMutation({
-    mutationFn: () => cartService.clearCart(),
+    mutationFn: cartService.clearCart,
 
     onMutate: async () => {
-      await queryClient.cancelQueries({
-        queryKey: cartQueryKey,
-      });
+      await queryClient.cancelQueries({ queryKey: cartQueryKey });
 
       const previousCart =
         queryClient.getQueryData<ICartItem[]>(cartQueryKey);
 
-      queryClient.setQueryData<ICartItem[]>(
-        cartQueryKey,
-        []
-      );
+      queryClient.setQueryData<ICartItem[]>(cartQueryKey, []);
 
       return { previousCart };
     },
 
     onError: (_error, _variables, context) => {
       if (context?.previousCart !== undefined) {
-        queryClient.setQueryData(
-          cartQueryKey,
-          context.previousCart
-        );
+        queryClient.setQueryData(cartQueryKey, context.previousCart);
       }
     },
 
     onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: cartQueryKey,
-      });
+      void queryClient.invalidateQueries({ queryKey: cartQueryKey });
     },
   });
 
   const clearCart = async () => {
-    if (!isAuthenticated) {
+    if (isAuthenticated) {
+      await clearCartMutation.mutateAsync();
+    } else {
       await cartService.clearCart();
       guestClearCart();
-    } else {
-      await clearCartMutation.mutateAsync();
     }
 
     useCheckoutSelectionStore.getState().clearSelection();

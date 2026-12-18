@@ -34,7 +34,9 @@ export default function CartList({
           <CartItem
             item={item}
             isSelected={isSelected(item.product_variant_id)}
-            onToggleSelection={() => toggleItem(item)}
+            onToggleSelection={() =>
+              toggleItem(item.product_variant_id)
+            }
             onIncrease={onIncrease}
             onDecrease={onDecrease}
             onRemove={onRemove}

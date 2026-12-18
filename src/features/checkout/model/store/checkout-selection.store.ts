@@ -1,142 +1,113 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-import type { CartItemData } from "@/features/cart/model/types/cart.types";
-
-export interface CheckoutSelectionItem {
-  product_variant_id: number;
-  quantity: number;
-}
+type VariantId = number | string;
 
 interface CheckoutSelectionState {
-  selectedItems: CheckoutSelectionItem[];
+  selectedItems: number[];
+  hasHydrated: boolean;
 
-  toggleItem: (item: CartItemData) => void;
-  toggleAll: (items: CartItemData[]) => void;
+  setHasHydrated: (value: boolean) => void;
 
-  isSelected: (productVariantId: number | string) => boolean;
+  toggleItem: (id: VariantId) => void;
+  toggleAll: (ids: VariantId[]) => void;
 
-  updateQuantity: (productVariantId: number | string, quantity: number) => void;
-  removeItem: (productVariantId: number | string) => void;
+  isSelected: (id: VariantId) => boolean;
+  removeItem: (id: VariantId) => void;
 
   clearSelection: () => void;
 }
 
-function toSelectionItem(item: CartItemData): CheckoutSelectionItem {
-  return {
-    product_variant_id: Number(item.product_variant_id),
-    quantity: Number(item.quantity),
-  };
-}
+function normalizeId(id: VariantId): number | null {
+  const normalized = Number(id);
 
-function isValidItem(item: CheckoutSelectionItem): boolean {
-  return (
-    Number.isSafeInteger(item.product_variant_id) &&
-    item.product_variant_id > 0 &&
-    Number.isSafeInteger(item.quantity) &&
-    item.quantity > 0
-  );
+  return Number.isSafeInteger(normalized) && normalized > 0 ? normalized : null;
 }
 
 export const useCheckoutSelectionStore = create<CheckoutSelectionState>()(
   persist(
     (set, get) => ({
       selectedItems: [],
+      hasHydrated: false,
 
-      toggleItem: (item) => {
-        const normalizedItem = toSelectionItem(item);
-
-        if (!isValidItem(normalizedItem)) return;
-
-        const variantId = normalizedItem.product_variant_id;
+      toggleItem: (id) => {
+        const normalizedId = normalizeId(id);
+        if (normalizedId === null) return;
 
         set((state) => ({
-          selectedItems: state.selectedItems.some(
-            (selected) => selected.product_variant_id === variantId,
-          )
+          selectedItems: state.selectedItems.includes(normalizedId)
             ? state.selectedItems.filter(
-                (selected) => selected.product_variant_id !== variantId,
+                (selectedId) => selectedId !== normalizedId,
               )
-            : [...state.selectedItems, normalizedItem],
+            : [...state.selectedItems, normalizedId],
         }));
       },
 
-      toggleAll: (items) => {
-        const validItems = [
-          ...new Map<number, CheckoutSelectionItem>(
-            items
-              .map(toSelectionItem)
-              .filter(isValidItem)
-              .map((item) => [item.product_variant_id, item] as const)
-          ).values(),
+      toggleAll: (ids) => {
+        const validIds = [
+          ...new Set(
+            ids.map(normalizeId).filter((id): id is number => id !== null),
+          ),
         ];
 
-        const selectedIds = new Set(
-          get().selectedItems.map((item) => item.product_variant_id),
-        );
+        if (validIds.length === 0) return;
 
-        const allSelected =
-          validItems.length > 0 &&
-          validItems.every((item) => selectedIds.has(item.product_variant_id));
+        const selectedIds = new Set(get().selectedItems);
+
+        const allSelected = validIds.every((id) => selectedIds.has(id));
 
         set((state) => ({
           selectedItems: allSelected
-            ? state.selectedItems.filter(
-                (selected) =>
-                  !validItems.some(
-                    (item) =>
-                      item.product_variant_id === selected.product_variant_id,
-                  ),
-              )
+            ? state.selectedItems.filter((id) => !validIds.includes(id))
             : [
-                ...state.selectedItems.filter(
-                  (selected) =>
-                    !validItems.some(
-                      (item) =>
-                        item.product_variant_id === selected.product_variant_id,
-                    ),
-                ),
-                ...validItems,
+                ...state.selectedItems.filter((id) => !validIds.includes(id)),
+                ...validIds,
               ],
         }));
       },
 
-      isSelected: (productVariantId) =>
-        get().selectedItems.some(
-          (item) => item.product_variant_id === Number(productVariantId),
-        ),
+      isSelected: (id) => {
+        const normalizedId = normalizeId(id);
+        return (
+          normalizedId !== null && get().selectedItems.includes(normalizedId)
+        );
+      },
 
-      updateQuantity: (productVariantId, quantity) => {
-        if (!Number.isSafeInteger(quantity) || quantity <= 0) {
-          return;
-        }
+      removeItem: (id) => {
+        const normalizedId = normalizeId(id);
+        if (normalizedId === null) return;
 
         set((state) => ({
-          selectedItems: state.selectedItems.map((item) =>
-            item.product_variant_id === Number(productVariantId)
-              ? { ...item, quantity }
-              : item,
+          selectedItems: state.selectedItems.filter(
+            (selectedId) => selectedId !== normalizedId,
           ),
         }));
       },
 
-      removeItem: (productVariantId) =>
-        set((state) => ({
-          selectedItems: state.selectedItems.filter(
-            (item) =>
-              Number(item.product_variant_id) !==
-              Number(productVariantId)
-          ),
-        })),
+      setHasHydrated: (value) => set({ hasHydrated: value }),
 
       clearSelection: () => set({ selectedItems: [] }),
     }),
     {
       name: "checkout-selection",
+      version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        selectedItems: state.selectedItems,
-      }),
-    },
+      partialize: (state) => ({ selectedItems: state.selectedItems }),
+      migrate: (persisted: any, version) => {
+        if (version < 1 && Array.isArray(persisted?.selectedItems)) {
+          return {
+            selectedItems: persisted.selectedItems
+              .map((i: unknown) =>
+                typeof i === "object" && i !== null
+                  ? Number((i as any).product_variant_id)
+                  : Number(i),
+              )
+              .filter((n: number) => Number.isSafeInteger(n) && n > 0),
+          };
+        }
+        return persisted as any;
+      },
+      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+    }
   ),
 );

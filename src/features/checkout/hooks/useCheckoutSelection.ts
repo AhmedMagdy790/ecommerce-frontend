@@ -5,6 +5,10 @@ export function useCheckoutSelection() {
     (state) => state.selectedItems
   );
 
+  const hasHydrated = useCheckoutSelectionStore(
+    (state) => state.hasHydrated
+  );
+
   const toggleItem = useCheckoutSelectionStore(
     (state) => state.toggleItem
   );
@@ -17,10 +21,6 @@ export function useCheckoutSelection() {
     (state) => state.isSelected
   );
 
-  const updateQuantity = useCheckoutSelectionStore(
-    (state) => state.updateQuantity
-  );
-
   const removeItem = useCheckoutSelectionStore(
     (state) => state.removeItem
   );
@@ -31,10 +31,10 @@ export function useCheckoutSelection() {
 
   return {
     selectedItems,
+    hasHydrated,
     toggleItem,
     toggleAll,
     isSelected,
-    updateQuantity,
     removeItem,
     clearSelection,
     selectedCount: selectedItems.length,
