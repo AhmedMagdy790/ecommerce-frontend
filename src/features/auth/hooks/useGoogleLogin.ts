@@ -1,6 +1,6 @@
-
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useAuthStore } from "../model/store/useAuthStore";
+import { getErrorMessage } from "@/shared/utils/handleServerError";
 
 export const useGoogleLogin = () => {
     const loginWithGoogle = useAuthStore(
@@ -10,22 +10,20 @@ export const useGoogleLogin = () => {
     const [isGoogleLoading, setIsGoogleLoading] = useState(false);
     const [googleError, setGoogleError] = useState<string | null>(null);
 
-    const handleGoogleCredential = async (credential: string) => {
+    const handleGoogleCredential = useCallback(async (credential: string) => {
         setGoogleError(null);
         setIsGoogleLoading(true);
 
         try {
             await loginWithGoogle(credential);
-        } catch (error: any) {
-            const message =
-                error?.response?.data?.message ||
-                "Google login failed. Please try again.";
-
-            setGoogleError(message);
+        } catch (error: unknown) {
+            setGoogleError(
+                getErrorMessage(error, "Google login failed. Please try again.")
+            );
         } finally {
             setIsGoogleLoading(false);
         }
-    };
+    }, [loginWithGoogle]);
 
     return {
         handleGoogleCredential,
