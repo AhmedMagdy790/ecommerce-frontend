@@ -36,41 +36,23 @@ export const CartSyncProvider = ({
       return;
     }
 
-    let cancelled = false;
-
     const sync = async () => {
       try {
-        const mergedCart = await ensureGuestCartSynced(
-          retryGuestCartSync
-        );
-
-        if (cancelled) return;
+        const mergedCart = await ensureGuestCartSynced(retryGuestCartSync);
 
         const currentAuth = useAuthStore.getState();
-
-        if (
-          !currentAuth.isAuthenticated ||
-          currentAuth.user?.id !== userId
-        ) {
+        if (!currentAuth.isAuthenticated || currentAuth.user?.id !== userId) {
           return;
         }
 
-        queryClient.setQueryData<ICartItem[]>(
-          ["cart", "user", userId],
-          mergedCart
-        );
+        queryClient.setQueryData<ICartItem[]>(["cart", "user", userId], mergedCart);
+        void queryClient.invalidateQueries({ queryKey: ["cart", "user", userId] });
       } catch (error) {
-        if (!cancelled) {
-          console.error("[CART SYNC] Guest cart merge failed:", error);
-        }
+        console.error("[CART SYNC] Guest cart merge failed:", error);
       }
     };
 
     void sync();
-
-    return () => {
-      cancelled = true;
-    };
   }, [
     isInitialized,
     userId,
