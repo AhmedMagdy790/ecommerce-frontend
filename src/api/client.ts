@@ -13,15 +13,16 @@ export const storeApi = {
   getCategories: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.categories.list, { params })),
   getCategoryById: <T = any>(id: string | number) => request<T>(() => axiosInstance.get(API_ENDPOINTS.categories.details(id))),
   
-  getCart: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.cart.list)),
-  mergeCart: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.cart.merge, data)),
-  addToCart: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.cart.add, data)),
-  updateCartItem: <T = unknown>(id: string | number, data: { quantity: number }) => request<T>(() => axiosInstance.put(API_ENDPOINTS.cart.update(id), data)),
-  removeFromCart: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.cart.destroy(id))),
-  clearCart: <T = any>() => request<T>(() => axiosInstance.delete(API_ENDPOINTS.cart.clear)),
-  
+  getCart: <T = any>(config?: AxiosRequestConfig) => request<T>(() =>axiosInstance.get(API_ENDPOINTS.cart.list, config)),
+
+  mergeCart: <T = any, D = Record<string, any>>(data: D,config?: AxiosRequestConfig) => request<T>(() =>axiosInstance.post(API_ENDPOINTS.cart.merge, data, config)),
+  addToCart: <T = any, D = Record<string, any>>(data: D,config?: AxiosRequestConfig) => request<T>(() =>axiosInstance.post(API_ENDPOINTS.cart.add, data, config)),
+  updateCartItem: <T = unknown>(id: string | number,data: { quantity: number },config?: AxiosRequestConfig) => request<T>(() =>axiosInstance.put(API_ENDPOINTS.cart.update(id), data, config)),
+  removeFromCart: <T = any>(id: string | number,config?: AxiosRequestConfig) => request<T>(() =>axiosInstance.delete(API_ENDPOINTS.cart.destroy(id), config)),
+  clearCart: <T = any>(config?: AxiosRequestConfig) => request<T>(() =>axiosInstance.delete(API_ENDPOINTS.cart.clear, config)),
+
   getCheckout: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.checkout.index)),
-  submitCheckout: <T = any, D = Record<string, any>>(data: D, config?: any) => request<T>(() => axiosInstance.post(API_ENDPOINTS.checkout.store, data, config)),
+  submitCheckout: <T = any, D = Record<string, any>>(data: D,config?: AxiosRequestConfig) => request<T>(() => axiosInstance.post( API_ENDPOINTS.checkout.store,data,config)),
 
   applyCoupon: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.checkout.applyCoupon, data)),
   removeCoupon: <T = any>() => request<T>(() => axiosInstance.delete(API_ENDPOINTS.checkout.removeCoupon)),
@@ -31,7 +32,19 @@ export const storeApi = {
   // Shipping
   optionsShippingAll: <T = any>() => request<T>(() => axiosInstance.get( API_ENDPOINTS.shipping.couriers)),
   optionsShipping: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post( API_ENDPOINTS.shipping.options, data)),
-  calculateShipping: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.shipping.calculate, data)),
+  calculateShipping: <T = any, D = Record<string, any>>(
+    data: D,
+    options?: { signal?: AbortSignal }
+  ) =>
+    request<T>(
+      () =>
+        axiosInstance.post(
+          API_ENDPOINTS.shipping.calculate,
+          data,
+          { signal: options?.signal }
+        ),
+      { signal: options?.signal }
+    ),
   availableRatesShipping: <T = any>(
     cityId: string | number,
     params: { weight: number; subtotal: number; payment_method?: string }) => request<T>(() => axiosInstance.get(API_ENDPOINTS.shipping.availableRates(cityId), { params })),
@@ -60,8 +73,7 @@ export const storeApi = {
     axiosInstance.post(API_ENDPOINTS.checkoutShipping, data)
   ),
 
-
-  getPaymentGateways: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.payments.getGateways, { params })),
+  getPaymentGateways: <T = any>(params?: Record<string, any>, config?: AxiosRequestConfig) => request<T>(() => axiosInstance.get(API_ENDPOINTS.payments.getGateways, {...config, params: {...config?.params, ...params }})),
   getPaypalCapture: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.payments.paypalCapture, data)),
   getStripeCheckoutStatus: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.payments.stripeStatus, data)),
 

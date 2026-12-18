@@ -7,6 +7,7 @@ import { useLang } from "@/shared/context/LanguageContext";
 
 import CartTotals from "./CartTotals";
 import CheckoutButton from "./CheckoutButton";
+import { useCheckoutSelection } from "@/features/checkout/hooks/useCheckoutSelection";
 
 interface CartSummaryProps {
   subtotal: number;
@@ -30,6 +31,7 @@ export default function CartSummary({
   const { t } = useTranslation("cart");
   const { lang, isRTL } = useLang();
   const navigate = useNavigate();
+  const { hasSelection } = useCheckoutSelection();
 
   const handleCheckout = () => {
     navigate("/checkout");
@@ -95,7 +97,7 @@ export default function CartSummary({
         <div className="border-t border-border pt-2">
           <CheckoutButton
             loading={loading}
-            disabled={loading || total <= 0}
+            disabled={loading || !hasSelection}
             onClick={handleCheckout}
           />
         </div>

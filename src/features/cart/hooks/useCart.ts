@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import toast from "react-hot-toast";
 
 import {
@@ -19,6 +19,7 @@ import type {
 } from "@/features/cart/model/types/cart.types";
 
 import cartService from "@/features/cart/services/cartService";
+import { useCheckoutSelectionStore } from "@/features/checkout/model/store/checkout-selection.store";
 
 export const CART_QUERY_KEY = ["cart"];
 
@@ -47,19 +48,40 @@ export function useCart() {
     (state) => state.getTotalItems
   );
 
+  const guestToken = useCartStore((state) => state.guestToken);
+  const getOrCreateGuestToken = useCartStore(
+    (state) => state.getOrCreateGuestToken
+  );
+
+  useEffect(() => {
+    if (isInitialized && !isAuthenticated && !guestToken) {
+      getOrCreateGuestToken();
+    }
+  }, [
+    isInitialized,
+    isAuthenticated,
+    guestToken,
+    getOrCreateGuestToken,
+  ]);
+
   // Each authenticated user has an independent cart cache.
   const cartQueryKey = useMemo(
-    () => [...CART_QUERY_KEY, user?.id],
-    [user?.id]
+    () =>
+      isAuthenticated
+        ? [...CART_QUERY_KEY, "user", user?.id]
+        : [...CART_QUERY_KEY, "guest", guestToken],
+    [isAuthenticated, user?.id, guestToken]
   );
 
   const isCartSyncing = useCartStore(
-  (state) => state.isSyncing
-);
+    (state) => state.isSyncing
+  );
 
   const {
     data: serverCartItems = [],
     isLoading: isServerCartLoading,
+    isFetching: isServerCartFetching,
+    isFetched: isServerCartFetched,
     isError,
     error,
   } = useQuery<ICartItem[]>({
@@ -67,12 +89,11 @@ export function useCart() {
     queryFn: () => cartService.getCartItems(),
     enabled:
       isInitialized &&
-      isAuthenticated &&
+      (isAuthenticated || !!guestToken) &&
       !isCartSyncing,
     staleTime: 1000 * 60 * 5,
   });
 
-  // Select the correct cart source.
   const cartItems: CartItemData[] = isAuthenticated
     ? serverCartItems
     : guestCartItems;
@@ -84,12 +105,69 @@ export function useCart() {
       )
     : guestTotalItems();
 
-  // Add to cart
+  // Add to cart - Optimistic Update
   const addToCartMutation = useMutation({
-    mutationFn: (data: {
-      product_variant_id: number | string;
-      quantity: number;
-    }) => cartService.addToCart(data),
+    mutationFn: (data: AddToCartInput) =>
+      cartService.addToCart({
+        product_variant_id: data.product_variant_id,
+        quantity: data.quantity,
+      }),
+
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({
+        queryKey: cartQueryKey,
+      });
+
+      const previousCart =
+        queryClient.getQueryData<ICartItem[]>(cartQueryKey) ?? [];
+
+      const variantId = Number(data.product_variant_id);
+
+      queryClient.setQueryData<ICartItem[]>(
+        cartQueryKey,
+        (currentCart = []) => {
+          const existingItem = currentCart.find(
+            (item) =>
+              Number(item.product_variant_id) === variantId
+          );
+
+          if (existingItem) {
+            const quantity = existingItem.quantity + data.quantity;
+
+            return currentCart.map((item) =>
+              Number(item.product_variant_id) === variantId
+                ? {
+                    ...item,
+                    quantity,
+                    item_total: quantity * item.variant.price,
+                  }
+                : item
+            );
+          }
+
+          const optimisticItem: ICartItem = {
+            id: -variantId,
+            product_variant_id: variantId,
+            quantity: data.quantity,
+            item_total: data.quantity * data.variant.price,
+            product: {
+              id: 0,
+              name: data.product.name,
+              slug: "",
+              thumbnail: data.product.thumbnail,
+            },
+            variant: {
+              ...data.variant,
+              id: variantId,
+            },
+          };
+
+          return [...currentCart, optimisticItem];
+        }
+      );
+
+      return { previousCart };
+    },
 
     onSuccess: (addedItem) => {
       queryClient.setQueryData<ICartItem[]>(
@@ -105,12 +183,26 @@ export function useCart() {
             return [...currentCart, addedItem];
           }
 
-          const updatedCart = [...currentCart];
-          updatedCart[existingIndex] = addedItem;
-
-          return updatedCart;
+          return currentCart.map((item, index) =>
+            index === existingIndex ? addedItem : item
+          );
         }
       );
+    },
+
+    onError: (_error, _variables, context) => {
+      if (context?.previousCart !== undefined) {
+        queryClient.setQueryData(
+          cartQueryKey,
+          context.previousCart
+        );
+      }
+    },
+
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: cartQueryKey,
+      });
     },
   });
 
@@ -124,17 +216,26 @@ export function useCart() {
 
     if (!isAuthenticated) {
       guestAddToCart(data);
+
+      void cartService.addToCart({
+        product_variant_id: data.product_variant_id,
+        quantity: data.quantity,
+      }).catch((error) => {
+        console.error("[CART] Guest add failed:", error);
+        toast.error(t("addError"));
+      });
+
       return true;
     }
 
-    // Send only the fields expected by Laravel.
-    await addToCartMutation.mutateAsync({
-      product_variant_id: data.product_variant_id,
-      quantity: data.quantity,
-    });
-
-    return true;
+    try {
+      await addToCartMutation.mutateAsync(data);
+      return true;
+    } catch {
+      return false;
+    }
   };
+
 
   // Update quantity
   const updateQuantityMutation = useMutation({
@@ -196,6 +297,10 @@ export function useCart() {
   }) => {
     if (!isAuthenticated) {
       guestUpdateQuantity(id, quantity);
+
+      useCheckoutSelectionStore
+        .getState()
+        .updateQuantity(id, quantity);
       return;
     }
 
@@ -212,6 +317,10 @@ export function useCart() {
       cartItemId: serverItem.id,
       quantity,
     });
+
+    useCheckoutSelectionStore
+      .getState()
+      .updateQuantity(id, quantity);
   };
 
   // Remove from cart
@@ -257,22 +366,23 @@ export function useCart() {
   ) => {
     if (!isAuthenticated) {
       guestRemoveFromCart(productVariantId);
-      return;
+    } else {
+      const serverItem = serverCartItems.find(
+        (item) =>
+          Number(item.product_variant_id) ===
+          Number(productVariantId)
+      );
+
+      if (!serverItem) {
+        throw new Error("Cart item not found");
+      }
+
+      await removeFromCartMutation.mutateAsync(serverItem.id);
     }
 
-    const serverItem = serverCartItems.find(
-      (item) =>
-        item.product_variant_id ===
-        Number(productVariantId)
-    );
-
-    if (!serverItem) {
-      throw new Error("Cart item not found");
-    }
-
-    await removeFromCartMutation.mutateAsync(
-      serverItem.id
-    );
+    useCheckoutSelectionStore
+      .getState()
+      .removeItem(productVariantId);
   };
 
   // Clear cart
@@ -313,11 +423,13 @@ export function useCart() {
 
   const clearCart = async () => {
     if (!isAuthenticated) {
+      await cartService.clearCart();
       guestClearCart();
-      return;
+    } else {
+      await clearCartMutation.mutateAsync();
     }
 
-    await clearCartMutation.mutateAsync();
+    useCheckoutSelectionStore.getState().clearSelection();
   };
 
   return {
@@ -326,10 +438,14 @@ export function useCart() {
 
     isLoading:
       !isInitialized ||
+      isCartSyncing ||
       (isAuthenticated && isServerCartLoading),
 
     isError: isAuthenticated ? isError : false,
     error: isAuthenticated ? error : null,
+
+    isFetching: isServerCartFetching,
+    isFetched: isServerCartFetched,
 
     addToCart,
     isAdding: addToCartMutation.isPending,

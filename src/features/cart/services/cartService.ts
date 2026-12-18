@@ -1,71 +1,95 @@
-// src/features/cart/services/cartService.ts
 
 import { storeApi } from "@/api/client";
 import type { SuccessApiResponse } from "@/shared/types/api.types";
-import type { CartMergePayload, ICartItem } from "../model/types/cart.types";
+import type {
+  CartMergePayload,
+  ICartItem,
+} from "../model/types/cart.types";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { useCartStore } from "../model/store/cart.store";
+
+const getGuestCartHeaders = () => {
+  if (useAuthStore.getState().isAuthenticated) {
+    return undefined;
+  }
+
+  return {
+    headers: {
+      "X-Guest-Cart-Token":
+        useCartStore.getState().getOrCreateGuestToken(),
+    },
+  };
+};
 
 export const cartService = {
-    /**
-     * Get all cart items for the authenticated user.
-     */
-    getCartItems: async (): Promise<ICartItem[]> => {
-        const response = await storeApi.getCart();
+  getCartItems: async (): Promise<ICartItem[]> => {
+    const response = await storeApi.getCart(
+      getGuestCartHeaders()
+    );
 
-        return response.data.cart_items ?? [];
-    },
+    return response.data.cart_items ?? [];
+  },
 
-    /**
-     * Merge guest cart items into the authenticated user's cart.
-     */
-    mergeCart: async (payload: CartMergePayload): Promise<ICartItem[]> => {
-        const response = await storeApi.mergeCart<
-            SuccessApiResponse<{ cart_items: ICartItem[] }>
-        >(payload);
+  mergeCart: async (
+    payload: CartMergePayload,
+    guestToken: string
+  ): Promise<ICartItem[]> => {
+    if (!guestToken) {
+      throw new Error("Guest cart token is missing.");
+    }
 
-        return response.data.cart_items ?? [];
-    },
+    const response = await storeApi.mergeCart<
+      SuccessApiResponse<{ cart_items: ICartItem[] }>
+    >(payload, {
+      headers: {
+        "X-Guest-Cart-Token": guestToken,
+      },
+    });
 
-    /**
-     * Add the requested quantity to an item variant in the cart.
-     */
-    addToCart: async (
-        payload: {
-            product_variant_id: number | string;
-            quantity: number;
-        }
-    ): Promise<ICartItem> => {
-        const response = await storeApi.addToCart(payload);
+    return response.data.cart_items ?? [];
+  },
 
-        return response.data.cart_item;
-    },
+  addToCart: async (payload: {
+    product_variant_id: number | string;
+    quantity: number;
+  }): Promise<ICartItem> => {
+    const response = await storeApi.addToCart(
+      payload,
+      getGuestCartHeaders()
+    );
 
-    /**
-     * Set the exact quantity of an existing cart item.
-     */
-    updateQuantity: async (
-        id: string | number,
-        quantity: number
-    ): Promise<ICartItem> => {
-        const response = await storeApi.updateCartItem<
-            SuccessApiResponse<{ cart_item: ICartItem }>
-        >(id, { quantity });
+    return response.data.cart_item;
+  },
 
-        return response.data.cart_item;
-    },
+  updateQuantity: async (
+    id: string | number,
+    quantity: number
+  ): Promise<ICartItem> => {
+    const response = await storeApi.updateCartItem<
+      SuccessApiResponse<{ cart_item: ICartItem }>
+    >(
+      id,
+      { quantity },
+      getGuestCartHeaders()
+    );
 
-    /**
-     * Remove a specific cart item by its ID.
-     */
-    removeFromCart: async (id: string | number): Promise<void> => {
-        await storeApi.removeFromCart(id);
-    },
+    return response.data.cart_item;
+  },
 
-    /**
-     * Clear the entire shopping cart.
-     */
-    clearCart: async (): Promise<void> => {
-        await storeApi.clearCart();
-    },
+  removeFromCart: async (
+    id: string | number
+  ): Promise<void> => {
+    await storeApi.removeFromCart(
+      id,
+      getGuestCartHeaders()
+    );
+  },
+
+  clearCart: async (): Promise<void> => {
+    await storeApi.clearCart(
+      getGuestCartHeaders()
+    );
+  },
 };
 
 export default cartService;

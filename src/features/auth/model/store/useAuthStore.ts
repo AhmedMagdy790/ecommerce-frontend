@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { authServices as authService } from "@/features/auth/api/auth.service";
+import { authServices } from "@/features/auth/api/auth.service";
 import type { AuthState as IAuthState } from "@/features/auth/types/auth.types";
 import type {
     ForgotPasswordDto,
@@ -12,9 +12,17 @@ import { broadcastAuthEvent } from "../../utils/authChannel";
 import { handleGlobalError } from "@/shared/errors/handleGlobalError";
 import type { User } from "@/features/users/model/types/user.types";
 import type { LoginCredentials } from "../types/auth.types";
+import { AppError } from "@/shared/errors/app-error";
+import { ERROR_CODES } from "@/shared/errors/error-codes";
 
 
 let refreshPromise: Promise<string> | null = null;
+
+let authOperationVersion = 0;
+
+const isCurrentAuthOperation = (version: number) =>
+  authOperationVersion === version;
+
 
 export const useAuthStore = create<IAuthState>()(
     (set, get) => ({
@@ -37,6 +45,9 @@ export const useAuthStore = create<IAuthState>()(
         setInitialized: (val: boolean) => set({ isInitialized: val }),
 
         clearAuth: () => {
+            authOperationVersion++;
+            refreshPromise = null;
+
             clearLastTokenActivity();
 
             set({
@@ -46,23 +57,32 @@ export const useAuthStore = create<IAuthState>()(
                 accessTokenExpiresAt: null,
                 lastTokenActivityAt: null,
                 isInitialized: true,
-                isLoggingOut: false,
+                isRefreshing: false,
+                isLoading: false,
             });
         },
-
-        
+                
         initializeAuth: async () => {
-            if (get().isInitialized || get().isRefreshing) {
+            if (
+                get().isInitialized ||
+                get().isRefreshing ||
+                get().isLoggingOut
+            ) {
                 return;
             }
+
+            const operationVersion = authOperationVersion;
 
             set({ isRefreshing: true });
 
             try {
-                const response = await authService.getAccessToken();
+                const response = await authServices.getAccessToken();
+
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return;
+                }
 
                 const { accessToken, expires_in } = response.data;
-
                 const expiresInSeconds = Number(expires_in);
 
                 if (
@@ -79,7 +99,12 @@ export const useAuthStore = create<IAuthState>()(
                     lastTokenActivityAt: saveLastTokenActivity(),
                 });
 
-                const meResponse = await authService.me();
+                const meResponse = await authServices.me();
+
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return;
+                }
+
                 const { user } = meResponse.data;
 
                 if (!user) {
@@ -89,11 +114,18 @@ export const useAuthStore = create<IAuthState>()(
                 set({
                     user,
                     isAuthenticated: true,
+                    isInitialized: true,
                 });
             } catch (error: unknown) {
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return;
+                }
+
                 handleGlobalError(error, {
-                  context: "auth-init"
+                    context: "auth-init",
                 });
+
+                clearLastTokenActivity();
 
                 set({
                     user: null,
@@ -102,64 +134,82 @@ export const useAuthStore = create<IAuthState>()(
                     lastTokenActivityAt: null,
                     isAuthenticated: false,
                 });
-
-                clearLastTokenActivity();
             } finally {
-                set({
-                    isInitialized: true,
-                    isRefreshing: false,
-                });
+                if (isCurrentAuthOperation(operationVersion)) {
+                    set({
+                        isInitialized: true,
+                        isRefreshing: false,
+                    });
+                }
             }
         },
        
         login: async (data: LoginCredentials) => {
+            const operationVersion = ++authOperationVersion;
+            refreshPromise = null;
+
             set({ isLoading: true });
 
             try {
-                const response = await authService.login(data);
+                const response = await authServices.login(data);
 
-                const { user, accessToken, expires_in } = response.data;
-
-                if (!accessToken || !user) {
-                    throw new Error("بيانات الدخول غير مكتملة");
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    throw new AppError(
+                        ERROR_CODES.OPERATION_CANCELLED,
+                        "Login operation was cancelled"
+                    );
                 }
 
+                const { user, accessToken, expires_in } = response.data;
+                const expiresInSeconds = Number(expires_in);
+
+                if (
+                    !accessToken ||
+                    !user ||
+                    !Number.isFinite(expiresInSeconds) ||
+                    expiresInSeconds <= 0
+                ) {
+                    throw new Error("بيانات الدخول غير مكتملة");
+                }
 
                 set({
                     accessToken,
                     user,
                     lastTokenActivityAt: saveLastTokenActivity(),
-                    accessTokenExpiresAt: getTokenExpiration(Number(expires_in)),
+                    accessTokenExpiresAt: getTokenExpiration(expiresInSeconds),
                     isAuthenticated: true,
                     isInitialized: true,
+                    isLoggingOut: false,
+                    isRefreshing: false,
                 });
 
                 broadcastAuthEvent("LOGIN");
-
-            } catch (error) {
-                set({
-                    user: null,
-                    accessToken: null,
-                    isAuthenticated: false,
-                });
-
-                throw error;
-
             } finally {
-                set({ isLoading: false });
+                if (isCurrentAuthOperation(operationVersion)) {
+                    set({ isLoading: false });
+                }
             }
         },
 
         loginWithGoogle: async (credential: string) => {
+            const operationVersion = ++authOperationVersion;
+            refreshPromise = null;
+
             set({ isLoading: true });
 
             try {
-                const response = await authService.loginWithGoogle({
+                const response = await authServices.loginWithGoogle({
                     credential,
                 });
 
-                const { user, accessToken, expires_in } = response.data;
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    throw new AppError(
+                        ERROR_CODES.OPERATION_CANCELLED,
+                        "Google login operation was cancelled"
+                    );
+                }
 
+                const { user, accessToken, expires_in } = response.data;
                 const expiresInSeconds = Number(expires_in);
 
                 if (
@@ -178,21 +228,27 @@ export const useAuthStore = create<IAuthState>()(
                     accessTokenExpiresAt: getTokenExpiration(expiresInSeconds),
                     isAuthenticated: true,
                     isInitialized: true,
+                    isLoggingOut: false,
+                    isRefreshing: false,
                 });
 
                 broadcastAuthEvent("LOGIN");
             } finally {
-                set({ isLoading: false });
+                if (isCurrentAuthOperation(operationVersion)) {
+                    set({ isLoading: false });
+                }
             }
         },
 
         logout: async () => {
+            authOperationVersion++;
+            refreshPromise = null;
             const accessToken = get().accessToken;
 
-            set({ isLoggingOut: true });
+            set({
+                isLoggingOut: true,
+            });
 
-            // Clear local authentication immediately
-            localStorage.removeItem("has_logged_in");
             clearLastTokenActivity();
 
             set({
@@ -203,55 +259,48 @@ export const useAuthStore = create<IAuthState>()(
                 isAuthenticated: false,
                 isInitialized: true,
                 isRefreshing: false,
-                isLoggingOut: false,
+                isLoading: false,
+                isLoggingOut: true,
             });
 
             broadcastAuthEvent("LOGOUT");
 
             // Revoke server session in background
             if (accessToken) {
-                void authService.logout(accessToken).catch((error) => {
+                void authServices.logout(accessToken).catch((error) => {
                     console.error("Server logout failed:", error);
                 });
             }
         },
 
         createAcount: async (data: RegisterDto) => {
+            const operationVersion = ++authOperationVersion;
+            refreshPromise = null;
+
             set({ isLoading: true });
+
             try {
-                const response = await authService.register(data);
+                await authServices.register(data);
 
-                const {
-                    user,
-                    accessToken
-                } = response.data;
-                
-                if (accessToken) {
-                    set({ accessToken });
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    throw new AppError(
+                        ERROR_CODES.OPERATION_CANCELLED,
+                        "Registration operation was cancelled"
+                    );
                 }
-                
-                if (user) {
-                    set({ user, isAuthenticated: true, isInitialized: true });
-                } else {
-                    const meResponse = await authService.me();
-
-                    const {
-                        user: fetchedUser
-                    } = meResponse.data;
-                    
-                    set({ user: fetchedUser, isAuthenticated: true, isInitialized: true });
-                }
-                return;
             } finally {
-                set({ isLoading: false });
+                if (isCurrentAuthOperation(operationVersion)) {
+                    set({ isLoading: false });
+                }
             }
         },
+
 
         forgotPassword: async (data: ForgotPasswordDto) => {
             set({ isLoading: true });
 
             try {
-                await authService.forgotPassword(data);
+                await authServices.forgotPassword(data);
             } finally {
                 set({ isLoading: false });
             }
@@ -261,7 +310,7 @@ export const useAuthStore = create<IAuthState>()(
             set({ isLoading: true });
 
             try {
-                await authService.resetPassword(data);
+                await authServices.resetPassword(data);
                 return;
             } finally {
                 set({ isLoading: false });
@@ -269,13 +318,32 @@ export const useAuthStore = create<IAuthState>()(
         },
 
         fetchUser: async () => {
-            const response = await authService.me();
-            const { user } = response.data;
+            const operationVersion = authOperationVersion;
 
-            set({
-                user,
-                isAuthenticated: true,
-            });
+            try {
+                const response = await authServices.me();
+
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return;
+                }
+
+                const { user } = response.data;
+
+                if (!user) {
+                    throw new Error("User data missing from /auth/me");
+                }
+
+                set({
+                    user,
+                    isAuthenticated: true,
+                });
+            } catch (error) {
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return;
+                }
+
+                throw error;
+            }
         },
         
         updateAccessToken: async () => {
@@ -283,10 +351,16 @@ export const useAuthStore = create<IAuthState>()(
                 return refreshPromise;
             }
 
-            const request = (async () => {
-                const response = await authService.getAccessToken();
-                const { accessToken, expires_in } = response.data;
+            const operationVersion = authOperationVersion;
 
+            const request = (async () => {
+                const response = await authServices.getAccessToken();
+
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return "";
+                }
+
+                const { accessToken, expires_in } = response.data;
                 const expiresInSeconds = Number(expires_in);
 
                 if (
@@ -300,8 +374,7 @@ export const useAuthStore = create<IAuthState>()(
                 set({
                     accessToken,
                     accessTokenExpiresAt: getTokenExpiration(expiresInSeconds),
-                    lastTokenActivityAt: saveLastTokenActivity(),
-                    isAuthenticated: true,
+                    lastTokenActivityAt: saveLastTokenActivity()
                 });
 
                 return accessToken;
@@ -318,21 +391,17 @@ export const useAuthStore = create<IAuthState>()(
             }
         },
 
+
         rotateAccessToken: async () => {
-            try {
-                const response = await authService.rotateRefresh();
+            const operationVersion = authOperationVersion;
 
-                if(response.data.refresh_updated) return true;
+            const response = await authServices.rotateRefresh();
+
+            if (!isCurrentAuthOperation(operationVersion)) {
                 return false;
-            } catch (error) {
-                set({
-                    user: null,
-                    accessToken: null,
-                    isAuthenticated: false,
-                });
-
-                throw error;
             }
+
+            return response.data.refresh_updated === true;
         },
     })
     // persist(

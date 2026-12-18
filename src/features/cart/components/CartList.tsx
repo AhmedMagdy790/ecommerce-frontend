@@ -1,6 +1,7 @@
 import type { CartItemData } from "@/features/cart/model/types/cart.types";
 import CartItem from "./CartItem";
 import { useLang } from "@/shared/context/LanguageContext";
+import { useCheckoutSelection } from "@/features/checkout/hooks/useCheckoutSelection";
 
 interface CartListProps {
   items: CartItemData[];
@@ -16,6 +17,7 @@ export default function CartList({
   onRemove,
 }: CartListProps) {
   const { isRTL } = useLang();
+  const { isSelected, toggleItem } = useCheckoutSelection();
 
   const validItems = items?.filter(Boolean) ?? [];
 
@@ -31,6 +33,8 @@ export default function CartList({
         <li key={item.product_variant_id} className="w-full">
           <CartItem
             item={item}
+            isSelected={isSelected(item.product_variant_id)}
+            onToggleSelection={() => toggleItem(item)}
             onIncrease={onIncrease}
             onDecrease={onDecrease}
             onRemove={onRemove}

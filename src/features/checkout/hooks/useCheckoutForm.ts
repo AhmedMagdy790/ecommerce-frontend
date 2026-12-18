@@ -1,18 +1,18 @@
-// src/pages/Checkout/hooks/useCheckoutForm.ts
-
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useCart } from "@/features/cart/hooks/useCart";
-import { 
-  checkoutFormSchema, 
-  type CheckoutFormValues, 
-  type CheckoutFormInput 
+
+import {
+  checkoutFormSchema,
+  type CheckoutFormValues,
+  type CheckoutFormInput,
 } from "../types/checkout";
+
 import { useRegion } from "@/shared/context/RegionContext";
+import { useCheckoutSelection } from "@/features/checkout/hooks/useCheckoutSelection";
 
 export function useCheckoutForm() {
-  const { cartItems } = useCart();
+  const { selectedItems } = useCheckoutSelection();
   const { selectedCountry, isLoading } = useRegion();
 
   const form = useForm<CheckoutFormInput, unknown, CheckoutFormValues>({
@@ -28,35 +28,36 @@ export function useCheckoutForm() {
       shipping_address: "",
       city_id: undefined,
       shipping_rate_id: undefined,
-      payment_gateway_id: undefined,
-      items: cartItems?.map((item) => ({
+      payment_gateway_id: "",
+      items: selectedItems.map((item) => ({
         product_variant_id: Number(item.product_variant_id),
-        quantity: Number(item.quantity ?? 1),
-      })) ?? [],
+        quantity: Number(item.quantity),
+      })),
       coupon_code: "",
       notes: "",
     },
   });
 
-  // Sync items when cartItems load asynchronously or change
-  useEffect(() => {
-    if (cartItems && cartItems.length > 0) {
-      const formattedItems = cartItems.map((item) => ({
-        product_variant_id: Number(item.product_variant_id),
-        quantity: Number(item.quantity ?? 1),
-      }));
-
-      form.setValue("items", formattedItems, { shouldValidate: true });
-    }
-  }, [cartItems, form]);
+  const { setValue } = form;
 
   useEffect(() => {
     if (!isLoading && selectedCountry) {
-      form.setValue("country_id", selectedCountry.id, {
+      setValue("country_id", selectedCountry.id, {
         shouldValidate: false,
       });
     }
-  }, [selectedCountry, isLoading, form]);
+  }, [selectedCountry, isLoading, setValue]);
+
+  useEffect(() => {
+    const formattedItems = selectedItems.map((item) => ({
+      product_variant_id: Number(item.product_variant_id),
+      quantity: Number(item.quantity),
+    }));
+
+    setValue("items", formattedItems, {
+      shouldValidate: true,
+    });
+  }, [selectedItems, setValue]);
 
   return form;
 }

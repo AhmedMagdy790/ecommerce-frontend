@@ -9,6 +9,7 @@ import {
 import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
 import type { User } from "@/features/users/model/types/user.types";
 import type { LoginFormData } from "@/features/auth/model/schema/loginSchema";
+import { useCartStore } from "@/features/cart/model/store/cart.store";
 
 
 export interface AuthContextType {
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: Props) {
   const fetchUser = useAuthStore((state) => state.fetchUser);
   const storeLogin = useAuthStore((state) => state.login);
   const storeLogout = useAuthStore((state) => state.logout);
+  const resetGuestCart = useCartStore((state) => state.resetGuestCart);
 
   const login = useCallback(
     async (data: LoginFormData) => {
@@ -43,8 +45,12 @@ export function AuthProvider({ children }: Props) {
   );
 
   const logout = useCallback(async () => {
-    await storeLogout();
-  }, [storeLogout]);
+    try {
+      await storeLogout();
+    } finally {
+      resetGuestCart();
+    }
+  }, [storeLogout, resetGuestCart]);
 
   const refreshUser = useCallback(async () => {
     await fetchUser();

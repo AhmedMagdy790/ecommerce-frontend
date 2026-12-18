@@ -1,40 +1,36 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-import type {
-  AddToCartInput,
-  ILocalCartItem,
-} from "../types/cart.types";
+import type { AddToCartInput, ILocalCartItem } from "../types/cart.types";
 
 interface CartState {
   items: ILocalCartItem[];
+  guestToken: string | null;
   isOpen: boolean;
   isSyncing: boolean;
   pendingMerge: PendingMerge | null;
+  syncError: string | null;
 
-  
   addToCart: (payload: AddToCartInput) => void;
-  updateQuantity: (
-    productVariantId: number | string,
-    quantity: number
-  ) => void;
+  updateQuantity: (productVariantId: number | string, quantity: number) => void;
   removeFromCart: (productVariantId: number | string) => void;
   clearCart: () => void;
   completeGuestCartMerge: () => void;
   getOrCreatePendingMerge: (userId: string | number) => PendingMerge;
   retryGuestCartSync: number;
+  setSyncError: (error: string | null) => void;
   requestGuestCartSyncRetry: () => void;
   setIsSyncing: (value: boolean) => void;
   getTotalItems: () => number;
+  getOrCreateGuestToken: () => string;
+  removeItems: (productVariantIds: number[]) => void;
+  clearGuestToken: () => void;
+  resetGuestCart: () => void;
 }
 
 export interface PendingMerge {
   mergeId: string;
   userId: string | number;
-  items: {
-    product_variant_id: number;
-    quantity: number;
-  }[];
 }
 
 export const useCartStore = create<CartState>()(
@@ -45,17 +41,37 @@ export const useCartStore = create<CartState>()(
       pendingMerge: null,
       isSyncing: false,
       retryGuestCartSync: 0,
+      guestToken: null,
+      syncError: null,
 
       requestGuestCartSyncRetry: () => {
-          set((state) => {
-              if (state.isSyncing || !state.pendingMerge) {
-                  return state;
-              }
+        set((state) => {
+          if (state.isSyncing || !state.pendingMerge) {
+            return state;
+          }
 
-              return {
-                  retryGuestCartSync: state.retryGuestCartSync + 1,
-              };
-          });
+          return {
+            retryGuestCartSync: state.retryGuestCartSync + 1,
+          };
+        });
+      },
+
+      getOrCreateGuestToken: () => {
+        const existingToken = get().guestToken;
+
+        if (existingToken) {
+          return existingToken;
+        }
+
+        const guestToken = crypto.randomUUID();
+
+        set({ guestToken });
+
+        return guestToken;
+      },
+
+      clearGuestToken: () => {
+        set({ guestToken: null });
       },
 
       addToCart: (payload) => {
@@ -74,8 +90,7 @@ export const useCartStore = create<CartState>()(
           if (state.isSyncing || state.pendingMerge) return state;
 
           const existingItem = state.items.find(
-            (item) =>
-              Number(item.product_variant_id) === variantId
+            (item) => Number(item.product_variant_id) === variantId,
           );
 
           if (existingItem) {
@@ -92,7 +107,7 @@ export const useCartStore = create<CartState>()(
                       ...item,
                       quantity: nextQuantity,
                     }
-                  : item
+                  : item,
               ),
               isOpen: true,
             };
@@ -131,7 +146,7 @@ export const useCartStore = create<CartState>()(
             items: state.items.map((item) =>
               Number(item.product_variant_id) === variantId
                 ? { ...item, quantity }
-                : item
+                : item,
             ),
           };
         });
@@ -149,8 +164,7 @@ export const useCartStore = create<CartState>()(
 
           return {
             items: state.items.filter(
-              (item) =>
-                Number(item.product_variant_id) !== variantId
+              (item) => Number(item.product_variant_id) !== variantId,
             ),
           };
         });
@@ -171,36 +185,42 @@ export const useCartStore = create<CartState>()(
         set({
           items: [],
           pendingMerge: null,
+          guestToken: null,
           isOpen: false,
+          syncError: null,
+          isSyncing: false,
+          retryGuestCartSync: 0,
+        });
+      },
+
+      removeItems: (productVariantIds) => {
+        const variantIds = new Set(productVariantIds.map(Number));
+
+        set((state) => {
+          if (state.isSyncing || state.pendingMerge) return state;
+
+          return {
+            items: state.items.filter(
+              (item) => !variantIds.has(Number(item.product_variant_id)),
+            ),
+          };
         });
       },
 
       getOrCreatePendingMerge: (userId) => {
-        const existingPendingMerge = get().pendingMerge;
+        const existing = get().pendingMerge;
 
-        if (existingPendingMerge) {
-          if (existingPendingMerge.userId !== userId) {
-            throw new Error(
-              "Pending cart merge belongs to another user."
-            );
+        if (existing) {
+          if (String(existing.userId) !== String(userId)) {
+            throw new Error("Pending cart merge belongs to another user.");
           }
 
-          return existingPendingMerge;
-        }
-
-        const currentItems = get().items;
-
-        if (currentItems.length === 0) {
-          throw new Error("Cannot merge an empty guest cart.");
+          return existing;
         }
 
         const pendingMerge: PendingMerge = {
           mergeId: crypto.randomUUID(),
           userId,
-          items: get().items.map((item) => ({
-            product_variant_id: Number(item.product_variant_id),
-            quantity: item.quantity,
-          })),
         };
 
         set({ pendingMerge });
@@ -212,19 +232,31 @@ export const useCartStore = create<CartState>()(
         set({ isSyncing: value });
       },
 
+      setSyncError: (error) => set({ syncError: error }),
+
+      resetGuestCart: () => {
+        set({
+          items: [],
+          guestToken: null,
+          pendingMerge: null,
+          isOpen: false,
+          isSyncing: false,
+          syncError: null,
+          retryGuestCartSync: 0,
+        });
+      },
+
       getTotalItems: () =>
-        get().items.reduce(
-          (total, item) => total + item.quantity,
-          0
-        ),
+        get().items.reduce((total, item) => total + item.quantity, 0),
     }),
     {
       name: "guest-cart",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         items: state.items,
-        pendingMerge: state.pendingMerge
+        pendingMerge: state.pendingMerge,
+        guestToken: state.guestToken,
       }),
-    }
-  )
+    },
+  ),
 );

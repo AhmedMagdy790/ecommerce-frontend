@@ -2,7 +2,14 @@ import { Link, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useLang } from "@/shared/context/LanguageContext";
 import LanguageSwitcher from "@/app/shell/Navbar/LanguageSwitcher";
-import { ShieldCheck, Zap, Heart, Store } from "lucide-react";
+import { ShieldCheck, Zap, Heart, Store, Loader2 } from "lucide-react";
+import { Suspense } from "react";
+
+const AuthRouteLoader = () => (
+  <div className="flex min-h-[400px] items-center justify-center">
+    <Loader2 className="h-7 w-7 animate-spin text-primary" />
+  </div>
+);
 
 export default function AuthLayout() {
   const { isRTL } = useLang();
@@ -110,7 +117,9 @@ export default function AuthLayout() {
 
         {/* Auth form */}
         <section className="mx-auto w-full max-w-md">
-          <Outlet />
+          <Suspense fallback={<AuthRouteLoader />}>
+            <Outlet />
+          </Suspense>
         </section>
       </main>
 

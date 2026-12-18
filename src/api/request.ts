@@ -2,6 +2,7 @@
 import { handleApiError } from "@/api/error";
 import toast from "react-hot-toast";
 import { requestCache } from "./cache/request-cache";
+import axios from "axios";
 
 export interface RequestOptions {
   showSuccess?: boolean;
@@ -9,6 +10,7 @@ export interface RequestOptions {
   ttlMs?: number;
   force?: boolean;
   invalidate?: string;
+  signal?: AbortSignal;
 }
 
 export const request = async <T = unknown>(
@@ -72,6 +74,13 @@ export const request = async <T = unknown>(
 
       return response.data;
     } catch (error) {
+      if (
+        options?.signal?.aborted ||
+        (axios.isCancel(error))
+      ) {
+        throw error;
+      }
+
       handleApiError(error);
       throw error;
     }

@@ -23,8 +23,6 @@ export function useAuthTabSync() {
                 useAuthStore.setState({
                     isInitialized: false,
                 });
-
-                void useAuthStore.getState().initializeAuth();
             }
         });
     }, []);

@@ -2,10 +2,6 @@ import type { Product } from "@/features/product/model/types/product.types";
 
 export interface CartMergePayload {
   merge_id: string;
-  items: {
-    product_variant_id: number;
-    quantity: number;
-  }[];
 }
 
 export type CartProduct = Pick<
@@ -28,6 +24,24 @@ export interface ICartItem {
   item_total: number;
   product: CartProduct;
   variant: CartVariantData;
+}
+
+export interface CheckoutSelectionItem {
+  product_variant_id: number;
+  quantity: number;
+
+  // بيانات عرض فقط
+  product: {
+    name: string;
+    thumbnail: string | null;
+  };
+
+  variant: {
+    sku?: string | null;
+    price: number;
+    color?: string | null;
+    size?: string | null;
+  };
 }
 
 export interface ILocalCartItem {

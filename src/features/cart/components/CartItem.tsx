@@ -6,6 +6,8 @@ import type { CartItemData } from "@/features/cart/model/types/cart.types";
 
 interface CartItemProps {
   item: CartItemData;
+  isSelected: boolean;
+  onToggleSelection: (id: number | string) => void;
   onIncrease?: (id: number | string) => void;
   onDecrease?: (id: number | string) => void;
   onRemove?: (id: number | string) => void;
@@ -13,6 +15,8 @@ interface CartItemProps {
 
 export default function CartItem({
   item,
+  isSelected,
+  onToggleSelection,
   onIncrease,
   onDecrease,
   onRemove,
@@ -39,6 +43,15 @@ export default function CartItem({
       className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-6 rounded-panel bg-surface border border-border shadow-xs gap-4 transition-all hover:border-border-hover"
     >
       <div className="flex items-center gap-4 min-w-0 flex-1">
+
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={() => onToggleSelection(variantId)}
+          aria-label={isRTL ? "اختيار المنتج للشراء" : "Select item for checkout"}
+          className="size-4 shrink-0 accent-primary cursor-pointer"
+        />
+
         <div className="w-20 h-20 shrink-0 rounded-card overflow-hidden bg-surface-secondary border border-border">
           {productImage ? (
             <img

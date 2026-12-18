@@ -1,131 +1,84 @@
-
-import {
-    useEffect,
-    useRef,
-    type ReactNode,
-} from "react";
-
+import { useEffect, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
 import { useCartStore } from "@/features/cart/model/store/cart.store";
-import cartService from "@/features/cart/services/cartService";
 import type { ICartItem } from "@/features/cart/model/types/cart.types";
+import { ensureGuestCartSynced } from "@/features/cart/services/cartSyncService";
 
 interface CartSyncProviderProps {
-    children: ReactNode;
+  children: ReactNode;
 }
 
 export const CartSyncProvider = ({
-    children,
+  children,
 }: CartSyncProviderProps) => {
-    const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
 
-    const userId = useAuthStore((state) => state.user?.id);
-    const isInitialized = useAuthStore((state) => state.isInitialized);
+  const userId = useAuthStore((state) => state.user?.id);
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated
+  );
 
-    const guestCartItems = useCartStore((state) => state.items);
-    const isSyncing = useCartStore((state) => state.isSyncing);
+  const guestToken = useCartStore((state) => state.guestToken);
+  const retryGuestCartSync = useCartStore(
+    (state) => state.retryGuestCartSync
+  );
 
-    const getOrCreatePendingMerge = useCartStore(
-        (state) => state.getOrCreatePendingMerge
-    );
+  useEffect(() => {
+    if (
+      !isInitialized ||
+      !isAuthenticated ||
+      userId == null ||
+      !guestToken
+    ) {
+      return;
+    }
 
-    const setIsSyncing = useCartStore(
-        (state) => state.setIsSyncing
-    );
+    let cancelled = false;
 
-    const completeGuestCartMerge = useCartStore(
-        (state) => state.completeGuestCartMerge
-    );
+    const sync = async () => {
+      try {
+        const mergedCart = await ensureGuestCartSynced(
+          retryGuestCartSync
+        );
 
-    const retryGuestCartSync = useCartStore(
-        (state) => state.retryGuestCartSync
-    );
+        const currentAuth = useAuthStore.getState();
 
-    // Prevent duplicate requests, including StrictMode effect replay.
-    const requestInProgress = useRef(false);
-
-    const lastAttempt = useRef<{
-        mergeId: string;
-        retryVersion: number;
-    } | null>(null);
-
-    useEffect(() => {
         if (
-            !isInitialized ||
-            userId == null ||
-            guestCartItems.length === 0 ||
-            isSyncing ||
-            requestInProgress.current
+          !currentAuth.isAuthenticated ||
+          currentAuth.user?.id !== userId
         ) {
-            return;
+          return;
         }
 
-        const syncGuestCart = async () => {
-            try {
-                const pendingMerge = getOrCreatePendingMerge(userId);
+        queryClient.setQueryData<ICartItem[]>(
+          ["cart", "user", userId],
+          mergedCart
+        );
+      } catch (error) {
+        if (!cancelled) {
+          console.error("[CART SYNC] Guest cart merge failed:", error);
+        }
+      }
+    };
 
-                // Skip only if this exact merge was already attempted
-                // with the same retry version.
-                if (
-                    lastAttempt.current?.mergeId === pendingMerge.mergeId &&
-                    lastAttempt.current?.retryVersion === retryGuestCartSync
-                ) {
-                    return;
-                }
+    void sync();
 
-                lastAttempt.current = {
-                    mergeId: pendingMerge.mergeId,
-                    retryVersion: retryGuestCartSync,
-                };
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isInitialized,
+    userId,
+    guestToken,
+    retryGuestCartSync,
+    queryClient,
+    isAuthenticated
+  ]);
 
-                requestInProgress.current = true;
-                setIsSyncing(true);
-
-                const mergedCart = await cartService.mergeCart({
-                    merge_id: pendingMerge.mergeId,
-                    items: pendingMerge.items,
-                });
-
-                // Do not update another user's cart after an account switch.
-                const currentUserId = useAuthStore.getState().user?.id;
-
-                if (currentUserId !== userId) {
-                    return;
-                }
-
-                queryClient.setQueryData<ICartItem[]>(
-                    ["cart", userId],
-                    mergedCart
-                );
-
-                completeGuestCartMerge();
-            } catch (error) {
-                console.error(
-                    "[CART SYNC] Guest cart merge failed:",
-                    error
-                );
-            } finally {
-                setIsSyncing(false);
-                requestInProgress.current = false;
-            }
-        };
-
-        void syncGuestCart();
-    }, [
-        isInitialized,
-        userId,
-        guestCartItems,
-        isSyncing,
-        retryGuestCartSync,
-        getOrCreatePendingMerge,
-        setIsSyncing,
-        completeGuestCartMerge,
-        queryClient,
-    ]);
-
-    return <>{children}</>;
+  return <>{children}</>;
 };
 
 export default CartSyncProvider;
