@@ -8,10 +8,15 @@ import {
   CreditCard,
   Mail,
   Phone,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { roundCurrency } from "@/shared/utils/currency";
+import useGuestCartSync from "@/features/cart/hooks/useGuestCartSync";
+import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { useCheckoutSelection } from "../hooks/useCheckoutSelection";
 
 interface ReviewFormProps {
   onBack: () => void;
@@ -27,6 +32,19 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
   } = useFormContext();
   const { cartItems } = useCart();
 
+  const {
+    retry,
+    isSyncing,
+    syncError,
+    hasGuestCart,
+  } = useGuestCartSync()
+
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated
+  );
+
+  const shouldSyncGuestCart = isAuthenticated && hasGuestCart;
+
   const values = watch();
 
   const currency = values.currency || "EGP";
@@ -39,20 +57,21 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
 
   const additionalCosts = roundCurrency(shippingCost + paymentFee + codFee);
 
+  const { selectedItems } = useCheckoutSelection();
+
+  const selectedIds = new Set(selectedItems.map(Number));
+
+  const selectedCartItems = cartItems.filter((item) =>
+    selectedIds.has(Number(item.product_variant_id))
+  );
+
   const subtotal = roundCurrency(
-    cartItems.reduce((sum, item) => {
-      const quantity = Number(item.quantity);
-      const unitPrice = Number(item.variant?.price ?? 0);
-
-      const itemTotal =
-        "item_total" in item
-          ? Number(item.item_total)
-          : unitPrice * quantity;
-
-      return sum + (
-        Number.isFinite(itemTotal) ? itemTotal : 0
-      );
-    }, 0)
+    selectedCartItems.reduce(
+      (sum, item) =>
+        sum +
+        Number(item.variant?.price ?? 0) * Number(item.quantity ?? 0),
+      0
+    )
   );
 
   const total = roundCurrency(
@@ -216,6 +235,38 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
         </div>
       </section>
 
+      {shouldSyncGuestCart && (
+        <div className="rounded-card border border-border bg-surface-secondary p-4">
+          {isSyncing ? (
+            <div className="flex items-center gap-3 text-sm">
+              <Loader2 size={18} className="animate-spin text-primary" />
+              <span>
+                {isRTL ? "جاري مزامنة السلة..." : "Synchronizing cart..."}
+              </span>
+            </div>
+          ) : syncError ? (
+            <div className="space-y-3">
+              <p className="text-sm text-red-600 dark:text-red-400">
+                {syncError}
+              </p>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void retry()}
+              >
+                <RefreshCw size={16} />
+                {isRTL ? "إعادة المزامنة" : "Retry synchronization"}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-text-secondary">
+              {isRTL ? "جاري تجهيز مزامنة السلة..." : "Preparing cart synchronization..."}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center justify-between pt-4 border-t border-border">
         <Button
           type="button"
@@ -229,11 +280,15 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
         <Button
           type="submit"
           onClick={onSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isSyncing || !!syncError}
         >
-          {isSubmitting
-            ? t("buttons.placingOrder")
-            : t("buttons.placeOrder")}
+          {isSyncing
+            ? (isRTL ? "جاري المزامنة..." : "Synchronizing...")
+            : syncError
+              ? (isRTL ? "أعد مزامنة السلة أولاً" : "Retry cart synchronization")
+              : isSubmitting
+                ? t("buttons.placingOrder")
+                : t("buttons.placeOrder")}
         </Button>
       </div>
     </div>

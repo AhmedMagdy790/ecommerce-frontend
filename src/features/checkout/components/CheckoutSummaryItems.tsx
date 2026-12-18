@@ -48,10 +48,7 @@ export default function CheckoutSummaryItems({
 
         const unitPrice = amount(item.variant?.price);
 
-        const itemTotal =
-          "item_total" in item
-            ? amount(item.item_total)
-            : unitPrice * quantity;
+        const itemTotal = unitPrice * quantity;
 
         const imageUrl =
           item.product?.thumbnail ?? null;

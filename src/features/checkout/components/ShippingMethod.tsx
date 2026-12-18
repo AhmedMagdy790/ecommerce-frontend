@@ -11,7 +11,7 @@ interface ShippingMethodProps {
   cityId?: number | string;
   value?: number | string | null;
   freeShippingRateId?: number | null;
-  onChange: (option: ShippingOption | null) => void;
+  onChange: (option: ShippingOption<string> | null) => void;
 }
 
 export default function ShippingMethod({

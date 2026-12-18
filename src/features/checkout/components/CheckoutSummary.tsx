@@ -1,4 +1,4 @@
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   ShoppingBag,
@@ -9,12 +9,12 @@ import {
 } from "lucide-react";
 
 import { useCart } from "@/features/cart/hooks/useCart";
-import { formatCurrency } from "@/shared/utils/currency";
+import { formatCurrency, roundCurrency } from "@/shared/utils/currency";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useRegion } from "@/shared/context/RegionContext";
 import { useShippingCalculation } from "../context/ShippingCalculationContext";
-import { roundCurrency } from "@/shared/utils/currency";
 import CheckoutSummaryItems from "./CheckoutSummaryItems";
+import { useCheckoutSelection } from "../hooks/useCheckoutSelection";
 
 interface CheckoutSummaryProps {
   loading?: boolean;
@@ -25,67 +25,71 @@ export default function CheckoutSummary({
 }: CheckoutSummaryProps) {
   const { t } = useTranslation("checkout");
   const { isRTL, lang } = useLang();
-  const { watch } = useFormContext();
+  const { control } = useFormContext();
 
-  const values = watch();
-
-  const {
-    shipping_cost = 0,
-    payment_fee = 0,
-    cod_fee = 0,
-    tax = 0,
-    discount = 0,
-    currency: formCurrency,
-  } = values;
-
-  const {
-    isCalculating,
-  } = useShippingCalculation();
-
+  const { isCalculating } = useShippingCalculation();
   const { currency: regionCurrency } = useRegion();
+  const { cartItems, isLoading: isCartLoading } = useCart();
+  const { selectedItems } = useCheckoutSelection();
+
+  const [
+    shippingCost,
+    tax,
+    discount,
+    formCurrency,
+    paymentFee,
+    codFee,
+  ] = useWatch({
+    control,
+    name: [
+      "shipping_cost",
+      "tax",
+      "discount",
+      "currency",
+      "payment_fee",
+      "cod_fee",
+    ],
+  });
+
+  const selectedIds = new Set(selectedItems.map(Number));
+
+  const selectedCartItems = cartItems.filter((item) =>
+    selectedIds.has(Number(item.product_variant_id))
+  );
 
   const currency = formCurrency || regionCurrency;
 
-  const { cartItems, isLoading: isCartLoading } = useCart();
-
-  const amount = (value: unknown) => {
+  const amount = (value: unknown): number => {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
   };
 
   const subtotal = roundCurrency(
-    cartItems.reduce((sum, item) => {
-      const quantity = Number(item.quantity);
-      const unitPrice = Number(item.variant?.price ?? 0);
-
-      const itemTotal =
-        "item_total" in item
-          ? Number(item.item_total)
-          : unitPrice * quantity;
-
-      return sum + (
-        Number.isFinite(itemTotal) ? itemTotal : 0
-      );
-    }, 0)
-  );
-
-  const taxAmount = amount(tax);
-  const discountAmount = amount(discount);
-  const shippingAmount = amount(shipping_cost);
-  const paymentFeeAmount = amount(payment_fee);
-  const codFeeAmount = amount(cod_fee);
-  const totalAmount = roundCurrency(
-    Math.max(
-      0,
-      subtotal
-        + shippingAmount
-        + taxAmount
-        + paymentFeeAmount
-        + codFeeAmount
-        - discountAmount
+    selectedCartItems.reduce(
+      (sum, item) =>
+        sum + amount(item.variant?.price) * amount(item.quantity),
+      0
     )
   );
 
+  const shippingAmount = amount(shippingCost);
+  const taxAmount = amount(tax);
+  const discountAmount = amount(discount);
+
+  const paymentFeeAmount = amount(paymentFee);
+  const codFeeAmount = amount(codFee);
+
+  const totalAmount = roundCurrency(
+    Math.max(
+      0,
+      subtotal +
+        shippingAmount +
+        taxAmount +
+        paymentFeeAmount +
+        codFeeAmount -
+        discountAmount
+    )
+  );
 
   return (
     <section
@@ -111,7 +115,7 @@ export default function CheckoutSummary({
       </div>
 
       <CheckoutSummaryItems
-        items={cartItems ?? []}
+        items={selectedCartItems}
         isLoading={isCartLoading}
         currency={currency}
       />
@@ -153,12 +157,14 @@ export default function CheckoutSummary({
       <div className="border-t border-border pt-4 space-y-2.5 text-sm">
         {/* Subtotal */}
         <div className="flex justify-between text-text-secondary">
-          <span>{t("summary.subtotal", {
-            defaultValue: lang === "ar" ? "المجموع الفرعي" : "Subtotal",
-          })}</span>
+          <span>
+            {t("summary.subtotal", {
+              defaultValue: lang === "ar" ? "المجموع الفرعي" : "Subtotal",
+            })}
+          </span>
 
           <span className="font-semibold text-text-primary">
-            {formatCurrency(amount(subtotal), currency)}
+            {formatCurrency(subtotal, currency)}
           </span>
         </div>
 
@@ -175,77 +181,66 @@ export default function CheckoutSummary({
             {isCalculating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
             ) : (
-              formatCurrency(amount(shipping_cost), currency)
+              formatCurrency(shippingAmount, currency)
             )}
           </span>
         </div>
 
-        {/* Tax */}
-        {amount(tax) > 0 && (
+        {paymentFeeAmount > 0 && (
           <div className="flex justify-between text-text-secondary">
-            <span>{t("summary.tax", {
-              defaultValue: lang === "ar" ? "الضريبة" : "Tax",
-            })}</span>
+            <span>{t("summary.paymentFee", "رسوم الدفع")}</span>
+            <span className="font-semibold text-text-primary">
+              {formatCurrency(paymentFeeAmount, currency)}
+            </span>
+          </div>
+        )}
+
+        {codFeeAmount > 0 && (
+          <div className="flex justify-between text-text-secondary">
+            <span>{t("summary.codFee", "رسوم الدفع عند الاستلام")}</span>
+            <span className="font-semibold text-text-primary">
+              {formatCurrency(codFeeAmount, currency)}
+            </span>
+          </div>
+        )}
+
+        {/* Tax */}
+        {taxAmount > 0 && (
+          <div className="flex justify-between text-text-secondary">
+            <span>
+              {t("summary.tax", {
+                defaultValue: lang === "ar" ? "الضريبة" : "Tax",
+              })}
+            </span>
 
             <span className="font-semibold text-text-primary">
-              {formatCurrency(amount(tax), currency)}
+              {formatCurrency(taxAmount, currency)}
             </span>
           </div>
         )}
 
         {/* Discount */}
-        {amount(discount) > 0 && (
+        {discountAmount > 0 && (
           <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-            <span>{t("summary.discount", {
-              defaultValue: lang === "ar" ? "الخصم" : "Discount",
-            })}</span>
+            <span>
+              {t("summary.discount", {
+                defaultValue: lang === "ar" ? "الخصم" : "Discount",
+              })}
+            </span>
 
             <span className="font-semibold">
-              -{formatCurrency(amount(discount), currency)}
-            </span>
-          </div>
-        )}
-
-        {/* Payment Fee */}
-        {amount(payment_fee) > 0 && (
-          <div className="flex justify-between text-text-secondary">
-            <span className="flex items-center gap-1.5">
-              <Receipt size={14} />
-              {t("summary.paymentFee", {
-                defaultValue: lang === "ar" ? "رسوم الدفع" : "Payment Fee",
-              })}
-            </span>
-
-            <span className="font-semibold text-text-primary">
-              {formatCurrency(amount(payment_fee), currency)}
-            </span>
-          </div>
-        )}
-
-        {/* COD Fee */}
-        {amount(cod_fee) > 0 && (
-          <div className="flex justify-between text-text-secondary">
-            <span className="flex items-center gap-1.5">
-              <Receipt size={14} />
-              {t("summary.codFee", {
-                defaultValue:
-                  lang === "ar"
-                    ? "رسوم الدفع عند الاستلام"
-                    : "Cash on Delivery Fee",
-              })}
-            </span>
-
-            <span className="font-semibold text-text-primary">
-              {formatCurrency(amount(cod_fee), currency)}
+              -{formatCurrency(discountAmount, currency)}
             </span>
           </div>
         )}
 
         {/* Total */}
         <div className="border-t border-border pt-3 flex justify-between text-base font-bold text-text-primary">
-          <span>{t("summary.total", {
-            defaultValue: lang === "ar" ? "الإجمالي الكلي" : "Total",
-          })}</span>
+          <span>
+            {t("summary.total", {
+              defaultValue: lang === "ar" ? "الإجمالي الكلي" : "Total",
+            })}
+          </span>
 
           <span className="text-primary">
             {formatCurrency(totalAmount, currency)}

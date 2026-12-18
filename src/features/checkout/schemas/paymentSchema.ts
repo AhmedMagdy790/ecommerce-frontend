@@ -1,9 +1,21 @@
-// src/pages/Checkout/schemas/paymentSchema.ts
-
 import { z } from "zod";
 
 export const paymentSchema = z.object({
-  payment_gateway_id: z.coerce.number().int().positive(),
+  payment_gateway_id: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((value) =>
+      value === "" || value === null || value === undefined
+        ? undefined
+        : Number(value)
+    )
+    .pipe(z.number().int().positive().optional()),
+
+  payment_method: z.string().optional(),
+  payment_method_name: z.string().optional(),
+  payment_gateway_slug: z.string().optional(),
+  payment_fee: z.number().nonnegative().optional(),
+  cod_fee: z.number().nonnegative().optional(),
+  shipping_cost: z.number().nonnegative().optional(),
 
   notes: z
     .string()
@@ -13,4 +25,5 @@ export const paymentSchema = z.object({
     .or(z.literal("")),
 });
 
-export type PaymentFormValues = z.infer<typeof paymentSchema>;
+export type PaymentFormInput = z.input<typeof paymentSchema>;
+export type PaymentFormValues = z.output<typeof paymentSchema>;
