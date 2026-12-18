@@ -14,6 +14,7 @@ interface CheckoutSelectionState {
 
   isSelected: (id: VariantId) => boolean;
   removeItem: (id: VariantId) => void;
+  resetSelection: () => void;
 
   clearSelection: () => void;
 }
@@ -83,6 +84,8 @@ export const useCheckoutSelectionStore = create<CheckoutSelectionState>()(
           ),
         }));
       },
+
+      resetSelection: () => set({ selectedItems: [] }),
 
       setHasHydrated: (value) => set({ hasHydrated: value }),
 
