@@ -50,6 +50,10 @@ export const request = async <T = unknown>(
     try {
       const response = await fn();
 
+      if (options?.signal?.aborted) {
+        throw new axios.CanceledError("Request was aborted");
+      }
+
       // إبطال Cache بعد نجاح العملية.
       if (options?.invalidate) {
         requestCache.clearPrefix(options.invalidate);
@@ -74,10 +78,7 @@ export const request = async <T = unknown>(
 
       return response.data;
     } catch (error) {
-      if (
-        options?.signal?.aborted ||
-        (axios.isCancel(error))
-      ) {
+      if (axios.isCancel(error) || options?.signal?.aborted) {
         throw error;
       }
 

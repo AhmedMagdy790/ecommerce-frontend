@@ -82,15 +82,6 @@ export const ShopPage: React.FC = () => {
       return;
     }
 
-    if (
-      !Number.isSafeInteger(variantId) ||
-      variantId <= 0 ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      return;
-    }
-
     try {
       await addToCart({
         product_variant_id: variantId,

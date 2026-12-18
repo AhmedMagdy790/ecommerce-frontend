@@ -16,6 +16,8 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
   const { t } = useTranslation("product");
   const { isRTL } = useLang();
 
+  const { addToCart, isAdding } = useCart();
+
   const variantsList = product.variants.list;
   const availableSizes = product.variants.sizes;
   const availableColors = product.variants.colors;
@@ -47,8 +49,6 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
     : 0;
 
   const isStockAvailable = stock > 0;
-
-  const { addToCart, isAdding } = useCart();
 
   const handleAddToCart = async (payload: {
     productId: string | number;

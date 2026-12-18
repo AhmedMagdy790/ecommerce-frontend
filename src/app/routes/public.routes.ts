@@ -7,6 +7,7 @@ import { CheckoutGuard } from "@/features/checkout/components/CheckoutGuard";
 import { AuthGuard } from "../Guard/AuthGuard";
 import CategoryRoute from "./CategoryRoute";
 import { CheckoutUpdateLock } from "@/features/checkout/components/CheckoutUpdateLock";
+import PublicErrorBoundary from "../layouts/PublicErrorBoundary";
 
 const ProductPage = lazy(() => import("@/features/product/public/pages/ProductPage"));
 const DynamicCmsPage = lazy(() => import("@/pages/CMS/DynamicPage"));
@@ -39,6 +40,7 @@ const StripeCancelPage = lazy(() =>
 export const publicRoutes: RouteObject = {
   path: "/",
   Component: UserLayout,
+  ErrorBoundary: PublicErrorBoundary,
   children: [
     { index: true, Component: DynamicCmsPage },
     { path: "shop", Component: ShopPage },
