@@ -47,6 +47,7 @@ export default function PaymentForm({
     handlePaymentChange,
   } = usePaymentSelection();
 
+
   const getGatewayIcon = (slug: string) => {
     switch (slug?.toLowerCase()) {
       case "card":

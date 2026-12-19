@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import PaymentAttemptCard from "./PaymentAttemptCard";
-import type { PaymentAttempt } from "./types";
+import type { OrderPaymentAttempt } from "@/features/order/model/types/order.resource";
 
 interface Props {
-  attempts: PaymentAttempt[];
+  attempts: OrderPaymentAttempt[];
 }
 
 export default function PaymentAttemptsList({ attempts }: Props) {

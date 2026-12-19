@@ -7,14 +7,20 @@ import { useRetryOrderPayment } from "@/pages/Profile/hooks/useRetryOrderPayment
 
 import PaymentAttemptsList from "./PaymentAttemptsList";
 import PaymentGatewaySelector from "./PaymentGatewaySelector";
-import type { PaymentAttempt } from "./types";
+import type { OrderPaymentAttempt } from "@/features/order/model/types/order.resource";
 
 interface OrderPaymentsModalProps {
   isOpen: boolean;
   onClose: () => void;
   orderId: number | string;
-  attempts?: PaymentAttempt[];
+  attempts?: OrderPaymentAttempt[];
 }
+
+const UNRESOLVED_ATTEMPT_STATUSES = new Set([
+  "pending",
+  "processing",
+  "requires_action",
+]);
 
 export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
   isOpen,
@@ -22,7 +28,7 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
   orderId,
   attempts = [],
 }) => {
-  const { t } = useTranslation("profile");
+  const { t, i18n } = useTranslation("profile");
 
   const [selection, setSelection] = useState<{
     orderId: string | number;
@@ -39,36 +45,53 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
   } = useRetryOrderPayment(orderId, isOpen);
 
   const latestAttempt = useMemo(() => {
-    return [...attempts].sort(
-      (a, b) => Number(b.id) - Number(a.id)
-    )[0];
+    return [...attempts].sort((a, b) => Number(b.id) - Number(a.id))[0];
   }, [attempts]);
 
-  const latestAttemptStatus = latestAttempt?.status.toLowerCase();
-  const hasUnresolvedAttempt = [
-    "pending",
-    "processing",
-    "requires_action",
-  ].includes(latestAttemptStatus ?? "");
+  const latestAttemptStatus = latestAttempt?.status?.toLowerCase() ?? "";
+  const hasUnresolvedAttempt = UNRESOLVED_ATTEMPT_STATUSES.has(
+    latestAttemptStatus,
+  );
+
+  const previousGatewayId = latestAttempt?.payment_gateway_id ?? null;
+
   const canContinueExistingPayment =
     hasUnresolvedAttempt &&
     latestAttempt?.can_resume === true &&
-    latestAttempt.payment_gateway_id != null;
+    previousGatewayId != null;
 
-  const previousGatewayId = latestAttempt?.payment_gateway_id;
+  const defaultGatewayId = useMemo(() => {
+    if (
+      previousGatewayId != null &&
+      gateways.some((gateway) => gateway.id === previousGatewayId)
+    ) {
+      return previousGatewayId;
+    }
 
-  const defaultGatewayId = gateways.some(
-    (gateway) => gateway.id === previousGatewayId
-  )
-    ? previousGatewayId!
-    : gateways[0]?.id ?? null;
+    return gateways[0]?.id ?? null;
+  }, [gateways, previousGatewayId]);
 
-  const selectedGatewayId = hasUnresolvedAttempt
-    ? previousGatewayId ?? null
-    : selection?.orderId === orderId &&
-        gateways.some((gateway) => gateway.id === selection.gatewayId)
-      ? selection.gatewayId
-      : defaultGatewayId;
+  const selectedGatewayId = useMemo(() => {
+    if (hasUnresolvedAttempt) {
+      return previousGatewayId;
+    }
+
+    if (
+      selection?.orderId === orderId &&
+      gateways.some((gateway) => gateway.id === selection.gatewayId)
+    ) {
+      return selection.gatewayId;
+    }
+
+    return defaultGatewayId;
+  }, [
+    defaultGatewayId,
+    gateways,
+    hasUnresolvedAttempt,
+    orderId,
+    previousGatewayId,
+    selection,
+  ]);
 
   const retryGatewayId = canContinueExistingPayment
     ? previousGatewayId
@@ -117,6 +140,7 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
 
   const modal = (
     <div
+      dir={i18n.dir()}
       className="
         fixed inset-0 z-[var(--z-modal-backdrop)]
         flex items-center justify-center p-3
@@ -179,18 +203,18 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
         </header>
 
         {/* Content */}
-        <div className={`
-          flex-1 min-h-0 overflow-y-auto p-5 space-y-5
-          ${retryLoading ? "pointer-events-none opacity-60" : ""}
-        `}>
+        <div
+          className={`
+            flex-1 min-h-0 overflow-y-auto p-5 space-y-5
+            ${retryLoading ? "pointer-events-none opacity-60" : ""}
+          `}
+        >
           <PaymentAttemptsList attempts={attempts} />
 
           <PaymentGatewaySelector
             gateways={gateways}
             selectedGatewayId={selectedGatewayId}
-            onSelect={(gatewayId) =>
-              setSelection({ orderId, gatewayId })
-            }
+            onSelect={(gatewayId) => setSelection({ orderId, gatewayId })}
             loading={gatewaysLoading}
             error={!!gatewaysError}
             retryError={retryError}

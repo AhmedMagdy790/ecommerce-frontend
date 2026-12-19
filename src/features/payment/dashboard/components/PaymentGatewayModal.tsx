@@ -26,8 +26,8 @@ interface IPaymentGatewayModal extends IModal {
 
 const gatewayTypeMap = {
   cod: "offline",
-  instapay: "transfer",
   vodafone_cash: "transfer",
+  instapay: "transfer",
   bank_transfer: "transfer",
   stripe: "online",
   paymob: "online",
@@ -68,11 +68,7 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
   const isVodafoneCash = selectedSlug === "vodafone_cash";
   const isInstaPay = selectedSlug === "instapay";
 
-
   const hideCredentials = !isOnline;
-
-
-
 
   const registerTranslatedField = (
     field: "name" | "description",
@@ -250,7 +246,7 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
               render={({ field }) => (
                 <CustomSelect
                   label={t("type", "Gateway Type")}
-                  disabled={isSubmitting}
+                  disabled
                   placeholder={t("selectType", "Select Type...")}
                   options={typeOptions}
                   value={field.value}
