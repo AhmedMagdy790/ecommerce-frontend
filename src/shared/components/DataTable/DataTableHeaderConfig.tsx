@@ -6,8 +6,9 @@ interface Props {
   totalRecords?: number;
   pageSize: number;
   pageSizeOptions?: number[];
+  refreshDisabled?: boolean;
   onPageSizeChange: (size: number) => void;
-  onRefresh: () => void;
+  onRefresh?: () => void;
   loading?: boolean;
 }
 
@@ -17,6 +18,7 @@ export const DataTableHeaderConfig: React.FC<Props> = ({
   pageSizeOptions = [5, 10, 20, 50, 100],
   onPageSizeChange,
   onRefresh,
+  refreshDisabled = false,
   loading = false,
 }) => {
   const { t } = useTranslation("common");
@@ -31,19 +33,21 @@ export const DataTableHeaderConfig: React.FC<Props> = ({
       </div>
 
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          title={t("refresh", "Refresh")}
-          aria-label={t("refresh", "Refresh")}
-          className="inline-flex items-center justify-center p-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--card-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:border-[var(--color-primary)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-        >
-          <RefreshCw
-            size={15}
-            className={loading ? "animate-spin" : ""}
-          />
-        </button>
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading || refreshDisabled}
+            title={t("refresh", "Refresh")}
+            aria-label={t("refresh", "Refresh")}
+            className="inline-flex items-center justify-center p-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--card-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:border-[var(--color-primary)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          >
+            <RefreshCw
+              size={15}
+              className={loading ? "animate-spin" : ""}
+            />
+          </button>
+        )}
 
         <span>{t("show", "Show")}:</span>
 

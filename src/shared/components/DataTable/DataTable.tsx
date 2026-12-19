@@ -25,6 +25,7 @@ export default function DataTable<
   columns,
   paginationMode,
   filterSideServer,
+  onRefresh,
   meta,
   loading = false,
   renderMobileCard,
@@ -56,15 +57,18 @@ export default function DataTable<
     handleSort,
     pageSize,
     totalRecords,
+    isRefreshDisabled
   } = useDataTable({
     data,
     paginationMode,
     filterSideServer,
+    onRefresh,
     meta,
     searchableFields,
     pageSize: propPageSize,
     initialFilters
   });
+
 
   const hasActions = Boolean(onEdit || onDelete || onRestore);
 
@@ -98,8 +102,9 @@ export default function DataTable<
         totalRecords={totalRecords}
         pageSize={pageSize}
         pageSizeOptions={pageSizeOptions}
-        onRefresh={handleRefresh}
+        onRefresh={onRefresh ? handleRefresh : undefined}
         onPageSizeChange={handlePageSizeChange}
+        refreshDisabled={isRefreshDisabled}
       />
 
       <div className="relative bg-[var(--card-bg)] backdrop-blur-xl rounded-[var(--radius-xl)] border border-[var(--color-border)] overflow-x-auto shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all">

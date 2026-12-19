@@ -46,4 +46,5 @@ export interface DataTableProps<
   meta?: PaginationMeta;
   onPageChange?: (page: number) => void;
   searchableFields?: (keyof T | string)[];
+  onRefresh?: () => void | Promise<void>;
 }

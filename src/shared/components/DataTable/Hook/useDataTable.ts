@@ -68,6 +68,7 @@ export function useDataTable<
   data = [],
   paginationMode = "client",
   filterSideServer,
+  onRefresh,
   meta,
   searchableFields,
   pageSize: initialPageSize = 10,
@@ -77,6 +78,7 @@ export function useDataTable<
   | "data"
   | "paginationMode"
   | "filterSideServer"
+  | "onRefresh"
   | "meta"
   | "pageSize"
 > & {
@@ -98,12 +100,15 @@ export function useDataTable<
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [prevInitialPageSize, setPrevInitialPageSize] = useState(initialPageSize);
 
+  const [isRefreshDisabled, setIsRefreshDisabled] = useState(false);
+
   if (initialPageSize !== prevInitialPageSize) {
     setPrevInitialPageSize(initialPageSize);
     setPageSize(initialPageSize);
   }
 
   const pendingRequests = useRef(new Map<string, Promise<unknown>>());
+  const isRefreshingRef = useRef(false);
 
   const setFilters = useCallback((nextFilters: SetStateAction<Partial<F>>) => {
     setServerPage(1);
@@ -123,6 +128,12 @@ export function useDataTable<
   useEffect(() => {
     filterSideServerRef.current = filterSideServer;
   }, [filterSideServer]);
+
+  const onRefreshRef = useRef(onRefresh);
+
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  }, [onRefresh]);
 
   const sendServerRequest = useCallback(
     (page: number, options?: ServerRequestOptions) => {
@@ -161,7 +172,22 @@ export function useDataTable<
       }
 
       const request = Promise.resolve()
-        .then(() => fn(requestFilters, options))
+        .then(() => {
+          console.log("[DataTable] Calling filterSideServer:", {
+            requestFilters,
+            options,
+          });
+
+          return fn(requestFilters, options);
+        })
+        .then((result) => {
+          console.log("[DataTable] Request completed:", result);
+          return result;
+        })
+        .catch((error) => {
+          console.error("[DataTable] Request failed:", error);
+          throw error;
+        })
         .finally(() => {
           if (key && pendingRequests.current.get(key) === request) {
             pendingRequests.current.delete(key);
@@ -261,11 +287,32 @@ export function useDataTable<
     [activeTotalPages, paginationMode]
   );
 
-  const handleRefresh = useCallback(() => {
-    if (paginationMode === "server") {
-      return sendServerRequest(activeCurrentPage, { force: true });
+  const handleRefresh = useCallback(async () => {
+    if (isRefreshingRef.current || isRefreshDisabled) return;
+
+    isRefreshingRef.current = true;
+    setIsRefreshDisabled(true);
+
+    try {
+      if (onRefreshRef.current) {
+        await onRefreshRef.current();
+      } else {
+        await sendServerRequest(activeCurrentPage, {
+          force: true,
+        });
+      }
+    } finally {
+      isRefreshingRef.current = false;
+
+      setTimeout(() => {
+        setIsRefreshDisabled(false);
+      }, 3000);
     }
-  }, [paginationMode, sendServerRequest, activeCurrentPage]);
+  }, [
+    sendServerRequest,
+    activeCurrentPage,
+    isRefreshDisabled,
+  ]);
 
   const handlePageSizeChange = useCallback((size: number) => {
     setPageSize(size);
@@ -295,6 +342,8 @@ export function useDataTable<
 
     pageSize,
     setPageSize,
+
+    isRefreshDisabled,
 
     totalRecords:
       paginationMode === "server" ? meta?.total : sortedData.length,

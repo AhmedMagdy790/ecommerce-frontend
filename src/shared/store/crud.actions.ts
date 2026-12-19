@@ -43,12 +43,16 @@ export interface CrudState<T extends Entity> {
   deleteError: string | null;
 }
 
+export interface FetchOptions {
+  force?: boolean;
+}
+
 /* =========================================================
  * Actions
  * =======================================================*/
 
 export interface CrudActions<T extends Entity, CreateDto, UpdateDto, Filters> {
-  fetch(filters?: Filters): Promise<void>;
+  fetch(filters?: Filters, options?: FetchOptions): Promise<void>;
 
   create(payload: CreateDto): Promise<T | undefined>;
 
@@ -257,13 +261,12 @@ export function createCrudStore<
        * Fetch
        * ===================================================*/
 
-      async fetch(filters) {
+      async fetch(filters, options) {
         const requestKey = JSON.stringify(filters ?? null);
 
         const existingRequest = pendingFetches.get(requestKey);
 
-        // إعادة استخدام الطلب الموجود
-        if (existingRequest) {
+        if (existingRequest && !options?.force) {
           await existingRequest;
           return;
         }
@@ -309,7 +312,9 @@ export function createCrudStore<
             throw error;
           })
           .finally(() => {
-            pendingFetches.delete(requestKey);
+            if (pendingFetches.get(requestKey) === request) {
+              pendingFetches.delete(requestKey);
+            }
 
             if (requestId === latestFetchRequestId) {
               set((state) => {

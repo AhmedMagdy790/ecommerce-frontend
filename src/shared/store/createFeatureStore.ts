@@ -8,6 +8,7 @@ import {
   createCrudStore,
   type CrudActions,
   type CrudState,
+  type FetchOptions,
 } from "@/shared/store/crud.actions";
 
 import {
@@ -53,7 +54,12 @@ export type CombinedFeatureState<
   SoftDeleteState<TModel> &
   SoftDeleteActions<TFilters> &
   TableSlice<TFilters> &
-  ToggleState;
+  ToggleState &
+  FeatureReloadAction;
+
+export interface FeatureReloadAction {
+  reload(): Promise<void>;
+}
 
 /* =========================================================
  * Service
@@ -309,21 +315,24 @@ export function createFeatureStore<
          * Feature Fetch
          * ===============================================*/
 
-        const featureFetch = async (filters?: TFilters) => {
-          const state = get();
+          const featureFetch = async (
+            filters?: TFilters,
+            options?: FetchOptions
+          ) => {
+            const state = get();
 
-          const params = {
-            ...state.filters,
-            ...filters,
+            const params = {
+              ...state.filters,
+              ...filters,
 
-            page: filters?.page ?? state.page,
-            per_page: filters?.per_page ?? state.perPage,
+              page: filters?.page ?? state.page,
+              per_page: filters?.per_page ?? state.perPage,
 
-            search: filters?.search ?? state.search,
-          } as TFilters;
+              search: filters?.search ?? state.search,
+            } as TFilters;
 
-          await crudSlice.fetch(params);
-        };
+            await crudSlice.fetch(params, options);
+          };
 
         const featureCrudSlice = {
           ...crudSlice,
@@ -335,6 +344,37 @@ export function createFeatureStore<
          * ===============================================*/
 
         const softDeleteSlice = softDeleteCreator(set, get);
+
+        /* =================================================
+        * Reload
+        * ===============================================*/
+
+        const reload = async () => {
+          const state = get();
+
+          const params = {
+            ...state.filters,
+
+            page: state.page,
+            per_page: state.perPage,
+            search: state.search,
+
+            sort_by: state.sortBy,
+            sort_direction: state.sortDirection,
+          } as TFilters;
+
+          if (state.showTrashed) {
+            await softDeleteSlice.fetchTrashed(params, {
+              force: true,
+            });
+
+            return;
+          }
+
+          await featureCrudSlice.fetch(params, {
+            force: true,
+          });
+        };
 
         /* =================================================
          * Table Slice
@@ -392,6 +432,7 @@ export function createFeatureStore<
           ...tableSlice,
           ...toggleInstance,
           ...customActions,
+          reload
         };
       }),
 

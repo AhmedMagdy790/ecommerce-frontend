@@ -10,7 +10,7 @@ import {
 } from "./crud.helpers";
 
 import type { PaginationMeta } from "../types/api.types";
-import type { Entity } from "./crud.actions";
+import type { Entity, FetchOptions } from "./crud.actions";
 import { getErrorMessage } from "../utils/handleServerError";
 
 /* =========================================================
@@ -56,14 +56,14 @@ export interface SoftDeleteState<T extends Entity> {
  * =======================================================*/
 
 export interface SoftDeleteActions<Filters> {
-  fetchTrashed(filters?: Filters): Promise<void>;
+  fetchTrashed(
+    filters?: Filters,
+    options?: FetchOptions
+  ): Promise<void>;
 
   trash(id: number | string): Promise<void>;
-
   restore(id: number | string): Promise<void>;
-
   forceDelete(id: number | string): Promise<void>;
-
   clearSoftDeleteErrors(): void;
 }
 
@@ -224,7 +224,8 @@ export function createSoftDeleteStore<
       messages,
     } = options;
 
-    let latestFetchTrashedKey: string | null = null;
+
+    let latestFetchTrashedRequestId = 0;
 
     const pendingTrashedFetches = new Map<
       string,
@@ -265,15 +266,14 @@ export function createSoftDeleteStore<
       /* ---------------------------------------------------
        * Fetch Trashed
       * -------------------------------------------------*/
-      async fetchTrashed(filters) {
+      async fetchTrashed(filters, options) {
         const requestKey = JSON.stringify(filters ?? null);
-
-        latestFetchTrashedKey = requestKey;
 
         const existingRequest =
           pendingTrashedFetches.get(requestKey);
 
-        if (existingRequest) {
+        // منع تكرار الطلب الجاري، إلا عند طلب Refresh إجباري
+        if (existingRequest && !options?.force) {
           set((state) => {
             state.isFetchingTrashed = true;
           });
@@ -281,6 +281,9 @@ export function createSoftDeleteStore<
           await existingRequest;
           return;
         }
+
+        // كل طلب جديد يأخذ ID مختلفًا
+        const requestId = ++latestFetchTrashedRequestId;
 
         set((state) => {
           state.isFetchingTrashed = true;
@@ -297,7 +300,8 @@ export function createSoftDeleteStore<
 
             const response = await getTrashedFn(filters);
 
-            if (latestFetchTrashedKey !== requestKey) {
+            // تجاهل استجابة أي طلب لم يعد الأحدث
+            if (requestId !== latestFetchTrashedRequestId) {
               return;
             }
 
@@ -319,7 +323,7 @@ export function createSoftDeleteStore<
             });
           })
           .catch((error) => {
-            if (latestFetchTrashedKey === requestKey) {
+            if (requestId === latestFetchTrashedRequestId) {
               set((state) => {
                 state.fetchTrashedError = getErrorMessage(
                   error,
@@ -332,9 +336,13 @@ export function createSoftDeleteStore<
             throw error;
           })
           .finally(() => {
-            pendingTrashedFetches.delete(requestKey);
+            // لا تحذف طلبًا أحدث بنفس المفتاح
+            if (pendingTrashedFetches.get(requestKey) === request) {
+              pendingTrashedFetches.delete(requestKey);
+            }
 
-            if (latestFetchTrashedKey === requestKey) {
+            // لا توقف loading إلا إذا كنت آخر طلب
+            if (requestId === latestFetchTrashedRequestId) {
               set((state) => {
                 state.isFetchingTrashed = false;
               });
