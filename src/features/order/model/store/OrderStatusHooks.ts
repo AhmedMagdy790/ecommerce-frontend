@@ -1,10 +1,34 @@
 // src/features/order/store/orderStatus.ts
-
 import { createEntityStatsStore } from "@/shared/store/createEntityStatsStore";
 import type { Order, OrderStatsData, OrderStatus } from "../types/order.types";
+import type { TranslatedText } from "@/shared/types/types";
 
-export const orderStatsStore =
-  createEntityStatsStore<OrderStatsData>();
+export const orderStatsStore = createEntityStatsStore<OrderStatsData>();
+
+const statusToStatsKey = (
+  status: OrderStatus
+): keyof OrderStatsData | null => {
+  switch (status) {
+    case "pending":
+    case "processing":
+    case "shipped":
+    case "cancelled":
+      return status;
+
+    case "delivered":
+      return "completed";
+
+    case "refunded":
+      return "returned";
+
+    case "confirmed":
+
+      return null;
+
+    default:
+      return null;
+  }
+};
 
 export const orderStatusHooks = {
   onFetched: (stats: OrderStatsData | null | undefined) => {
@@ -12,62 +36,60 @@ export const orderStatusHooks = {
     orderStatsStore.getState().setStats(stats);
   },
 
-  onCreated: (item: Order) => {
+  onCreated: (item: Order<TranslatedText>) => {
     const store = orderStatsStore.getState();
 
     store.increment("total");
 
-    const statusKey = item.status;
-    if (statusKey) {
-      store.increment(statusKey);
-    }
+    const key = statusToStatsKey(item.status);
+    if (key) store.increment(key);
   },
 
-  onDeleted: (
-    _id: number | string,
-    previousItem?: Order
-  ) => {
+  onDeleted: (_id: number | string, previousItem?: Order<TranslatedText>) => {
     if (!previousItem) return;
 
     const store = orderStatsStore.getState();
 
     store.decrement("total");
-    
-    const prevStatus = previousItem.status;
-    if (prevStatus) {
-      store.decrement(prevStatus);
-    }
-
     store.increment("trashed");
+
+    const key = statusToStatsKey(previousItem.status);
+    if (key) store.decrement(key);
   },
 
-  onStatusChanged: (
-    item: Order,
-    previousStatus: OrderStatus
-  ) => {
-    const store = orderStatsStore.getState();
-
-    if (previousStatus) {
-      store.decrement(previousStatus);
-    }
-
-    const newStatus = item.status;
-    if (newStatus) {
-      store.increment(newStatus);
-    }
-  },
-
-  onRestored: (
-    item: Order
-  ) => {
+  onRestored: (item: Order<TranslatedText>) => {
     const store = orderStatsStore.getState();
 
     store.increment("total");
     store.decrement("trashed");
 
-    const currentStatus = item.status;
-    if (currentStatus) {
-      store.increment(currentStatus);
-    }
+    const key = statusToStatsKey(item.status);
+    if (key) store.increment(key);
+  },
+
+  onToggled: (
+    item: Order<TranslatedText>,
+    previousStatus: OrderStatus
+  ) => {
+    const store = orderStatsStore.getState();
+
+    const previousKey = statusToStatsKey(previousStatus);
+    const currentKey = statusToStatsKey(item.status);
+
+    if (previousKey) store.decrement(previousKey);
+    if (currentKey) store.increment(currentKey);
+  },
+
+  onStatusChanged: (
+    item: Order<TranslatedText>,
+    previousStatus: OrderStatus
+  ) => {
+    const store = orderStatsStore.getState();
+
+    const previousKey = statusToStatsKey(previousStatus);
+    const currentKey = statusToStatsKey(item.status);
+
+    if (previousKey) store.decrement(previousKey);
+    if (currentKey) store.increment(currentKey);
   },
 };

@@ -1,63 +1,74 @@
-import type { Order } from "@/features/order/model/types/order.types";
-import type { PaymentAttempt } from "@/features/payment/model/types/payment.types";
+import type { Order, OrderStatus } from "@/features/order/model/types/order.types";
+import type { OrderPaymentAttempt } from "../../model/types/order.resource";
 
-// دالة لتعيين طلب واحد
-export const mapOrderData = (rawApiData: any): Order<string> => {
-    if (!rawApiData) return {} as Order<string>;
+interface RawOrder {
+  id: number;
+  order_number: string;
+  coupon_id: number | null;
+  status: OrderStatus;
 
+  customer: Order<string>["customer"];
 
-    return {
-        id: rawApiData.id,
-        user_id: rawApiData.user_id ?? null,
-        coupon_id: rawApiData.coupon_id ?? null,
-        payment_id: rawApiData.payment_id ?? null,
-        payment_method: rawApiData.payment_method ?? rawApiData.payment?.method ?? "online",
-        payment_status: rawApiData.payment_status ?? rawApiData.payment?.status ?? "unpaid",
-        order_number: rawApiData.order_number ?? "",
-        idempotency_key: "",
+  payment: {
+    status: string;
+    method: string;
+    attempts?: OrderPaymentAttempt[];
+  };
 
-        amounts: {
-            sub_total: rawApiData.amounts?.sub_total ?? "0",
-            shipping_cost: rawApiData.amounts?.shipping_cost ?? "0",
-            discount_amount: rawApiData.amounts?.discount_amount ?? "0",
-            total_amount: rawApiData.amounts?.total_amount ?? "0",
-            currency: rawApiData.amounts?.currency ?? "EGP",
-        },
+  amounts: {
+    sub_total: number;
+    shipping_cost: number;
+    discount_amount: number;
+    total_amount: number;
+    currency: string;
+  };
 
-        payment: {
-            status: rawApiData.payment?.status ?? "unpaid",
-            method: rawApiData.payment?.method ?? rawApiData.payment_method ?? "online",
+  shipping: Order<string>["shipping"];
 
-            attempts: (rawApiData.payment?.attempts || []).map((attempt: PaymentAttempt) => ({
-                id: attempt.id,
-                payment_gateway_id: attempt.payment_gateway_id,
-                provider_payment_id: attempt.provider_payment_id,
-                can_resume: attempt.can_resume,
-                gateway: attempt.gateway,
-                gateway_slug: attempt.gateway_slug,
-                amount: attempt.amount,
-                currency: attempt.currency,
-                status: attempt.status,
-                failure_reason: attempt.failure_reason,
-                created_at: attempt.created_at,
-            })),
-        },
+  city: Order<string>["city"];
 
-        customer: rawApiData.customer ?? null,
-        shipping: rawApiData.shipping ?? null,
-        city: rawApiData.city ?? undefined,
-        items: rawApiData.items ?? [],
-        items_count: rawApiData.items_count ?? 0,
+  items?: Order<string>["items"];
+  items_count?: number;
 
-        notes: rawApiData.notes ?? null,
-        cancel_reason: rawApiData.cancel_reason ?? null,
-        status: rawApiData.status ?? "pending",
-        created_at: rawApiData.created_at ?? "",
-        updated_at: rawApiData.updated_at ?? "",
-    };
+  notes: string | null;
+  cancel_reason: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+// mapOrderData.ts
+export const mapOrderData = (raw: RawOrder): Order<string> => {
+  const payment = raw.payment ?? {
+    status: "unknown",
+    method: "",
+    attempts: [],
+  };
+
+  const amounts = raw.amounts ?? {
+    sub_total: 0,
+    shipping_cost: 0,
+    discount_amount: 0,
+    total_amount: 0,
+    currency: "EGP",
+  };
+
+  return {
+    ...raw,
+
+    idempotency_key: null,
+    coupon: null,
+
+    payment: {
+      ...payment,
+      attempts: payment.attempts ?? [],
+    },
+
+    amounts,
+
+    items: raw.items ?? [],
+    items_count: raw.items_count ?? raw.items?.length ?? 0,
+  };
 };
-
-export const mapOrdersList = (rawList: any[]): Order<string>[] => {
-    if (!Array.isArray(rawList)) return [];
-    return rawList.map(order => mapOrderData(order));
+export const mapOrdersList = (rawList: RawOrder[]): Order<string>[] => {
+  return rawList.map(mapOrderData);
 };

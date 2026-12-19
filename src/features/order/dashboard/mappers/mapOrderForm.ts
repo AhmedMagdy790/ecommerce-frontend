@@ -13,7 +13,7 @@ export function mapOrderToForm(
 
     return {
         ...defaultOrderValues,
-        user_id: order.user_id ?? defaultOrderValues.user_id,
+        user_id: order?.user?.id ?? defaultOrderValues.user_id,
         customer_name: order.customer?.name ?? defaultOrderValues.customer_name,
         phone_primary: order.customer?.phone_primary ?? defaultOrderValues.phone_primary,
         phone_secondary: order.customer?.phone_secondary ?? defaultOrderValues.phone_secondary,
@@ -24,7 +24,7 @@ export function mapOrderToForm(
         shipping_rate_id: defaultOrderValues.shipping_rate_id,
         coupon_code: order.coupon?.code ?? defaultOrderValues.coupon_code,
         notes: order.notes ?? defaultOrderValues.notes,
-        idempotency_key: order.idempotency_key ?? defaultOrderValues.idempotency_key,
+        // idempotency_key: order.idempotency_key ?? defaultOrderValues.idempotency_key,
         items: order.items?.map((item) => ({
             product_variant_id: item.product_variant_id,
             quantity: item.quantity,
