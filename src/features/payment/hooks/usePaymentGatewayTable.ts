@@ -31,6 +31,7 @@ export function usePaymentGatewayTable() {
     pagination,
     fetch,
     fetchTrashed,
+    reload
   } = usePaymentGatewayStore();
 
   // جلب إحصائيات بوابات الدفع من المركز الموحد
@@ -101,7 +102,6 @@ export function usePaymentGatewayTable() {
     [page, perPage, search, setSearch, setPage, setPerPage, setFilters]
   );
 
-  // الفلاتر الخاصة ببوابات الدفع (مثل تفعيل/إيقاف، وضع الاختبار)
   const paymentFilters: FilterField<PaymentGatewayFilters>[] = useMemo(
     () => getPaymentGatewayFilters(t),
     [t]
@@ -117,17 +117,6 @@ export function usePaymentGatewayTable() {
     paymentFilters,
     pagination,
     handleServerFilterOrPageChange,
-    reload: () => {
-      const params: PaymentGatewayFilters = {
-        page,
-        per_page: perPage,
-        search,
-        sort_by: sortBy,
-        sort_direction: sortDirection,
-        ...filters,
-      };
-      if (showTrashed) fetchTrashed(params);
-      else fetch(params);
-    },
-  };
+    reload,
+  }
 }

@@ -25,6 +25,7 @@ export default function PaymentGatewaysPage() {
     showTrashed,
     setShowTrashed,
     handleServerFilterOrPageChange,
+    reload,
     paymentFilters,
 
     isOpen: isModalOpen,
@@ -100,6 +101,7 @@ export default function PaymentGatewaysPage() {
         loading={isLoading}
         showTrashed={showTrashed}
         meta={pagination}
+        onRefresh={reload}
         paginationMode={pagination?.type || "server"}
         filterSideServer={handleServerFilterOrPageChange}
         columns={columns}

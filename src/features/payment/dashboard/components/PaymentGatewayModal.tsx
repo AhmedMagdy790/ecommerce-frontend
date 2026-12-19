@@ -60,24 +60,6 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
     formState: { errors },
   } = methods;
 
-  console.log("[PAYMENT] FORM DATA:", methods.getValues());
-  console.log("[PAYMENT] FORM ERRORS:", errors);
-
-  const result = paymentGatewaySchema.safeParse(methods.getValues());
-
-  console.log("[PAYMENT] SCHEMA RESULT:", result.success);
-
-
-  console.error(
-    "[PAYMENT] SCHEMA ISSUES:",
-    JSON.stringify(result?.error?.issues, null, 2)
-  );
-
-  console.log(
-    "[PAYMENT] CURRENT VALUES:",
-    JSON.stringify(methods.getValues(), null, 2)
-  );
-
   const selectedType = watch("type");
   const selectedSlug = watch("slug");
 
