@@ -8,7 +8,9 @@ export const paymentGatewayDefaultValues: PaymentGatewayFormData = {
     description: getEmptyTranslatedObject(),
     slug: "",
     type: "",                                
-    credentials: {},                         
+    credentials: {
+        instructions: getEmptyTranslatedObject(),
+    },                        
     is_active: true,
     is_test_mode: false,
     icon_name: "",

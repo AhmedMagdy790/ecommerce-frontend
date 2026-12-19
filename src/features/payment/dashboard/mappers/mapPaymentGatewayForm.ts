@@ -8,11 +8,11 @@ import type { PaymentGateway, PaymentGatewayCredentials } from "../../model/type
 function normalizeCredentials(
   credentials: PaymentGatewayCredentials<TranslatedText> | null,
 ): PaymentGatewayFormData["credentials"] {
-  if (!credentials) return {};
-
   return {
     ...credentials,
-    instructions: credentials.instructions ?? undefined,
+    instructions:
+      credentials?.instructions ??
+      paymentGatewayDefaultValues.credentials?.instructions,
   };
 }
 
@@ -30,9 +30,7 @@ export function mapPaymentGatewayToForm(
         description: gateway.description ?? paymentGatewayDefaultValues.description,
         slug: gateway.slug ?? paymentGatewayDefaultValues.slug,
         type: gateway.type ?? paymentGatewayDefaultValues.type,
-        credentials:
-            normalizeCredentials(gateway.credentials) ??
-            paymentGatewayDefaultValues.credentials,
+        credentials: normalizeCredentials(gateway.credentials),
         extra_fees: gateway.extra_fees ?? paymentGatewayDefaultValues.extra_fees,
         is_active: gateway.is_active ?? paymentGatewayDefaultValues.is_active,
         is_test_mode: gateway.is_test_mode ?? paymentGatewayDefaultValues.is_test_mode,

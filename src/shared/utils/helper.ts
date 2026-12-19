@@ -27,9 +27,20 @@ export const getTranslatedError = <T extends Record<string, any>>(
   }
 
   const typedError = error as Record<string, any>;
-  const fieldError = typedError[lang];
 
-  return fieldError?.message;
+  // Error directly on the translated object
+  if (typeof typedError.message === "string") {
+    return typedError.message;
+  }
+
+  // Error on the current language
+  const languageError = typedError[lang];
+
+  if (typeof languageError?.message === "string") {
+    return languageError.message;
+  }
+
+  return undefined;
 };
 
 
