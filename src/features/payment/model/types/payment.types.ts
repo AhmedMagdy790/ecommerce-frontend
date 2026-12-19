@@ -1,13 +1,27 @@
 import type { Media } from "@/shared/types/media";
 import type { TranslatedText } from "@/shared/types/types";
 
+export interface PaymentGatewayCredentials<TText = TranslatedText | string> {
+  wallet_number?: string | null;
+  account_name?: string | null;
+  whatsapp_number?: string | null;
+  ipa?: string | null;
+
+  public_key?: string | null;
+  secret_key?: string | null;
+
+  instructions?: TText | null;
+
+  [key: string]: unknown;
+}
+
 export interface PaymentGateway<TText = TranslatedText | string> {
   id: number;
   name: TText;
   slug: string;
   type: string;
   description: TText | null;
-  credentials: Record<string, any> | null;
+  credentials: PaymentGatewayCredentials<TText> | null;
   is_active: boolean;
   is_test_mode: boolean;
   icon_name: string | null;

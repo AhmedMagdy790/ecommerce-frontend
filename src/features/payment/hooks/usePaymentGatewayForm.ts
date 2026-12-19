@@ -76,7 +76,6 @@ export const usePaymentGatewayForm = (
         } catch (error: unknown) {
             console.error("Failed to submit payment gateway:", error);
 
-            // استخراج حقول أسماء ووصف اللغات ديناميكياً (مثال: name.ar, description.en)
             const nameFields = langKeys.map(
                 (lang) => `name.${lang}` as Path<PaymentGatewayFormInput>
             );
@@ -84,7 +83,6 @@ export const usePaymentGatewayForm = (
                 (lang) => `description.${lang}` as Path<PaymentGatewayFormInput>
             );
 
-            // معالجة أخطاء الخادم وربطها بحقول النموذج
             handleServerErrors(error, setError, [
                 ...nameFields,
                 ...descFields,
