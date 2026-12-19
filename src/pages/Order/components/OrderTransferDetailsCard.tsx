@@ -1,9 +1,10 @@
 // src/features/order/components/OrderTransferDetailsCard.tsx
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, MessageCircle } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
 import type { OrderPayment } from "@/features/order/model/types/order.payment.types";
+import { getWhatsAppUrl } from "@/shared/utils/helper-whats";
 
 interface OrderTransferDetailsCardProps {
   payment: OrderPayment;
@@ -149,15 +150,32 @@ export function OrderTransferDetailsCard({
               <span className="block text-text-secondary">
                 {t("transfer.whatsappNumber", "WhatsApp")}
               </span>
+
               <span className="font-mono font-semibold text-text-primary">
                 {details.whatsapp_number}
               </span>
             </div>
-            {renderCopyButton(
-              "whatsapp",
-              details.whatsapp_number,
-              t("transfer.whatsappNumber", "WhatsApp")
-            )}
+
+            <div className="flex items-center gap-2">
+              {renderCopyButton(
+                "whatsapp",
+                details.whatsapp_number,
+                t("transfer.whatsappNumber", "WhatsApp")
+              )}
+
+              {getWhatsAppUrl(details.whatsapp_number) && (
+                <a
+                  href={getWhatsAppUrl(details.whatsapp_number)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("transfer.openWhatsApp", "Open WhatsApp")}
+                  title={t("transfer.openWhatsApp", "Open WhatsApp")}
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 transition hover:bg-emerald-500/20 dark:text-emerald-400"
+                >
+                  <MessageCircle size={17} />
+                </a>
+              )}
+            </div>
           </div>
         )}
 
