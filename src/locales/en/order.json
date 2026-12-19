@@ -48,7 +48,13 @@
     "quantity": "Quantity",
     "notFound": "Order not found.",
     "notFoundDesc": "The requested order could not be found.",
-    "customer": "Customer"
+    "customer": "Customer",
+    "weight": "Weight:",
+    "weightUnit": "kg",
+    "city": "City:",
+    "courier": "Courier:",
+    "trackingNumber": "Tracking Number:",
+    "notes": "Customer Notes:"
   },
   "shipping": {
     "free": "Free shipping",
@@ -65,5 +71,16 @@
     "viewActive": "View active",
     "viewTrashed": "View deleted",
     "create": "Create order"
+  },
+  "copy": "Copy",
+  "copied": "Copied",
+  "transfer": {
+    "title": "Manual Transfer Details",
+    "walletNumber": "Wallet Number",
+    "accountName": "Account Name",
+    "whatsappNumber": "WhatsApp",
+    "ipa": "IPA",
+    "copyField": "Copy {{field}}",
+    "copiedField": "Copied {{field}}"
   }
 }

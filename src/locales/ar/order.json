@@ -48,7 +48,13 @@
     "quantity": "الكمية",
     "notFound": "لم يتم العثور على الطلب.",
     "notFoundDesc": "تعذر العثور على الطلب المطلوب.",
-    "customer": "العميل"
+    "customer": "العميل",
+    "weight": "الوزن:",
+    "weightUnit": "كجم",
+    "city": "المدينة:",
+    "courier": "شركة الشحن:",
+    "trackingNumber": "رقم التتبع:",
+    "notes": "ملاحظات العميل:"
   },
   "shipping": {
     "free": "شحن مجاني",
@@ -65,5 +71,16 @@
     "viewActive": "عرض الطلبات النشطة",
     "viewTrashed": "عرض الطلبات المحذوفة",
     "create": "إنشاء طلب"
+  },
+  "copy": "نسخ",
+  "copied": "تم النسخ",
+  "transfer": {
+    "title": "بيانات التحويل اليدوي",
+    "walletNumber": "رقم المحفظة",
+    "accountName": "اسم الحساب",
+    "whatsappNumber": "واتساب إرسال الإيصال",
+    "ipa": "IPA",
+    "copyField": "نسخ {{field}}",
+    "copiedField": "تم نسخ {{field}}"
   }
 }

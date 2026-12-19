@@ -8,7 +8,7 @@
     "live": "Live mode",
     "typeOnline": "Online",
     "typeOffline": "Offline",
-    "typeTransfer": "Bank transfer",
+    "typeTransfer": "Bank / Wallet Transfer",
     "allowsDigital": "Supports digital products",
     "allowsPhysical": "Supports physical products",
     "allowsBoth": "Supports both product types",
