@@ -54,7 +54,7 @@ export const useShippingCourierForm = (
             clearErrors();
             reset(isEditMode ? sanitizedInitialValues : shippingCourierDefaultValues);
         }
-    }, [isOpen, reset, isEditMode, sanitizedInitialValues]);
+    }, [isOpen, reset, clearErrors, isEditMode, sanitizedInitialValues]);
 
     const resetForm = () => {
         reset(shippingCourierDefaultValues);

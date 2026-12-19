@@ -27,6 +27,7 @@ export function useShippingRateTable() {
     isFetching: isLoading,
     pagination,
     fetch,
+    reload
   } = useShippingRateStore();
 
   useEffect(() => {
@@ -99,16 +100,6 @@ export function useShippingRateTable() {
     shippingRateFilters,
     pagination,
     handleServerFilterOrPageChange,
-    reload: () => {
-      const params: ShippingRateFilters = {
-        page,
-        per_page: perPage,
-        search,
-        sort_by: sortBy,
-        sort_direction: sortDirection,
-        ...filters,
-      };
-      fetch(params);
-    },
+    reload
   };
 }

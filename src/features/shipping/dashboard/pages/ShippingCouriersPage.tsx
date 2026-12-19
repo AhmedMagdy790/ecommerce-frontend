@@ -26,6 +26,7 @@ export default function ShippingCouriersPage() {
     showTrashed,
     setShowTrashed,
     handleServerFilterOrPageChange,
+    reload,
     shippingFilters,
 
     // من مودال الشحن
@@ -98,6 +99,7 @@ export default function ShippingCouriersPage() {
         paginationMode={pagination?.type || "server"}
         filterSideServer={handleServerFilterOrPageChange}
         columns={columns}
+        onRefresh={reload}
         filterFields={shippingFilters}
         onDelete={handleDeleteRow}
         onEdit={(item) => openEditModal(item)}

@@ -27,15 +27,21 @@ export function useShippingCourierTable() {
     items,
     fetchError,
     trashedItems,
-    isFetching: isLoading,
+    isFetching,
+    isFetchingTrashed,
     pagination,
     fetch,
     fetchTrashed,
+    reload
   } = useShippingCourierStore();
 
   const courierStats = ShippingStatsStore(
     (state) => state.stats
   );
+
+  const isLoading = showTrashed
+  ? isFetchingTrashed
+  : isFetching;
 
 
   useEffect(() => {
@@ -117,17 +123,6 @@ export function useShippingCourierTable() {
     shippingFilters,
     pagination,
     handleServerFilterOrPageChange,
-    reload: () => {
-      const params: ShippingFilters = {
-        page,
-        per_page: perPage,
-        search,
-        sort_by: sortBy,
-        sort_direction: sortDirection,
-        ...filters,
-      };
-      if (showTrashed) fetchTrashed(params);
-      else fetch(params);
-    },
-  };
+    reload,
+  }
 }

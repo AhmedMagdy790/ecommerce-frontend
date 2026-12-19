@@ -23,6 +23,7 @@ export default function ShippingRatesPage() {
     isLoading,
     pagination,
     handleServerFilterOrPageChange,
+    reload,
     shippingRateFilters,
 
     // حالات المودال (إضافة / تعديل)
@@ -32,7 +33,6 @@ export default function ShippingRatesPage() {
     openEditModal,
     closeModal,
 
-    // العمليات (حذف، تغيير الحالة)
     handleDelete,
     handleStatusChange,
     togglingId,
@@ -80,6 +80,7 @@ export default function ShippingRatesPage() {
         paginationMode={pagination?.type || "server"}
         filterSideServer={handleServerFilterOrPageChange}
         columns={columns}
+        onRefresh={reload}
         filterFields={shippingRateFilters}
         onDelete={handleDeleteRow}
         onEdit={(item) => openEditModal(item)}
