@@ -15,7 +15,7 @@ import { LanguageOptions } from "@/shared/components/LanguageOptions";
 import { ActionButtons } from "@/shared/components/ActionButtons";
 import type { PaymentGateway } from "../../model/types/payment.types";
 import { usePaymentGatewayForm } from "../../hooks/usePaymentGatewayForm";
-import type { PaymentGatewayFormInput } from "../../model/schema/paymentGatewaySchema";
+import { paymentGatewaySchema, type PaymentGatewayFormInput } from "../../model/schema/paymentGatewaySchema";
 import { usePaymentGatewayOptions } from "../../hooks/usePaymentGatewayOptions";
 import { useCountryOptions } from "@/features/country/hooks/useCountryOptions";
 import ManualPaymentFields from "./ManualPaymentFields";
@@ -60,7 +60,16 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
     formState: { errors },
   } = methods;
 
-  console.log("errors", errors)
+  console.log("[PAYMENT] FORM DATA:", methods.getValues());
+  console.log("[PAYMENT] FORM ERRORS:", errors);
+
+  const result = paymentGatewaySchema.safeParse(methods.getValues());
+
+  console.log("[PAYMENT] SCHEMA RESULT:", result.success);
+
+  if (!result.success) {
+    console.error("[PAYMENT] SCHEMA ISSUES:", result.error.issues);
+  }
 
   const selectedType = watch("type");
   const selectedSlug = watch("slug");
