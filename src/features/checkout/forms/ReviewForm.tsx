@@ -21,14 +21,18 @@ import { useCheckoutSelection } from "../hooks/useCheckoutSelection";
 interface ReviewFormProps {
   onBack: () => void;
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void> | void;
+  loading?: boolean;
 }
 
-export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
+export default function ReviewForm({
+  onBack,
+  onSubmit,
+  loading = false,
+}: ReviewFormProps) {
   const { t } = useTranslation("checkout");
   const { isRTL } = useLang();
   const {
-    watch,
-    formState: { isSubmitting },
+    watch
   } = useFormContext();
   const { cartItems } = useCart();
 
@@ -267,12 +271,12 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-4 border-t border-border">
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
         <Button
           type="button"
           variant="secondary"
           onClick={onBack}
-          disabled={isSubmitting}
+          disabled={loading || isSyncing}
         >
           {t("buttons.back")}
         </Button>
@@ -280,17 +284,27 @@ export default function ReviewForm({ onBack, onSubmit }: ReviewFormProps) {
         <Button
           type="submit"
           onClick={onSubmit}
-          disabled={isSubmitting || isSyncing || !!syncError}
+          disabled={loading || isSyncing || !!syncError}
+          className="min-w-40"
         >
-          {isSyncing
-            ? (isRTL ? "جاري المزامنة..." : "Synchronizing...")
-            : syncError
-              ? (isRTL ? "أعد مزامنة السلة أولاً" : "Retry cart synchronization")
-              : isSubmitting
-                ? t("buttons.placingOrder")
-                : t("buttons.placeOrder")}
+          {loading ? (
+            <>
+              <Loader2 size={17} className="animate-spin" />
+              {t("buttons.placingOrder")}
+            </>
+          ) : isSyncing ? (
+            <>
+              <Loader2 size={17} className="animate-spin" />
+              {isRTL ? "جاري المزامنة..." : "Synchronizing..."}
+            </>
+          ) : syncError ? (
+            isRTL ? "أعد مزامنة السلة أولاً" : "Retry cart synchronization"
+          ) : (
+            t("buttons.placeOrder")
+          )}
         </Button>
       </div>
+
     </div>
   );
 }

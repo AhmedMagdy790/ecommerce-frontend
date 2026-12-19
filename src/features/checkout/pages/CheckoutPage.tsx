@@ -16,6 +16,7 @@ import { ShippingCalculationProvider } from "../context/ShippingCalculationProvi
 import { useLang } from "@/shared/context/LanguageContext";
 import { Container } from "@/shared/components/layout/Container";
 import { useAuthStore } from "@/features/auth/model/store/useAuthStore";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
 
 
 export default function CheckoutPage() {
@@ -63,6 +64,47 @@ export default function CheckoutPage() {
           dir={isRTL ? "rtl" : "ltr"}
           className="min-h-screen bg-background text-text-primary py-10 transition-colors duration-[var(--duration-normal)]"
         >
+          {loading && (
+            <div
+              className="fixed inset-0 z-[100] flex items-center justify-center
+                bg-black/40 backdrop-blur-sm px-4"
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <div
+                className="w-full max-w-sm rounded-2xl border border-border
+                  bg-surface p-8 text-center shadow-2xl"
+              >
+                <div
+                  className="mx-auto mb-5 flex size-16 items-center justify-center
+                    rounded-full bg-brand-primary/10 text-brand-primary"
+                >
+                  <LoaderCircle className="size-9 animate-spin" />
+                </div>
+
+                <h2 className="mb-2 text-xl font-bold text-text-primary">
+                  {t("page.processing", {
+                    defaultValue: "جاري إتمام طلبك",
+                  })}
+                </h2>
+
+                <p className="mb-5 text-sm leading-7 text-text-secondary">
+                  {t("page.processingDescription", {
+                    defaultValue:
+                      "يرجى الانتظار، نقوم بمعالجة طلبك. لا تغلق الصفحة أو تضغط مرة أخرى.",
+                  })}
+                </p>
+
+                <div className="flex items-center justify-center gap-2 text-xs text-text-secondary">
+                  <ShieldCheck size={16} />
+                  {t("page.secureProcessing", {
+                    defaultValue: "عملية شراء آمنة",
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
           <Container size="2xl" className="space-y-8">
 
             {/* Header Section */}
@@ -89,6 +131,7 @@ export default function CheckoutPage() {
             <CheckoutStepper
               currentStep={currentStep}
               onStepClick={setStep}
+              loading={loading}
             />
 
             {/* Submission Error Banner */}
@@ -104,6 +147,7 @@ export default function CheckoutPage() {
                   onNext={next}
                   onBack={back}
                   onSubmit={onSubmitHandler}
+                  loading={loading}
                 />
               </div>
 

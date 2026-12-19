@@ -1,15 +1,18 @@
-// src/pages/Checkout/CheckoutStepper.tsx
-
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { useLang } from "@/shared/context/LanguageContext";
 
 interface CheckoutStepperProps {
   currentStep: number;
   onStepClick: (step: number) => void;
+  loading?: boolean;
 }
 
-export default function CheckoutStepper({ currentStep, onStepClick }: CheckoutStepperProps) {
+export default function CheckoutStepper({
+  currentStep,
+  onStepClick,
+  loading = false,
+}: CheckoutStepperProps) {
   const { t } = useTranslation("checkout");
   const { isRTL, lang } = useLang();
 
@@ -22,60 +25,70 @@ export default function CheckoutStepper({ currentStep, onStepClick }: CheckoutSt
   ];
 
   return (
-    <nav dir={isRTL ? "rtl" : "ltr"} aria-label="Checkout Progress" className="py-6 px-4">
-      <ol className="flex items-center justify-between w-full max-w-3xl mx-auto">
+    <nav
+      dir={isRTL ? "rtl" : "ltr"}
+      aria-label="Checkout Progress"
+      aria-busy={loading}
+      className="px-4 py-6"
+    >
+      <ol className="mx-auto flex w-full max-w-3xl items-center justify-between">
         {steps.map((step, index) => {
           const isCompleted = currentStep > step.number;
           const isCurrent = currentStep === step.number;
-          const isClickable = step.number < currentStep;
+          const isClickable = step.number < currentStep && !loading;
 
           return (
-            <li key={step.number} className="flex items-center flex-1 last:flex-none">
-              <div className="flex flex-col items-center group relative">
+            <li
+              key={step.number}
+              className="flex flex-1 items-center last:flex-none"
+            >
+              <div className="group relative flex flex-col items-center">
                 <button
                   type="button"
                   disabled={!isClickable}
-                  onClick={() => isClickable && onStepClick(step.number)}
+                  aria-current={isCurrent ? "step" : undefined}
+                  onClick={() => onStepClick(step.number)}
                   className={`
-                    flex
-                    items-center
-                    justify-center
-                    w-10
-                    h-10
-                    rounded-full
-                    text-sm
-                    font-bold
-                    transition-all
-                    duration-[var(--duration-fast)]
-                    ease-[var(--ease-default)]
+                    flex size-10 items-center justify-center rounded-full
+                    text-sm font-bold transition-all duration-200
                     ${
                       isCompleted
-                        ? "bg-primary text-text-inverse cursor-pointer hover:opacity-90 shadow-sm scale-105"
+                        ? "bg-primary text-text-inverse shadow-sm"
                         : isCurrent
-                        ? "border-2 border-primary bg-surface text-primary shadow-md scale-110"
-                        : "border border-border bg-surface-secondary text-text-muted cursor-not-allowed"
+                          ? "scale-110 border-2 border-primary bg-surface text-primary shadow-md"
+                          : "border border-border bg-surface-secondary text-text-muted"
                     }
+                    ${isClickable ? "cursor-pointer hover:opacity-90" : "cursor-not-allowed"}
+                    ${loading && isCurrent ? "ring-4 ring-primary/15" : ""}
                   `}
                 >
-                  {isCompleted ? <Check size={18} strokeWidth={2.5} /> : step.number}
+                  {isCompleted ? (
+                    <Check size={18} strokeWidth={2.5} />
+                  ) : loading && isCurrent ? (
+                    <LoaderCircle size={19} className="animate-spin" />
+                  ) : (
+                    step.number
+                  )}
                 </button>
 
                 <span
                   className={`
-                    absolute
-                    top-12
-                    text-xs
-                    whitespace-nowrap
+                    absolute top-12 whitespace-nowrap text-xs
                     transition-colors
                     ${
                       isCurrent
-                        ? "text-primary font-bold"
+                        ? "font-bold text-primary"
                         : isCompleted
-                        ? "text-text-primary font-semibold"
-                        : "text-text-secondary font-medium"
+                          ? "font-semibold text-text-primary"
+                          : "font-medium text-text-secondary"
                     }
                   `}
-                  style={{ fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)" }}
+                  style={{
+                    fontFamily:
+                      lang === "ar"
+                        ? "var(--font-arabic)"
+                        : "var(--font-sans)",
+                  }}
                 >
                   {step.title}
                 </span>
@@ -84,11 +97,7 @@ export default function CheckoutStepper({ currentStep, onStepClick }: CheckoutSt
               {index < steps.length - 1 && (
                 <div
                   className={`
-                    flex-1
-                    h-0.5
-                    mx-3
-                    transition-colors
-                    duration-200
+                    mx-3 h-0.5 flex-1 transition-colors duration-200
                     ${
                       currentStep > step.number
                         ? "bg-primary"

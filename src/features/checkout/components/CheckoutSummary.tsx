@@ -94,7 +94,10 @@ export default function CheckoutSummary({
   return (
     <section
       dir={isRTL ? "rtl" : "ltr"}
-      className="relative rounded-panel border border-border bg-surface p-6 space-y-6 shadow-xs"
+      aria-busy={loading}
+      className={`relative rounded-panel border border-border bg-surface
+        p-6 space-y-6 shadow-xs transition-opacity duration-200
+        ${loading ? "pointer-events-none" : ""}`}
     >
       <div className="flex items-center gap-2 border-b border-border pb-4">
         <ShoppingBag className="h-5 w-5 text-primary" />
@@ -262,8 +265,33 @@ export default function CheckoutSummary({
       </div>
 
       {loading && (
-        <div className="absolute inset-0 bg-background/50 backdrop-blur-xs flex items-center justify-center rounded-panel z-10">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <div
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center
+            gap-3 rounded-panel bg-background/75 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex size-12 items-center justify-center rounded-full bg-primary/10">
+            <Loader2 className="size-6 animate-spin text-primary" />
+          </div>
+
+          <div className="space-y-1 text-center">
+            <p className="text-sm font-bold text-text-primary">
+              {t("summary.processing", {
+                defaultValue: lang === "ar"
+                  ? "جاري معالجة الطلب"
+                  : "Processing order",
+              })}
+            </p>
+
+            <p className="text-xs text-text-secondary">
+              {t("summary.pleaseWait", {
+                defaultValue: lang === "ar"
+                  ? "يرجى الانتظار..."
+                  : "Please wait...",
+              })}
+            </p>
+          </div>
         </div>
       )}
     </section>

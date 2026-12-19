@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -17,7 +17,7 @@ import { isErrorCode } from "@/shared/errors/error.utils";
 export function useCheckoutSubmit() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-
+  const submittingRef = useRef(false);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const openLoginModal = useAuthModalStore(
@@ -104,9 +104,24 @@ export function useCheckoutSubmit() {
     },
   });
 
+  const submit = (formValues: CheckoutFormValues) => {
+    if (submittingRef.current || mutation.isPending) {
+      return;
+    }
+
+    submittingRef.current = true;
+
+    mutation.mutate(formValues, {
+      onSettled: () => {
+        submittingRef.current = false;
+      },
+    });
+  };
+
   return {
-    submit: mutation.mutate,
+    submit,
     loading: mutation.isPending,
+    isSubmitting: mutation.isPending,
     error: mutation.error
       ? getErrorMessage(
           mutation.error,

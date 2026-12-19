@@ -1,5 +1,3 @@
-// src/pages/Checkout/CheckoutSteps.tsx
-
 import ContactForm from "../forms/ContactForm";
 import ShippingAddressForm from "../forms/ShippingAddressForm";
 import ShippingMethodForm from "../forms/ShippingMethodForm";
@@ -10,7 +8,8 @@ interface CheckoutStepsProps {
   currentStep: number;
   onNext: () => void;
   onBack: () => void;
-  onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
+  onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void> | void;
+  loading?: boolean;
 }
 
 export default function CheckoutSteps({
@@ -18,14 +17,31 @@ export default function CheckoutSteps({
   onNext,
   onBack,
   onSubmit,
+  loading = false,
 }: CheckoutStepsProps) {
   return (
     <div className="w-full">
       {currentStep === 1 && <ContactForm onNext={onNext} />}
-      {currentStep === 2 && <ShippingAddressForm onNext={onNext} onBack={onBack} />}
-      {currentStep === 3 && <ShippingMethodForm onNext={onNext} onBack={onBack} />}
-      {currentStep === 4 && <PaymentForm onNext={onNext} onBack={onBack} />}
-      {currentStep === 5 && <ReviewForm onBack={onBack} onSubmit={onSubmit} />}
+
+      {currentStep === 2 && (
+        <ShippingAddressForm onNext={onNext} onBack={onBack} />
+      )}
+
+      {currentStep === 3 && (
+        <ShippingMethodForm onNext={onNext} onBack={onBack} />
+      )}
+
+      {currentStep === 4 && (
+        <PaymentForm onNext={onNext} onBack={onBack} />
+      )}
+
+      {currentStep === 5 && (
+        <ReviewForm
+          onBack={onBack}
+          onSubmit={onSubmit}
+          loading={loading}
+        />
+      )}
     </div>
   );
 }
