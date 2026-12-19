@@ -81,6 +81,7 @@ export const paymentGatewayAdapter = {
     return {
       name: formData.name,
       description: formData.description ?? null,
+      type: formData.type,
       credentials: formData.credentials ?? null,
       is_active: formData.is_active,
       is_test_mode: formData.is_test_mode,

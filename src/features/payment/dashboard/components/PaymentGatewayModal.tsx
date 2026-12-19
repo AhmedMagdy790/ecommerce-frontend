@@ -60,6 +60,8 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
     formState: { errors },
   } = methods;
 
+  console.log("errors", errors)
+
   const selectedType = watch("type");
   const selectedSlug = watch("slug");
 
@@ -246,7 +248,6 @@ export default function PaymentGatewayModal({ isOpen, closeModal, gateway }: IPa
               render={({ field }) => (
                 <CustomSelect
                   label={t("type", "Gateway Type")}
-                  disabled
                   placeholder={t("selectType", "Select Type...")}
                   options={typeOptions}
                   value={field.value}
