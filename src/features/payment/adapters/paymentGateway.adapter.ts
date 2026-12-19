@@ -80,8 +80,6 @@ export const paymentGatewayAdapter = {
   toUpdateDto(formData: PaymentGatewayFormData): UpdatePaymentGatewayDto {
     return {
       name: formData.name,
-      slug: formData.slug,
-      type: formData.type,
       description: formData.description ?? null,
       credentials: formData.credentials ?? null,
       is_active: formData.is_active,
