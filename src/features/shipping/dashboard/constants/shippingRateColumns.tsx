@@ -36,10 +36,12 @@ export function getShippingRateColumns({
       accessor: (row) => row.fees?.shipping_fee,
       render: (_value, row) => (
         <span className="font-semibold text-[var(--color-text-primary)]">
-          {Number(row.fees?.shipping_fee || 0).toFixed(2)} {row.currency || "USD"}
+          {Number(row.fees?.shipping_fee || 0).toFixed(2)}{" "}
+          {row.country?.currency ?? row.currency ?? ""}
         </span>
       ),
     },
+
     {
       id: "estimated_delivery",
       header: t("shipping.estimatedDelivery", "Delivery Time"),
@@ -51,7 +53,8 @@ export function getShippingRateColumns({
       accessor: (row) => row.fees?.cod_fee,
       render: (_value, row) => (
         <span className="text-xs text-[var(--color-text-secondary)]">
-          {Number(row.fees?.cod_fee || 0).toFixed(2)} {row.currency || "USD"}
+          {Number(row.fees?.cod_fee || 0).toFixed(2)}{" "}
+          {row.country?.currency ?? row.currency ?? ""}
         </span>
       ),
     },
@@ -60,7 +63,7 @@ export function getShippingRateColumns({
       header: t("common.status", "Status"),
       accessor: (row) => row.settings?.is_active,
       render: (_value, row) => {
-  
+
         const isActive = Boolean(row.settings?.is_active);
         const isLoadingThis = togglingId === row.id;
 
@@ -72,15 +75,13 @@ export function getShippingRateColumns({
               if (isLoadingThis || !onStatusChange) return;
               onStatusChange(row.id, !isActive);
             }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
-              isLoadingThis
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${isLoadingThis
                 ? "opacity-60 cursor-not-allowed"
                 : "cursor-pointer hover:opacity-80"
-            } ${
-              isActive
+              } ${isActive
                 ? "bg-[var(--color-success)]/10 text-[var(--color-success)] border-[var(--color-success)]/20"
                 : "bg-[var(--color-error)]/10 text-[var(--color-error)] border-[var(--color-error)]/20"
-            }`}
+              }`}
             title={t("status.toggle", "Click to change status")}
           >
             {isLoadingThis && (

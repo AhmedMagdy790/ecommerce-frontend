@@ -3,6 +3,7 @@
 import type { PaginationFilters } from "@/shared/types/pagination";
 import type { TranslatedText } from "@/shared/types/types";
 import type { ShippingCourier } from "./shipping.types";
+import type { Country } from "@/features/country/model/types/country.types";
 
 // الهيكل المتداخل لرسوم الشحن
 export interface ShippingRateFees {
@@ -26,7 +27,6 @@ export interface ShippingRateSettings {
   is_active: boolean;
 }
 
-// هيكل المدينة المرتبطة بسعر الشحن
 export interface ShippingRateCity<TText = TranslatedText | string> {
   id: number;
   country_id?: number;
@@ -34,6 +34,7 @@ export interface ShippingRateCity<TText = TranslatedText | string> {
   country?: {
     id: number;
     code: string;
+    currency?: string;
     name: TText;
     phone_code: string;
     is_active: boolean;
@@ -48,6 +49,7 @@ export interface ShippingRate<TText = TranslatedText | string> {
   
   // الكائنات المتداخله المتوافقة مع الـ API Resource
   city?: ShippingRateCity<TText>;
+  country: Country;
   courier?: ShippingCourier<TText>;
   fees: ShippingRateFees;
   delivery_time: ShippingRateDeliveryTime;

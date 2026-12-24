@@ -11,4 +11,10 @@ export type ShippingRateListResponse = SuccessApiResponse<{
 
 export type ShippingRateSingleResponse = SuccessApiResponse<{ rate: ShippingRate<TranslatedText> }>;
 
+export type ShippingRateBulkResponse = SuccessApiResponse<{
+  rates: ShippingRate<TranslatedText>[];
+  created_count: number;
+  total_count: number;
+}>;
+
 export type ShippingRateDeleteResponse = SuccessApiResponse<null>;

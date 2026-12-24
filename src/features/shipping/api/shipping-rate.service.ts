@@ -3,11 +3,12 @@
 import { adminApi } from "@/api/client";
 
 import type { ShippingRateFilters } from "../model/types/rate.types";
-import type { CreateShippingRateDto, UpdateShippingRateDto } from "../model/types/shippingRate.dto";
+import type { BulkCreateShippingRateDto, CreateShippingRateDto, UpdateShippingRateDto } from "../model/types/shippingRate.dto";
 import type { 
   ShippingRateListResponse, 
   ShippingRateSingleResponse, 
-  ShippingRateDeleteResponse 
+  ShippingRateDeleteResponse, 
+  ShippingRateBulkResponse
 } from "../model/types/shippingRate.api";
 
 export const shippingRateService = {
@@ -25,6 +26,13 @@ export const shippingRateService = {
       payload.city_id,
       payload
     );
+  },
+  
+  bulkStore(payload: BulkCreateShippingRateDto) {
+    return adminApi.bulkStoreShippingRates<
+      ShippingRateBulkResponse,
+      BulkCreateShippingRateDto
+    >(payload);
   },
 
   // ✅ التوقيع القياسي المتوافق مع createFeatureStore: update(id, payload)

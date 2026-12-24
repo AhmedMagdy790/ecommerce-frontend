@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { confirm } from "@/shared/components/confirmModal/confirm";
 import { useTranslation } from "react-i18next";
 import { useShippingRateStore } from "../model/store/shippingRate.store";
+import type { BulkCreateShippingRateDto } from "../model/types/shippingRate.dto";
 
 export function useShippingRateActions() {
   const { t } = useTranslation("common");
@@ -14,6 +15,9 @@ export function useShippingRateActions() {
     isToggling,
     toggleError,
     togglingId,
+    bulkStore,
+    isBulkSubmitting,
+    bulkStoreError,
   } = useShippingRateStore();
 
   const handleDelete = useCallback(
@@ -35,6 +39,13 @@ export function useShippingRateActions() {
     [deleteRate, t]
   );
 
+  const handleBulkStore = useCallback(
+    async (payload: BulkCreateShippingRateDto) => {
+      await bulkStore(payload);
+    },
+    [bulkStore]
+  );
+
   const handleStatusChange = useCallback(
     async (id: number | string) => {
       await toggleStatus(id);
@@ -48,5 +59,9 @@ export function useShippingRateActions() {
     toggleError,
     togglingId,
     handleStatusChange,
+
+    handleBulkStore,
+    isBulkSubmitting,
+    bulkStoreError,
   };
 }

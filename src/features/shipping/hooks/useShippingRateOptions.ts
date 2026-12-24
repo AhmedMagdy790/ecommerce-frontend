@@ -11,83 +11,106 @@ import cityService from "@/features/city/api/city.service";
 import { useCountryOptions } from "@/features/country/hooks/useCountryOptions";
 import { useShippingOptionsAll } from "./useShippingOptionsAll";
 
-export function useShippingRateOptions(
-  initialCountryId?: number | string | null,
-) {
+type CountryKey = number | string | null;
+
+interface CityFetchState {
+  countryId: CountryKey;
+  cities: City<TranslatedText>[];
+  status: "idle" | "loading" | "done";
+}
+
+function normalizeCountryId(value?: CountryKey): CountryKey {
+  if (value === "" || value === undefined || value === null) return null;
+  return value;
+}
+
+export function useShippingRateOptions(countryId?: CountryKey) {
   const { lang } = useLang();
 
-  // شركات الشحن
-  const {
-    courierOptions,
-    isCouriersLoading
-  } = useShippingOptionsAll();
+  const { courierOptions, isCouriersLoading } = useShippingOptionsAll();
+  const { countryOptions, isCountriesLoading } = useCountryOptions();
 
+  const normalizedPropCountryId = normalizeCountryId(countryId);
+  const prevPropCountryIdRef = useRef<CountryKey>(normalizedPropCountryId);
 
-  const {
-    countryOptions,
-    isCountriesLoading
-  } = useCountryOptions();
+  const [countryOverride, setCountryOverride] = useState<{
+    baseCountryId: CountryKey;
+    value: CountryKey;
+  } | null>(null);
 
-  // المدن
-  const [cities, setCities] = useState<City<TranslatedText>[]>([]);
-  const [isCitiesLoading, setIsCitiesLoading] = useState(false);
+  // إذا تغيّرت الدولة القادمة من الأب، يُلغى التجاوز القديم تلقائيًا
+  const effectiveOverride =
+    countryOverride && countryOverride.baseCountryId === normalizedPropCountryId
+      ? countryOverride.value
+      : null;
 
-  const [selectedCountryId, setSelectedCountryId] = useState<
-    number | string | null
-  >(initialCountryId ?? null);
+  const activeCountryId: CountryKey = effectiveOverride ?? normalizedPropCountryId;
+
+  const [cityState, setCityState] = useState<CityFetchState>({
+    countryId: null,
+    cities: [],
+    status: "idle",
+  });
 
   const requestIdRef = useRef(0);
 
+  useEffect(() => {
+    prevPropCountryIdRef.current = normalizedPropCountryId;
+  }, [normalizedPropCountryId]);
 
   useEffect(() => {
-    if (selectedCountryId == null) return;
+    if (activeCountryId == null) return;
 
     const requestId = ++requestIdRef.current;
     let isCancelled = false;
 
-    const fetchCities = async () => {
-      setIsCitiesLoading(true);
-
-      try {
-        const response = await cityService.getByCountryList(selectedCountryId);
-
+    cityService
+      .getByCountryList(activeCountryId)
+      .then((response) => {
         if (isCancelled || requestId !== requestIdRef.current) return;
-
-        setCities(response.data || []);
-      } catch (error) {
+        setCityState({
+          countryId: activeCountryId,
+          cities: response.data ?? [],
+          status: "done",
+        });
+      })
+      .catch((error) => {
         if (isCancelled || requestId !== requestIdRef.current) return;
-
         console.error("Failed to fetch cities by country:", error);
-        setCities([]);
-      } finally {
-        if (!isCancelled && requestId === requestIdRef.current) {
-          setIsCitiesLoading(false);
-        }
-      }
-    };
-
-    void fetchCities();
+        setCityState({
+          countryId: activeCountryId,
+          cities: [],
+          status: "done",
+        });
+      });
 
     return () => {
       isCancelled = true;
     };
-  }, [selectedCountryId]);
+  }, [activeCountryId]);
 
-  // تغيير الدولة
-  const handleCountryChange = (countryId: number | string) => {
-    setCities([]);
-    setSelectedCountryId(countryId);
+  const handleCountryChange = (nextCountryId: number | string) => {
+    const normalizedNext = normalizeCountryId(nextCountryId);
+    setCountryOverride({
+      baseCountryId: normalizedPropCountryId,
+      value: normalizedNext,
+    });
   };
 
-  // خيارات المدن
-  const cityOptions = useMemo(
-    () =>
-      cities.map((city) => ({
-        label: getLocalizedName(city.name, lang),
-        value: city.id,
-      })),
-    [cities, lang],
-  );
+  const isCurrentCountryFetched =
+    activeCountryId != null &&
+    cityState.countryId === activeCountryId &&
+    cityState.status === "done";
+
+  const isCitiesLoading = activeCountryId != null && !isCurrentCountryFetched;
+
+  const cityOptions = useMemo(() => {
+    const sourceCities = isCurrentCountryFetched ? cityState.cities : [];
+    return sourceCities.map((city) => ({
+      label: getLocalizedName(city.name, lang),
+      value: city.id,
+    }));
+  }, [isCurrentCountryFetched, cityState.cities, lang]);
 
   return {
     courierOptions,
@@ -96,7 +119,7 @@ export function useShippingRateOptions(
     isCouriersLoading,
     isCountriesLoading,
     isCitiesLoading,
-    selectedCountryId,
+    selectedCountryId: activeCountryId,
     handleCountryChange,
   };
 }

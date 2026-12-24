@@ -38,7 +38,6 @@ export default function ShippingRatesPage() {
     togglingId,
   } = useShippingRatePage();
 
-
   const handleDeleteRow = useCallback(
     (item: ShippingRate) => handleDelete(item.id),
     [handleDelete]
@@ -87,7 +86,9 @@ export default function ShippingRatesPage() {
       />
 
       {/* Shipping Rate Modal (Create / Edit) */}
+ 
       <ShippingRateModal
+        key={`${editingRate?.id ?? "new"}-${isModalOpen ? "open" : "closed"}`}
         isOpen={isModalOpen}
         closeModal={closeModal}
         rate={editingRate}

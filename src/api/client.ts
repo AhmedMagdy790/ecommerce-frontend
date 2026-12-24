@@ -218,6 +218,7 @@ export const adminApi = {
   getCityShippingOptions: <T = any>(cityId: string | number) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.shipping.getCityOptions(cityId))),
   updateShippingRate: <T = any, D = Record<string, any>>(cityId: string | number, rateId: string | number, data: D) => request<T>(() => axiosInstance.put(API_ENDPOINTS.admin.shipping.updateRate(cityId, rateId), data)),
   storeShippingRate: <T = any, D = Record<string, any>>(cityId: string | number, data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.shipping.storeRate(cityId), data)),
+  bulkStoreShippingRates: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.shipping.bulkStore, data)),
 
   // Payment Gateways
   getPaymentGateways: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.paymentGateways.list, { params })),

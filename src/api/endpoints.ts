@@ -276,7 +276,8 @@ export const API_ENDPOINTS = {
     shipping: {
       listRates: "/admin/shipping/rates",
       storeRate: (cityId: string | number) => `/admin/shipping/cities/${cityId}/rates`,
-      updateRate: (cityId: string | number, rateId: string | number) => `/admin/shipping/cities/${cityId}/rates/${rateId}`,
+      updateRate: (cityId: string | number, rateId: string | number) =>`/admin/shipping/cities/${cityId}/rates/${rateId}`, 
+      bulkStore: "/admin/shipping/rates/bulk",
       deleteRate: (rateId: string | number) => `/admin/shipping/rates/${rateId}`,
       toggleRateStatus: (id: string | number) => `/admin/shipping/rates/${id}/status`,
       getCityOptions: (cityId: string | number) => `/admin/shipping/cities/${cityId}/options`,

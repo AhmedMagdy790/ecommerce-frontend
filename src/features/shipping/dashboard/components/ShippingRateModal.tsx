@@ -1,8 +1,8 @@
 // src/features/shipping/components/ShippingRateModal.tsx
 
-import { useRef, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Controller } from "react-hook-form";
-import { DollarSign, Clock, Weight } from "lucide-react";
+import { Clock, DollarSign, Truck, Weight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Input } from "@/shared/components/ui/Input";
@@ -13,46 +13,34 @@ import { ActionButtons } from "@/shared/components/ActionButtons";
 import type { ShippingRate } from "../../model/types/rate.types";
 import { useShippingRateForm } from "../../hooks/useShippingRateForm";
 import { useShippingRateOptions } from "../../hooks/useShippingRateOptions";
+import ShippingLocationFields from "./ShippingLocationFields";
 
 interface IShippingRateModal extends IModal {
   rate?: ShippingRate<TranslatedText> | null;
 }
 
-export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippingRateModal) {
+export default function ShippingRateModal({
+  isOpen,
+  closeModal,
+  rate,
+}: IShippingRateModal) {
   const { t } = useTranslation();
-  const rateCountryId = rate?.city?.country_id ?? null;
-  const [countrySelection, setCountrySelection] = useState({
-    isOpen,
-    rateId: rate?.id,
-    rateCountryId,
-    value: rateCountryId,
-  });
-
-  if (
-    countrySelection.isOpen !== isOpen ||
-    (isOpen &&
-      (countrySelection.rateId !== rate?.id ||
-        countrySelection.rateCountryId !== rateCountryId))
-  ) {
-    setCountrySelection({
-      isOpen,
-      rateId: rate?.id,
-      rateCountryId,
-      value: isOpen ? rateCountryId : countrySelection.value,
-    });
-  }
-  const countryId = countrySelection.value;
-
-
   const formRef = useRef<HTMLFormElement>(null);
 
-  
-  const { 
-    methods, 
-    onSubmit, 
-    isSubmitting, 
-    submitError, 
+  const initialCountryId = rate?.city?.country_id ?? rate?.country?.id ?? null;
+  const [selectedCountryId, setSelectedCountryId] = useState<number | null>(
+    initialCountryId,
+  );
+  const [isBulkCities, setIsBulkCities] = useState(false);
+
+  const {
+    methods,
+    onSubmit,
+    isSubmitting,
+    submitError,
     isEditMode,
+    isBulkSubmitting,
+    bulkStoreError,
   } = useShippingRateForm(rate, closeModal, isOpen);
 
   const {
@@ -62,40 +50,71 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
     formState: { errors },
   } = methods;
 
+  const isBusy = isSubmitting || isBulkSubmitting;
 
-  const {
-    countryOptions,
-    cityOptions,
-    courierOptions,
-    isCountriesLoading,
-    isCitiesLoading,
-    isCouriersLoading,
-    handleCountryChange,
-  } = useShippingRateOptions(countryId ?? undefined);
+  const { courierOptions, isCouriersLoading } = useShippingRateOptions(
+    selectedCountryId ?? undefined,
+  );
 
-  const statusOptions = useMemo(() => [
-    { label: `🟢 ${t("status.active", "Active")}`, value: true },
-    { label: `🔴 ${t("status.inactive", "Inactive")}`, value: false },
-  ], [t]);
+  const statusOptions = useMemo(
+    () => [
+      { label: `🟢 ${t("status.active", "Active")}`, value: true },
+      { label: `🔴 ${t("status.inactive", "Inactive")}`, value: false },
+    ],
+    [t],
+  );
 
-    console.log("countryId", countryId)
-    console.log({
-  isEditMode,
-  rate,
-  city: rate?.city,
-  countryId: rate?.city?.country_id,
-});
+  const handleCloseModal = () => {
+    setIsBulkCities(false);
+    setSelectedCountryId(initialCountryId);
+    closeModal();
+  };
+
+  const handleCountryChange = (nextCountryId: number | null) => {
+    setSelectedCountryId(nextCountryId);
+
+    setValue("country_id", nextCountryId ?? undefined, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
+
+    setValue("city_id", 0, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
+
+    setValue("city_ids", [], {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
+  };
+
+  const handleBulkModeToggle = (enabled: boolean) => {
+    setIsBulkCities(enabled);
+
+    if (enabled) {
+      setValue("city_id", 0, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    } else {
+      setValue("city_ids", [], {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    }
+  };
 
   return (
     <BaseModel
       isOpen={isOpen}
-      isLoading={isSubmitting}
-      closeModal={closeModal}
+      isLoading={isBusy}
+      closeModal={handleCloseModal}
       action={
         <ActionButtons
-          closeModal={closeModal}
+          closeModal={handleCloseModal}
           isEditMode={isEditMode}
-          isSubmitting={isSubmitting}
+          isSubmitting={isBusy}
           formRef={formRef}
           t={t}
         />
@@ -105,85 +124,98 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
           ? t("shipping.editRate", "Edit Shipping Rate")
           : t("shipping.addNewRate", "Add New Shipping Rate")
       }
-      description={t("shipping.rateModalDescription", "Configure country/city-based shipping fees, delivery times, and weight limits")}
+      description={t(
+        "shipping.rateModalDescription",
+        "Configure country/city-based shipping fees, delivery times, and weight limits",
+      )}
       maxWidth="max-w-2xl"
     >
-      <form ref={formRef} onSubmit={onSubmit} className="flex flex-col">
-        {submitError && (
-          <div className="p-3 mb-4 text-xs font-medium text-white bg-[var(--color-error)] rounded-[var(--radius-md)]">
-            {submitError}
+      <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-5 py-3">
+
+        {(submitError || bulkStoreError) && (
+          <div className="rounded-[var(--radius-md)] bg-[var(--color-error)] p-3 text-xs font-medium text-white">
+            {submitError || bulkStoreError}
           </div>
         )}
 
-        <div className="space-y-5 py-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CustomSelect
-              label={t("country.select", "Country")}
-              disabled={isSubmitting || isCountriesLoading}
-              placeholder={
-                isCountriesLoading
-                  ? t("common.loading", "Loading...")
-                  : t("country.selectPlaceholder", "Select Country...")
-              }
-              options={countryOptions}
-              value={countryId ?? ""}
-              onChange={(value) => {
-                const nextCountryId = Number(value);
+        {/* شركة الشحن والموقع */}
+        <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+              <Truck size={14} />
+              <span>{t("shipping.routingSection", "Courier & Destination")}</span>
+            </div>
 
-                setCountrySelection((current) => ({
-                  ...current,
-                  value: nextCountryId,
-                }));
-                handleCountryChange(nextCountryId);
-
-                setValue("city_id", 0, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-              }}
-            />
-
-            {/* 2. اختيار شركة الشحن */}
-            <Controller
-              name="shipping_courier_id"
-              control={control}
-              render={({ field }) => (
-                <CustomSelect
-                  label={t("shipping.courier", "Courier")}
-                  disabled={isSubmitting || isCouriersLoading}
-                  placeholder={isCouriersLoading ? t("common.loading", "Loading...") : t("shipping.selectCourier", "Select Courier...")}
-                  options={courierOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.shipping_courier_id?.message}
-                />
-              )}
-            />
+            {!isEditMode && (
+              <div className="flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] p-0.5 text-xs">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => handleBulkModeToggle(false)}
+                  className={`rounded px-2.5 py-1 transition ${!isBulkCities
+                      ? "bg-[var(--color-primary)] text-white"
+                      : "text-[var(--color-text-secondary)]"
+                    }`}
+                >
+                  {t("shipping.singleCity", "Single City")}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => handleBulkModeToggle(true)}
+                  className={`rounded px-2.5 py-1 transition ${isBulkCities
+                      ? "bg-[var(--color-primary)] text-white"
+                      : "text-[var(--color-text-secondary)]"
+                    }`}
+                >
+                  {t("shipping.bulkCities", "Multiple Cities")}
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* 3. اختيار المدينة (يعتمد على الدولة المحددة) */}
-          <div className="grid grid-cols-1 gap-4">
-            <Controller
-              name="city_id"
-              control={control}
-              render={({ field }) => (
-                <CustomSelect
-                  label={t("shipping.city", "City")}
-                  disabled={isSubmitting || isCitiesLoading}
-                  placeholder={isCitiesLoading ? t("common.loading", "Loading...") : t("shipping.selectCity", "Select City...")}
-                  options={cityOptions}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.city_id?.message}
-                />
-              )}
-            />
+          <Controller
+            name="shipping_courier_id"
+            control={control}
+            render={({ field }) => (
+              <CustomSelect
+                label={t("shipping.courier", "Courier")}
+                disabled={isSubmitting || isCouriersLoading}
+                placeholder={
+                  isCouriersLoading
+                    ? t("common.loading", "Loading...")
+                    : t("shipping.selectCourier", "Select Courier...")
+                }
+                options={courierOptions}
+                value={field.value || ""}
+                onChange={(value) => {
+                  const raw = Array.isArray(value) ? value[0] : value;
+                  const parsed = raw === "" || raw == null ? 0 : Number(raw);
+                  field.onChange(Number.isFinite(parsed) ? parsed : 0);
+                }}
+                error={errors.shipping_courier_id?.message}
+              />
+            )}
+          />
+
+          <ShippingLocationFields
+            countryId={selectedCountryId}
+            control={control}
+            errors={errors}
+            isSubmitting={isSubmitting}
+            isBulkMode={!isEditMode && isBulkCities}
+            onCountryChange={handleCountryChange}
+          />
+        </section>
+
+        {/* الرسوم ومدة التوصيل */}
+        <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+            <DollarSign size={14} />
+            <span>{t("shipping.pricingSection", "Fees & Delivery Window")}</span>
           </div>
 
-          <hr className="border-[var(--color-border)] my-2" />
-
-          {/* بقية الحقول: الرسوم، الأوزان، وقت التوصيل... الخ */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Input
               type="number"
               step="0.01"
@@ -205,7 +237,7 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Input
               type="number"
               label={t("shipping.deliveryFrom", "Estimated Delivery From (Days)")}
@@ -224,15 +256,23 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
               {...register("estimated_delivery_to", { valueAsNumber: true })}
             />
           </div>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* الأوزان والحدود والحالة */}
+        <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+            <Weight size={14} />
+            <span>{t("shipping.weightsSection", "Weights, Thresholds & Status")}</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Input
               type="number"
               step="0.01"
               label={t("shipping.baseCost", "Base Cost")}
               placeholder="0.00"
-              {...register("base_cost", { valueAsNumber: true })}
               error={errors.base_cost?.message}
+              {...register("base_cost", { valueAsNumber: true })}
             />
 
             <Input
@@ -241,8 +281,8 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
               label={t("shipping.baseWeight", "Base Weight (KG)")}
               placeholder="1.0"
               icon={<Weight size={16} />}
-              {...register("base_weight", { valueAsNumber: true })}
               error={errors.base_weight?.message}
+              {...register("base_weight", { valueAsNumber: true })}
             />
 
             <Input
@@ -250,19 +290,19 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
               step="0.01"
               label={t("shipping.extraPerKg", "Extra Per KG")}
               placeholder="0.00"
-              {...register("extra_per_kg", { valueAsNumber: true })}
               error={errors.extra_per_kg?.message}
+              {...register("extra_per_kg", { valueAsNumber: true })}
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Input
               type="number"
               step="0.01"
               label={t("shipping.maxWeight", "Max Weight (KG)")}
               placeholder="Optional"
-              {...register("max_weight", { valueAsNumber: true })}
               error={errors.max_weight?.message}
+              {...register("max_weight", { valueAsNumber: true })}
             />
 
             <Input
@@ -270,8 +310,8 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
               step="0.01"
               label={t("shipping.freeThreshold", "Free Shipping Threshold")}
               placeholder="Optional"
-              {...register("free_shipping_threshold", { valueAsNumber: true })}
               error={errors.free_shipping_threshold?.message}
+              {...register("free_shipping_threshold", { valueAsNumber: true })}
             />
 
             <Controller
@@ -290,7 +330,7 @@ export default function ShippingRateModal({ isOpen, closeModal, rate }: IShippin
               )}
             />
           </div>
-        </div>
+        </section>
       </form>
     </BaseModel>
   );
