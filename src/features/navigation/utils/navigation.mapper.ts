@@ -33,13 +33,19 @@ export const transformMenuItem = (item: MenuItemDTO): NavLinkItem => {
   };
 };
 
-/**
- * تحويل كائن القائمة الكامل وتطبيق معايير الـ LTR / RTL
- */
+const sortMenuItems = (items: NavLinkItem[]): NavLinkItem[] => {
+  return [...items]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((item) => ({
+      ...item,
+      children: item.children?.length ? sortMenuItems(item.children) : [],
+    }));
+};
+
 export const transformNavMenu = (
   dto: NavMenuDTO | undefined,
   fallbackLocation: string,
-  isRTL: boolean
+  _isRTL?: boolean
 ): NavMenu => {
   if (!dto) {
     return {
@@ -52,7 +58,7 @@ export const transformNavMenu = (
   }
 
   const mappedItems = (dto.items ?? []).map(transformMenuItem);
-  const items = isRTL ? mappedItems.reverse() : mappedItems;
+  const items = sortMenuItems(mappedItems);
 
   return {
     id: dto.id,
