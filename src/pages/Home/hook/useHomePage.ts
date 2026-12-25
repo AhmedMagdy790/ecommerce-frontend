@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { cmsService } from "../services/cmsService";
 import { useLang } from "@/shared/context/LanguageContext";
+import { cmsService } from "@/features/cms/page/api/cmsService";
 // import type { Page } from "../types"; // قم بفك التعليق وتعديل النوع حسب مشروعك
 
 export function useHomePage() {
@@ -9,7 +9,7 @@ export function useHomePage() {
   return useQuery({
     queryKey: ["cms", "page", "home", lang],
 
-    queryFn: () => cmsService.getPage("home"),
+    queryFn: () => cmsService.getPageBySlug("home", lang),
 
     select: (response: any) => response?.data?.page,
 

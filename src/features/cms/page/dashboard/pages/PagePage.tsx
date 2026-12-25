@@ -1,5 +1,5 @@
-import { useCallback, useMemo, type ComponentProps } from "react";
-import { FileTextIcon, PlusIcon } from "lucide-react";
+import { useCallback, useMemo, useState, type ComponentProps } from "react";
+import { CloudUploadIcon, FileTextIcon, PlusIcon } from "lucide-react";
 import DataTable from "@/shared/components/DataTable/DataTable";
 import { useLang } from "@/shared/context/LanguageContext";
 import { Button } from "@/shared/components/Button";
@@ -10,10 +10,12 @@ import { usePagePage } from "../hooks/usePagePage";
 import PageModal from "../modal/PageModal";
 import type { TranslatedText } from "@/shared/types/types";
 import type { Page } from "../../model/types/page.types";
+import { CmsSnapshotsModal } from "../components/CmsSnapshotsModal";
 
 export default function PagePage() {
   const { t } = useTranslation();
   const { lang } = useLang();
+  const [isSnapshotsOpen, setIsSnapshotsOpen] = useState(false);
 
   const {
     // من usePageTable
@@ -34,8 +36,10 @@ export default function PagePage() {
     handleDelete,
     handleStatusChange,
     togglingId,
-  } = usePagePage();
 
+    // من useCmsSnapshots
+    snapshots,
+  } = usePagePage();
 
   const handleDeleteRow = useCallback(
     (item: Page) => handleDelete(item.id),
@@ -63,6 +67,15 @@ export default function PagePage() {
         </h1>
 
         <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => setIsSnapshotsOpen(true)}
+            className="flex items-center gap-2"
+          >
+            <CloudUploadIcon className="w-4 h-4" />
+            <span>{lang === "ar" ? "مزامنة R2" : "R2 Snapshots"}</span>
+          </Button>
+
           <Button onClick={openCreateModal} className="flex items-center gap-2">
             <PlusIcon className="w-4 h-4" />
             <span>{lang === "ar" ? "إضافة صفحة" : "Add Page"}</span>
@@ -88,6 +101,18 @@ export default function PagePage() {
         isOpen={isModalOpen}
         closeModal={closeModal}
         page={editingPage as unknown as ComponentProps<typeof PageModal>["page"]}
+      />
+
+      {/* R2 Snapshots Modal */}
+      <CmsSnapshotsModal
+        isOpen={isSnapshotsOpen}
+        onClose={() => setIsSnapshotsOpen(false)}
+        options={snapshots.options}
+        isLoadingOptions={snapshots.isLoadingOptions}
+        isSubmitting={snapshots.isSubmitting}
+        report={snapshots.report}
+        onSync={snapshots.syncSnapshots}
+        onPublishPage={snapshots.publishPage}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { confirm } from "@/shared/components/confirmModal/confirm";
 import { useTranslation } from "react-i18next";
 import { usePageStore } from "../../model/store/usePageStore";
+import pageServices from "../../api/page.service";
 
 export function usePageActions() {
   const { t } = useTranslation("common");
@@ -37,11 +38,24 @@ export function usePageActions() {
     [toggleStatus]
   );
 
+  const handlePublishPageSnapshot = useCallback(
+    async (slug: string, locales?: string[]) => {
+      if (!slug) return;
+      return pageServices.publishPageSnapshot(slug, {
+        locales,
+        force: true,
+        fresh_cache: true,
+      });
+    },
+    []
+  );
+
   return {
     handleDelete,
     isToggling,
     toggleError,
     togglingId,
     handleStatusChange,
+    handlePublishPageSnapshot
   };
 }

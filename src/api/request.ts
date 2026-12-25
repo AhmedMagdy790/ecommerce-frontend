@@ -1,8 +1,18 @@
-
+import axios from "axios";
 import { handleApiError } from "@/api/error";
 import toast from "react-hot-toast";
 import { requestCache } from "./cache/request-cache";
-import axios from "axios";
+import { r2Client } from "./r2-client";
+
+export type DataMode = "r2" | "hybrid" | "api";
+
+const DATA_MODE: DataMode =
+  (import.meta.env.VITE_DATA_MODE as DataMode | undefined) ?? "hybrid";
+
+export interface SnapshotOptions {
+  path: (lang: string) => string;
+  fallbackToApi?: boolean;
+}
 
 export interface RequestOptions {
   showSuccess?: boolean;
@@ -11,7 +21,12 @@ export interface RequestOptions {
   force?: boolean;
   invalidate?: string;
   signal?: AbortSignal;
+  snapshot?: SnapshotOptions;
 }
+
+const getCurrentLang = () =>
+  (typeof localStorage !== "undefined" && localStorage.getItem("app_lang")) ||
+  "ar";
 
 export const request = async <T = unknown>(
   fn: () => Promise<{ data: T }>,
@@ -20,58 +35,65 @@ export const request = async <T = unknown>(
   const key = options?.cacheKey;
   const ttlMs = options?.ttlMs ?? 60_000;
 
-  // Force يعني طلب جديد فعلًا، وليس مجرد تجاوز قراءة Cache.
   if (key && options?.force) {
     requestCache.refresh(key);
   }
 
-  // قراءة Cache
   if (key && !options?.force) {
     const cached = requestCache.get<T>(key);
-
     if (cached !== undefined) {
       return cached;
     }
 
-    // إعادة استخدام الطلب الجاري
     const pending = requestCache.getPending<T>(key);
-
     if (pending) {
       return pending;
     }
   }
 
-  // نحفظ الجيل الحالي للطلب.
-  const generation = key
-    ? requestCache.getGeneration(key)
-    : undefined;
+  const generation = key ? requestCache.getGeneration(key) : undefined;
 
   const execute = async (): Promise<T> => {
     try {
-      const response = await fn();
+      let response: { data: T };
+
+      const snapshot = options?.snapshot;
+      
+      if (snapshot && (DATA_MODE === "r2" || DATA_MODE === "hybrid")) {
+        const lang = getCurrentLang();
+        try {
+          response = await r2Client.get<T>(snapshot.path(lang), {
+            signal: options?.signal,
+          });
+        } catch (r2Error) {
+          if (
+            axios.isCancel(r2Error) ||
+            options?.signal?.aborted ||
+            DATA_MODE === "r2" ||
+            snapshot.fallbackToApi === false
+          ) {
+            throw r2Error;
+          }
+          // Fallback للـ Backend API في وضع hybrid
+          response = await fn();
+        }
+      } else {
+        response = await fn();
+      }
 
       if (options?.signal?.aborted) {
         throw new axios.CanceledError("Request was aborted");
       }
 
-      // إبطال Cache بعد نجاح العملية.
       if (options?.invalidate) {
         requestCache.clearPrefix(options.invalidate);
       }
 
       if (key && generation !== undefined) {
-        requestCache.set(
-          key,
-          response.data,
-          ttlMs,
-          generation
-        );
+        requestCache.set(key, response.data, ttlMs, generation);
       }
 
-      const payload = response.data as T & {
-        message?: string;
-      };
-
+      const payload = response.data as T & { message?: string };
       if (options?.showSuccess && payload?.message) {
         toast.success(payload.message);
       }

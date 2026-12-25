@@ -15,10 +15,10 @@ export interface Page<TText = TranslatedText | string> {
   title: TText;
   slug: string;
 
-  content: TranslatedText | null;
+  content: TText | null;
 
-  meta_title: TranslatedText | null;
-  meta_description: TranslatedText | null;
+  meta_title: TText | null;
+  meta_description: TText | null;
 
   is_active: boolean;
 

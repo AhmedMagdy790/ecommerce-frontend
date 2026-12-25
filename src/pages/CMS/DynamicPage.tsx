@@ -43,7 +43,7 @@ export default function DynamicCmsPage() {
   }
 
   // استخراج بيانات الصفحة بأمان (سواء كانت داخل data مباشرة أو داخل data.page)
-  const pageObject = data?.page ?? data;
+  const pageObject = data;
   const sectionsData = pageObject?.sections ?? [];
 
   const pageTitle = pageObject?.meta_title || pageObject?.title || pageSlug;
