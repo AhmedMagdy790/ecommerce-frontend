@@ -12,7 +12,10 @@ export function useCountryActions() {
   const {
     delete: deleteCountry,
     toggleStatus,
+    bulkUpdateStatus,
     isToggling,
+    bulkStatusError,
+    isBulkUpdating,
     toggleError,
     togglingId,
   } = useCountryStore();
@@ -21,7 +24,10 @@ export function useCountryActions() {
     async (id: number | string) => {
       const result = await confirm({
         title: t("delete.title", "Delete Country"),
-        description: t("delete.description", "Are you sure you want to delete this country? This action cannot be undone."),
+        description: t(
+          "delete.description",
+          "Are you sure you want to delete this country? This action cannot be undone."
+        ),
         confirmText: tc("confirm", "Confirm"),
         cancelText: tc("cancel", "Cancel"),
       });
@@ -30,7 +36,7 @@ export function useCountryActions() {
 
       await deleteCountry(id);
     },
-    [deleteCountry, t]
+    [deleteCountry, t, tc]
   );
 
   const handleStatusChange = useCallback(
@@ -40,11 +46,49 @@ export function useCountryActions() {
     [toggleStatus]
   );
 
+  const handleBulkStatusChange = useCallback(
+    async (ids: Array<number | string>, isActive: boolean) => {
+      const normalizedIds = Array.from(
+        new Set(ids.filter((id) => id !== null && id !== undefined && id !== ""))
+      );
+
+      if (normalizedIds.length === 0) return;
+
+      const confirmed = await confirm({
+        title: isActive
+          ? t("bulk.activateTitle", "Activate Selected Countries")
+          : t("bulk.deactivateTitle", "Deactivate Selected Countries"),
+        description: isActive
+          ? t("bulk.activateDescription", {
+              count: normalizedIds.length,
+              defaultValue: "Activate {{count}} selected countries?",
+            })
+          : t("bulk.deactivateDescription", {
+              count: normalizedIds.length,
+              defaultValue: "Deactivate {{count}} selected countries?",
+            }),
+        confirmText: tc("confirm", "Confirm"),
+        cancelText: tc("cancel", "Cancel"),
+      });
+
+      if (!confirmed) return;
+
+      await bulkUpdateStatus({
+        ids: normalizedIds,
+        is_active: isActive,
+      });
+    },
+    [bulkUpdateStatus, t, tc]
+  );
+
   return {
     handleDelete,
     handleStatusChange,
+    handleBulkStatusChange,
     isToggling,
     toggleError,
     togglingId,
+    isBulkUpdating,
+    bulkStatusError,
   };
 }

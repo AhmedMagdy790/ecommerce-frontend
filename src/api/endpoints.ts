@@ -137,6 +137,15 @@ export const API_ENDPOINTS = {
       restore: (id: string | number) => `/admin/products/${id}/restore`,
       toggleStatus: (id: string | number) => `/admin/products/${id}/toggle-status`,
     },
+
+    cmsSnapshots: {
+      options: "/admin/cms/snapshots/options",
+      sync: "/admin/cms/snapshots/sync",
+      publish: "/admin/cms/snapshots/publish",
+      publishPage: (slug: string) =>
+        `/admin/cms/snapshots/pages/${encodeURIComponent(slug)}/publish`,
+    },
+
     variants: {
       index: "/admin/variants",
       store: "/admin/variants",
@@ -225,6 +234,7 @@ export const API_ENDPOINTS = {
       update: (id: string | number) => `/admin/countries/${id}`,
       destroy: (id: string | number) => `/admin/countries/${id}`,
       toggle: (id: string | number) => `/admin/countries/${id}/toggle`,
+      bulkStatus: "/admin/countries/bulk-status",
       countrieImport: () => `/admin/countries/import`
     },
     pages: {

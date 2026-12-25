@@ -1,109 +1,70 @@
-// src/features/countries/store/country.store.ts
-
 import { createFeatureStore } from "@/shared/store/createFeatureStore";
 
 import countryService from "../../api/country.service";
 import { countryAdapter } from "../../adapters/country.adapter";
 
+import type { SuccessApiResponse } from "@/shared/types/api.types";
+import type { Country, CountryFilters } from "../types/country.types";
+import type { CountryFormData } from "../schema/countrySchema";
 import type {
-  SuccessApiResponse,
-} from "@/shared/types/api.types";
-
-
-import type {
-  Country,
-  CountryFilters,
-} from "../types/country.types";
-
-import type {
-  CountryFormData,
-} from "../schema/countrySchema";
-import { countryStatusHooks } from "./CountryStatusHooks";
-import type { CountryListResponse } from "../types/country.api";
+  CountryListResponse,
+} from "../types/country.api";
 import type { TranslatedText } from "@/shared/types/types";
 
+import { countryStatusHooks } from "./CountryStatusHooks";
+import {
+  createCountryActions,
+  type CountryCustomActions,
+} from "./country.actions";
 
-// ======================================================
-// Store
-// ======================================================
+export const useCountryStore = createFeatureStore<
+  Country<TranslatedText>,
+  CountryFormData,
+  Partial<CountryFormData>,
+  CountryFilters,
+  CountryListResponse,
+  SuccessApiResponse<{ country: Country<TranslatedText> }>,
+  SuccessApiResponse<null>,
+  SuccessApiResponse<{ country: Country<TranslatedText> }>,
+  CountryListResponse,
+  SuccessApiResponse<{ country: Country<TranslatedText> }>,
+  SuccessApiResponse<null>,
+  CountryCustomActions
+>({
+  name: "CountryStore",
 
-export const useCountryStore =
-  createFeatureStore<
-    Country<TranslatedText>,
-    CountryFormData,
-    Partial<CountryFormData>,
-    CountryFilters,
-    CountryListResponse,
-    SuccessApiResponse<{ country: Country<TranslatedText> }>,
-    SuccessApiResponse<null>,
-    SuccessApiResponse<{ country: Country<TranslatedText> }>,
-    void,
-    void,
-    void
-  >({
-    name: "CountryStore",
+  service: countryService,
+  adapter: countryAdapter,
 
-    service: countryService,
+  defaultFilters: {
+    page: 1,
+  },
 
-    adapter: countryAdapter,
+  defaultSortBy: "created_at",
 
-    defaultFilters: {
-      page: 1
+  hooks: {
+    onFetched: (response) => {
+      const stats = countryAdapter.extractStats(response);
+      countryStatusHooks.onFetched(stats);
     },
 
-    defaultSortBy: "created_at",
+    onCreated: countryStatusHooks.onCreated,
+    onDeleted: countryStatusHooks.onDeleted,
+  },
 
+  customActions: createCountryActions,
 
-    hooks: {
-      onFetched: (response) => {
-        const stats =
-          countryAdapter.extractStats(response);
-  
-        countryStatusHooks.onFetched(stats);
-      },
-  
-      onCreated:
-        countryStatusHooks.onCreated,
-  
-      onDeleted:
-        countryStatusHooks.onDeleted,
+  toggle: {
+    extractItem: countryAdapter.fromToggleResponse,
+    getStatus: (item) => item.is_active ?? false,
+    getNextStatus: (currentStatus) => !currentStatus,
+    setStatus: (item, status) => ({
+      ...item,
+      is_active: status,
+    }),
+    onChanged: (item, previousStatus) => {
+      countryStatusHooks.onToggled(item, previousStatus);
     },
-
-    // ====================================================
-    // Toggle
-    // ====================================================
-
-   toggle: {
-      extractItem:
-        countryAdapter.fromToggleResponse,
-  
-      getStatus: (item) =>
-        item.is_active ?? false,
-  
-      getNextStatus: (
-        currentStatus,
-      ) => !currentStatus,
-  
-      setStatus: (
-        item,
-        status,
-      ) => ({
-        ...item,
-        is_active: status,
-      }),
-  
-      onChanged: (
-          item,
-          previousStatus
-        ) => {
-          countryStatusHooks.onToggled(
-            item,
-            previousStatus,
-          );
-        },
-    
-  
-      errorMessage:
-        "فشل تغيير حالة بوابة الدفع",
-    },
-  });
+    errorMessage: "فشل تغيير حالة الدولة",
+  },
+});

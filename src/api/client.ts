@@ -86,6 +86,12 @@ export const adminApi = {
   restoreProduct: <T = any>(id: string | number) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.restore(id)), { showSuccess: true, invalidate: "products:" }),
   toggleProductStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.products.toggleStatus(id)), { showSuccess: true, invalidate: "products:" }),
 
+  // CMS Snapshots (Cloudflare R2)
+  getCmsSnapshotOptions: <T = any>(opts?: { force?: boolean }) => request<T>( () => axiosInstance.get(API_ENDPOINTS.admin.cmsSnapshots.options), { cacheKey: "cms:snapshots:options", ttlMs: 60_000, force: opts?.force, } ),
+  syncCmsSnapshots: <T = any, D = Record<string, any>>(data?: D) => request<T>( () => axiosInstance.post(API_ENDPOINTS.admin.cmsSnapshots.sync, data ?? {}), { showSuccess: true, invalidate: "cms:snapshots:", } ),
+  publishCmsSnapshots: <T = any, D = Record<string, any>>(data?: D) => request<T>( () => axiosInstance.post(API_ENDPOINTS.admin.cmsSnapshots.publish, data ?? {}), { showSuccess: true, invalidate: "cms:snapshots:", } ),
+  publishCmsPageSnapshot: <T = any, D = Record<string, any>>( slug: string, data?: D ) => request<T>( () => axiosInstance.post( API_ENDPOINTS.admin.cmsSnapshots.publishPage(slug), data ?? {} ), { showSuccess: true, invalidate: "cms:snapshots:", } ),
+  
   // Variants
   getVariants: <T = any, P = Record<string, any>>(params?: P) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.variants.index, { params })),
   createVariant: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.variants.store, data)),
@@ -167,6 +173,7 @@ export const adminApi = {
   updateCountry: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.put(API_ENDPOINTS.admin.countries.update(id), data), { showSuccess: true }),
   deleteCountry: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.countries.destroy(id)), { showSuccess: true }),
   toggleCountry: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.countries.toggle(id)), { showSuccess: true }),
+  bulkUpdateCountryStatus: <T = any>(payload: Record<string, any>) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.countries.bulkStatus, payload), { showSuccess: true }),
   countrieImport: <T = any>() => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.countries.countrieImport(), {}, { timeout: 180000 })),
 
   // Pages

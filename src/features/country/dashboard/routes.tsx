@@ -7,7 +7,7 @@ export const countryRoutes: RouteObject = {
     {
       index: true,
       lazy: async () => {
-        const module = await import("./pages/CountryListPage");
+        const module = await import("./pages/CountryPage");
 
         return {
           Component: module.default,
