@@ -15,7 +15,7 @@ import { LanguageOptions } from "@/shared/components/LanguageOptions";
 import { ActionButtons } from "@/shared/components/ActionButtons";
 import type { PaymentGateway } from "../../model/types/payment.types";
 import { usePaymentGatewayForm } from "../../hooks/usePaymentGatewayForm";
-import { paymentGatewaySchema, type PaymentGatewayFormInput } from "../../model/schema/paymentGatewaySchema";
+import { type PaymentGatewayFormInput } from "../../model/schema/paymentGatewaySchema";
 import { usePaymentGatewayOptions } from "../../hooks/usePaymentGatewayOptions";
 import { useCountryOptions } from "@/features/country/hooks/useCountryOptions";
 import ManualPaymentFields from "./ManualPaymentFields";

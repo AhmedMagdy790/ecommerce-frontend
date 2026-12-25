@@ -117,7 +117,10 @@
   },
   "page": {
     "title": "Checkout",
-    "subtitle": "Complete your purchase securely by filling out the steps below."
+    "subtitle": "Complete your purchase securely by filling out the steps below.",
+    "processing": "Processing your order...",
+    "processingDescription": "Please wait while we confirm your order.",
+    "secureProcessing": "Secure payment processing"
   },
   "stepper": {
     "contact": "Contact",
@@ -141,7 +144,9 @@
     "codFee": "Cash on Delivery Fee",
     "total": "Total",
     "taxNote": "Taxes and shipping are calculated during the checkout steps.",
-     "securePayment": "Secure payment"
+    "securePayment": "Secure payment",
+    "processing": "Processing order...",
+    "pleaseWait": "Please wait..."
   },
   "address": {
     "title": "Shipping Address",

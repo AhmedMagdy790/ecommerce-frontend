@@ -13,6 +13,8 @@ export type ServerTableParams<F extends object = Record<string, unknown>> = F & 
   per_page: number;
 };
 
+export type RowId = string | number;
+
 export interface Column<T> {
   id?: string | number;
   header: string;
@@ -47,4 +49,8 @@ export interface DataTableProps<
   onPageChange?: (page: number) => void;
   searchableFields?: (keyof T | string)[];
   onRefresh?: () => void | Promise<void>;
+
+  selectable?: boolean;
+  selectedIds?: RowId[];
+  onSelectionChange?: (ids: RowId[]) => void;
 }

@@ -308,7 +308,14 @@
     "baseWeight": "Base weight (kg)",
     "extraPerKg": "Extra cost per kg",
     "maxWeight": "Maximum weight (kg)",
-    "freeThreshold": "Free shipping threshold"
+    "freeThreshold": "Free shipping threshold",
+    "cities": "Cities",
+    "searchCities": "Search cities...",
+    "routingSection": "Routing",
+    "singleCity": "Single city",
+    "bulkCities": "Bulk cities",
+    "pricingSection": "Pricing",
+    "weightsSection": "Weights"
   },
   "country": {
     "select": "Select country",
@@ -429,5 +436,18 @@
     "appearance": "Appearance"
   },
   "close": "Close",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "city": {
+    "select": "Select city",
+    "selectPlaceholder": "Select a city..."
+  },
+  "filters": {
+    "status": "Status",
+    "status_placeholder": "Filter by status",
+    "all": "All",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "selectRow": "Select row"
+  
 }

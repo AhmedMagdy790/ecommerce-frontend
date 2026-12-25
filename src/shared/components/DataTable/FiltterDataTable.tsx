@@ -52,15 +52,16 @@ export default function FilterDataTable<T extends object>({
     (key: keyof T, value: unknown) => {
       setFilters((prev) => ({
         ...prev,
-        [key]: value === "" ? undefined : value,
+        [key]: value === "" ? "" : (value as T[keyof T]),
       }));
     },
     [setFilters]
   );
 
-  const hasActiveFilters = Object.values(filters).some(
-    (val) => val !== "" && val !== null && val !== undefined
-  );
+  const hasActiveFilters = Object.entries(filters).some(([key, val]) => {
+    if (val === "" || val === null || val === undefined) return false;
+    return val !== initialFilters[key as keyof T];
+  });
 
   const clearAllFilters = useCallback(() => {
     setFilters({ ...initialFilters });
@@ -184,6 +185,7 @@ export default function FilterDataTable<T extends object>({
                           value={fieldValue}
                           onChange={(val) => handleFilterChange(field.key, val)}
                           options={field.options}
+                          placeholder={field.placeholder}
                         />
                       );
                     default:

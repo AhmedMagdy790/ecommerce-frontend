@@ -113,7 +113,13 @@ export function useDataTable<
   const setFilters = useCallback((nextFilters: SetStateAction<Partial<F>>) => {
     setServerPage(1);
     setClientPage(1);
-    setFiltersState(nextFilters);
+    setFiltersState((prev) => {
+      const resolved =
+        typeof nextFilters === "function"
+          ? (nextFilters as (p: Partial<F>) => Partial<F>)(prev)
+          : nextFilters;
+      return resolved;
+    });
   }, []);
 
   const setSearchTerm = useCallback((nextSearch: SetStateAction<string>) => {
@@ -173,10 +179,6 @@ export function useDataTable<
 
       const request = Promise.resolve()
         .then(() => {
-          console.log("[DataTable] Calling filterSideServer:", {
-            requestFilters,
-            options,
-          });
 
           return fn(requestFilters, options);
         })
@@ -234,7 +236,8 @@ export function useDataTable<
       return data;
     }
 
-    return filterItems(data, debouncedSearch, filters, searchableFields);
+    const result = filterItems(data, debouncedSearch, filters, searchableFields);
+    return result;
   }, [data, debouncedSearch, filters, paginationMode, searchableFields]);
 
   const sortedData = useMemo(() => {

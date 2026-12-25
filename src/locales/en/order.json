@@ -81,6 +81,7 @@
     "whatsappNumber": "WhatsApp",
     "ipa": "IPA",
     "copyField": "Copy {{field}}",
-    "copiedField": "Copied {{field}}"
+    "copiedField": "Copied {{field}}",
+    "openWhatsApp": "Open WhatsApp"
   }
 }

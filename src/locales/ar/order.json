@@ -81,6 +81,7 @@
     "whatsappNumber": "واتساب إرسال الإيصال",
     "ipa": "IPA",
     "copyField": "نسخ {{field}}",
-    "copiedField": "تم نسخ {{field}}"
+    "copiedField": "تم نسخ {{field}}",
+    "openWhatsApp": "فتح واتساب"
   }
 }

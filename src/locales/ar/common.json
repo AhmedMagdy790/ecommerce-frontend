@@ -307,7 +307,14 @@
     "baseWeight": "الوزن الأساسي (كجم)",
     "extraPerKg": "تكلفة كل كجم إضافي",
     "maxWeight": "الوزن الأقصى (كجم)",
-    "freeThreshold": "الحد الأدنى للشحن المجاني"
+    "freeThreshold": "الحد الأدنى للشحن المجاني",
+    "cities": "المدن",
+    "searchCities": "ابحث عن مدينة...",
+    "routingSection": "المسار والتوجيه",
+    "singleCity": "مدينة واحدة",
+    "bulkCities": "عدة مدن",
+    "pricingSection": "التسعير",
+    "weightsSection": "الأوزان"
   },
   "country": {
     "select": "اختر الدولة",
@@ -426,5 +433,17 @@
     "appearance": "المظهر"
   },
   "close": "إغلاق",
-  "refresh": "تحديث"
+  "refresh": "تحديث",
+  "city": {
+    "select": "اختر المدينة",
+    "selectPlaceholder": "اختر مدينة..."
+  },
+   "filters": {
+    "status": "الحالة",
+    "status_placeholder": "تصفية حسب الحالة",
+    "all": "الكل",
+    "active": "نشط",
+    "inactive": "غير نشط"
+  },
+  "selectRow": "تحديد الصف"
 }
