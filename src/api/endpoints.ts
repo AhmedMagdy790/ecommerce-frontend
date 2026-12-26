@@ -138,6 +138,10 @@ export const API_ENDPOINTS = {
       toggleStatus: (id: string | number) => `/admin/products/${id}/toggle-status`,
     },
 
+    productSnapshots: {
+      publish: "/admin/shop/snapshots/publish",
+    },
+
     cmsSnapshots: {
       options: "/admin/cms/snapshots/options",
       sync: "/admin/cms/snapshots/sync",

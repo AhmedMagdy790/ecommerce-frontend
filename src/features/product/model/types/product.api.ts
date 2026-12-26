@@ -6,12 +6,31 @@ import type { Product, ProductStats } from "./product.types";
 import type { TranslatedText } from "@/shared/types/types";
 import type { InitialProductData } from "./productForm.types";
 
-export type ProductListResponse =
-  SuccessApiResponse<{
-    items: Product<TranslatedText>[];
+export interface ProductSnapshotReport {
+  uploaded: string[];
+
+  skipped: {
+    path: string;
+    reason: string;
+  }[];
+
+  failed: {
+    path: string;
+    reason: string;
+  }[];
+}
+
+export type ProductSnapshotResponse =
+  SuccessApiResponse<ProductSnapshotReport>;
+
+export type ProductListResponse<
+  TName = TranslatedText
+> = SuccessApiResponse<{
+    items: Product<TName>[];
     pagination: PaginationMeta;
     stats: ProductStats;
-  }>;
+}>;
+
 export type ProductSingleResponse = SuccessApiResponse<{ product: Product<TranslatedText> }>;
 export type ProductUpdateDto = Partial<ProductFormData>;
 export type ProductDeleteResponse = SuccessApiResponse<null>;

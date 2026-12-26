@@ -86,6 +86,9 @@ export const adminApi = {
   restoreProduct: <T = any>(id: string | number) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.products.restore(id)), { showSuccess: true, invalidate: "products:" }),
   toggleProductStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.products.toggleStatus(id)), { showSuccess: true, invalidate: "products:" }),
 
+  // Product Snapshot
+  publishProductSnapshots: <T = any, D = Record<string, any>>( data?: D ) => request<T>( () => axiosInstance.post( API_ENDPOINTS.admin.productSnapshots.publish, data ?? {} ), { showSuccess: true, invalidate: "shop:snapshots:", } ),
+
   // CMS Snapshots (Cloudflare R2)
   getCmsSnapshotOptions: <T = any>(opts?: { force?: boolean }) => request<T>( () => axiosInstance.get(API_ENDPOINTS.admin.cmsSnapshots.options), { cacheKey: "cms:snapshots:options", ttlMs: 60_000, force: opts?.force, } ),
   syncCmsSnapshots: <T = any, D = Record<string, any>>(data?: D) => request<T>( () => axiosInstance.post(API_ENDPOINTS.admin.cmsSnapshots.sync, data ?? {}), { showSuccess: true, invalidate: "cms:snapshots:", } ),

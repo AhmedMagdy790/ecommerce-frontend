@@ -6,6 +6,7 @@ import type { InitialProductData } from "../../model/types/productForm.types";
 import productServices from "../../api/product.service";
 import type { Product, ProductFilters } from "../../model/types/product.types";
 import type { TranslatedText } from "@/shared/types/types";
+import { useProductSnapshots } from "../../dashboard/hook/useProductSnapshots";
 
 export function useProductsPage() {
     const [showTrashed, setShowTrashed] = useState(false);
@@ -23,6 +24,13 @@ export function useProductsPage() {
         forceDelete,
         toggleStatus,
     } = useProductStore();
+
+    const {
+        publishSnapshot,
+        report,
+        isSubmitting,
+        error,
+    } = useProductSnapshots();
 
     const isLoading = useProductStore(
         (state) => state.isFetching
@@ -115,5 +123,11 @@ export function useProductsPage() {
         handleRestore,
         handleStatusChange,
         openCreateModal,
+
+        // Product Snapshot
+        publishSnapshot,
+        snapshotReport: report,
+        isSnapshotPublishing: isSubmitting,
+        snapshotError: error,
     };
 }

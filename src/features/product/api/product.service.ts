@@ -20,7 +20,8 @@ import type { TranslatedText } from "@/shared/types/types";
 
 import type {
   ProductDetailsResponse,
-  ProductListResponse
+  ProductListResponse,
+  ProductSnapshotReport
 } from "../model/types/product.api";
 
 export const productServices = {
@@ -90,6 +91,10 @@ export const productServices = {
     return adminApi.forceDeleteProduct<
       SuccessApiResponse<null>
     >(id);
+  },
+
+  publishSnapshot(force = false) {
+    return adminApi.publishProductSnapshots<SuccessApiResponse<ProductSnapshotReport>>({ force });
   },
 };
 
