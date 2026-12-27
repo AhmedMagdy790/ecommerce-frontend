@@ -1,5 +1,9 @@
 import type { Page } from "@/features/cms/page/model/types/page.types";
 import type { PaginationFilters } from "@/shared/types/pagination";
+import type {
+  PublishSnapshotPayload,
+  SnapshotReport,
+} from "@/shared/types/snapshot.types";
 import type { TranslatedText } from "@/shared/types/types";
 
 export interface NavMenuItem<TText = TranslatedText | string> {
@@ -11,11 +15,11 @@ export interface NavMenuItem<TText = TranslatedText | string> {
   parent_id?: number | null;
   sort_order: number;
   is_active: boolean;
-  
+
   // العلاقات المحملة
   page?: Page | null;
   children?: NavMenuItem<TText>[];
-  
+
   created_at?: string;
   updated_at?: string;
 }
@@ -25,15 +29,15 @@ export interface NavigationLocation {
   label: TranslatedText;
 }
 
-export interface NavMenu<TText = TranslatedText | string> {
+export interface NavMenu<TText = TranslatedText> {
   id: number;
-  name: string; // اسم القائمة (مثل Main Header, Footer)
-  location: string; // مكان العرض (header, footer, mobile)
+  name: TText; // يطابق casts['name' => 'json'] في NavMenu model
+  location: string; // header, footer, mobile
   is_active: boolean;
-  
+
   // العناصر الرئيسية (الشجرة)
   items?: NavMenuItem<TText>[];
-  
+
   created_at?: string;
   updated_at?: string;
 }
@@ -45,11 +49,61 @@ export interface NavMenuFilters extends PaginationFilters {
 }
 
 // ==========================================
+// Snapshot & Public DTOs (للـ Mapper و API)
+// ==========================================
+export interface NavigationSnapshotExtra {
+  location?: string;
+}
+
+export type PublishNavigationSnapshotPayload =
+  PublishSnapshotPayload<NavigationSnapshotExtra> & {
+    location?: string;
+  };
+
+export type NavigationSnapshotReport = SnapshotReport;
+
+export interface MenuItemDTO {
+  id: number;
+  title: TranslatedText | string;
+  url?: string | null;
+  slug?: string | null;
+  page?: { slug?: string | null } | null;
+  is_active?: boolean;
+  sort_order?: number;
+  children?: MenuItemDTO[];
+}
+
+export interface NavMenuDTO {
+  id: number;
+  name: TranslatedText | string;
+  location: string;
+  is_active: boolean;
+  items?: MenuItemDTO[];
+}
+
+export interface MenuApiResponse {
+  menu?: NavMenuDTO;
+  data?: {
+    menu?: NavMenuDTO;
+  };
+}
+
+export interface NavLinkItem {
+  id: number;
+  title: TranslatedText | string;
+  href: string;
+  isExternal: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  children: NavLinkItem[];
+}
+
+// ==========================================
 // Initial Data Types (للنماذج Forms والتحرير)
 // ==========================================
 export type InitialNavMenuData = {
   id?: number;
-  name: string;
+  name: TranslatedText;
   location: string;
   is_active: boolean;
 };

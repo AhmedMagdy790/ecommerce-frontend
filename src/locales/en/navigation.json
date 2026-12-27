@@ -40,5 +40,13 @@
   "itemsPageSubtitle": "Reorder and manage menu links and pages.",
   "addItem": "Add item",
   "itemsList": "Menu items",
-  "noItems": "No items yet. Add your first item to get started."
+  "noItems": "No items yet. Add your first item to get started.",
+  "title": "Navigation Management",
+  "actions": {
+    "add": "Add Menu"
+  },
+  "snapshots": {
+    "publish": "Publish Snapshots",
+    "publishing": "Publishing Snapshots..."
+  }
 }

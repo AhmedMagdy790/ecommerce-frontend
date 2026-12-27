@@ -2,6 +2,7 @@ import type { Column } from "@/shared/components/DataTable/types";
 import type { TFunction } from "i18next";
 import { FolderTreeIcon } from "lucide-react";
 import type { NavMenu } from "../../model/types/navigation.types";
+import type { TranslatedText } from "@/shared/types/types";
 import { getLocalizedName } from "@/shared/utils/localizeName";
 
 interface GetNavigationColumnsProps {
@@ -9,7 +10,7 @@ interface GetNavigationColumnsProps {
   lang: string;
   togglingId?: number | string | null;
   onStatusChange?: (id: number | string, status: boolean) => void;
-  onManageItems?: (menu: NavMenu) => void;
+  onManageItems?: (menu: NavMenu<TranslatedText>) => void;
 }
 
 export function getNavigationColumns({
@@ -18,12 +19,12 @@ export function getNavigationColumns({
   togglingId,
   onStatusChange,
   onManageItems,
-}: GetNavigationColumnsProps): Column<NavMenu>[] {
+}: GetNavigationColumnsProps): Column<NavMenu<TranslatedText>>[] {
   return [
     {
       id: "name",
       header: t("navigation.name", "Menu Name"),
-      accessor: (row) => getLocalizedName(row.name, lang)
+      accessor: (row) => getLocalizedName(row.name, lang),
     },
     {
       id: "location",
@@ -41,18 +42,21 @@ export function getNavigationColumns({
       accessor: "is_active",
       render: (value, row) => {
         const isActive = Boolean(value);
-        const isLoadingThis = togglingId === row.id;
+        const isLoadingThis =
+          togglingId !== null &&
+          togglingId !== undefined &&
+          String(togglingId) === String(row.id);
 
         return (
           <button
             type="button"
-            disabled={isLoadingThis}
+            disabled={isLoadingThis || !onStatusChange}
             onClick={() => {
               if (isLoadingThis || !onStatusChange) return;
               onStatusChange(row.id, !isActive);
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
-              isLoadingThis
+              isLoadingThis || !onStatusChange
                 ? "opacity-60 cursor-not-allowed"
                 : "cursor-pointer hover:opacity-80"
             } ${
@@ -82,10 +86,12 @@ export function getNavigationColumns({
         <button
           type="button"
           onClick={() => onManageItems?.(row)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 text-xs font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 text-xs font-medium transition-colors cursor-pointer"
         >
           <FolderTreeIcon className="w-3.5 h-3.5" />
-          <span>{lang === "ar" ? "إدارة العناصر الهرمية" : "Manage Items"}</span>
+          <span>
+            {lang === "ar" ? "إدارة العناصر الهرمية" : "Manage Items"}
+          </span>
         </button>
       ),
     },
