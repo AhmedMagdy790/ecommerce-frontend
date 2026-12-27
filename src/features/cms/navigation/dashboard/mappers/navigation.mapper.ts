@@ -1,14 +1,6 @@
-// import type {
-//   MenuApiResponse,
-//   MenuItemDTO,
-//   NavLinkItem,
-//   NavMenu,
-//   NavMenuDTO,
-// } from "../../../../navigation/model/types/navigation.types";
-
 import type { MenuApiResponse } from "../../model/types/menuItem.api";
 import type { MenuItemDTO, NavMenuDTO } from "../../model/types/navigation.dto";
-import type { NavLinkItem, NavMenu } from "../../model/types/navigation.types";
+import type { MappedNavMenu, NavLinkItem } from "../../model/types/navigation.types";
 
 function normalizeHref(item: MenuItemDTO): { href: string; isExternal: boolean } {
   const rawUrl = item.url?.trim() || "";
@@ -23,11 +15,14 @@ function normalizeHref(item: MenuItemDTO): { href: string; isExternal: boolean }
   }
 
   if (rawSlug) {
-    const cleanSlug = rawSlug.replace(/^\/+/, "");
-    return { href: `/${cleanSlug}`, isExternal: false };
+    return { href: `/${rawSlug.replace(/^\/+/, "")}`, isExternal: false };
   }
 
-  return { href: rawUrl || "#", isExternal: false };
+  if (rawUrl && rawUrl !== "#") {
+    return { href: `/${rawUrl.replace(/^\/+/, "")}`, isExternal: false };
+  }
+
+  return { href: "#", isExternal: false };
 }
 
 export function mapMenuItemDTO(item: MenuItemDTO): NavLinkItem {
@@ -48,7 +43,7 @@ export function mapMenuItemDTO(item: MenuItemDTO): NavLinkItem {
   };
 }
 
-export function mapNavMenuDTO(dto: NavMenuDTO): NavMenu {
+export function mapNavMenuDTO(dto: NavMenuDTO): MappedNavMenu {
   const items = (dto.items ?? [])
     .map(mapMenuItemDTO)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -62,8 +57,8 @@ export function mapNavMenuDTO(dto: NavMenuDTO): NavMenu {
   };
 }
 
-export function extractNavMenu(response: MenuApiResponse): NavMenu | null {
-  const rawMenu = response.data?.menu ?? response.menu;
+export function extractNavMenu(response?: MenuApiResponse | null): MappedNavMenu | null {
+  const rawMenu = response?.data?.menu ?? response?.menu;
   if (!rawMenu) return null;
   return mapNavMenuDTO(rawMenu);
 }

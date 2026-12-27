@@ -42,6 +42,16 @@ export interface NavMenu<TText = TranslatedText> {
   updated_at?: string;
 }
 
+export interface MappedNavMenu<TText = TranslatedText | string> {
+  id: number;
+  name: TText;
+  location: string;
+  isActive: boolean;
+  items: NavLinkItem[];
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface NavMenuFilters extends PaginationFilters {
   search?: string;
   location?: string;

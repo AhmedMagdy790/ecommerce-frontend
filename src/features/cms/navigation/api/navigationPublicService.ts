@@ -1,15 +1,17 @@
 import { storeApi } from "@/api/client";
 import { readFromSource } from "@/api/r2-source";
-import type { MenuApiResponse, NavMenu } from "../../../navigation/model/types/navigation.types";
 import { extractNavMenu } from "../dashboard/mappers/navigation.mapper";
 import type { SuccessApiResponse } from "@/shared/types/api.types";
+import type { MappedNavMenu, MenuApiResponse } from "../model/types/navigation.types";
 
 export const navigationPublicService = {
   async getNavigationMenu(
-    location: string = "header",
+    location: string,
     lang: string = "ar",
-  ): Promise<NavMenu | null> {
-    const safeLocation = location.trim() || "header";
+  ): Promise<MappedNavMenu | null> {
+    const safeLocation = location.trim();
+
+    if (!safeLocation) return null;
 
     const response = await readFromSource<MenuApiResponse>({
       r2Path: `v1/shop/navigation/menu-${safeLocation}-${lang}.json`,
