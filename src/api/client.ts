@@ -6,7 +6,7 @@ import { request, type RequestOptions } from "./request";
 
 // 1. واجهة المستخدم (Storefront API)
 export const storeApi = {
-  getProducts: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.products.list, { params })),
+  getProducts: <T = any>( params?: Record<string, any>, signal?: AbortSignal, ) => request<T>( () => axiosInstance.get(API_ENDPOINTS.products.list, { params, signal }), { signal }),
   getProductById: <T = any>(slug: string) => request<T>(() => axiosInstance.get(API_ENDPOINTS.products.bySlug(slug))),
 
   getCategories: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.categories.list, { params })),

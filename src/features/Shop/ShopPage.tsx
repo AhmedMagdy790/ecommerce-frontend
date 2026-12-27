@@ -1,32 +1,34 @@
-import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ProductFilters } from '@/features/products/components/ProductFilters';
+import { useCart } from '@/features/cart/hooks/useCart';
+import { useCategories } from '@/features/category/api/useCategories';
+import { FeaturedSection } from '@/features/products/components/FeaturedSection';
 import { ProductGrid } from '@/features/products/components/ProductGrid';
 import { QuickViewModal } from '@/features/products/components/QuickViewModal';
-import { FeaturedSection } from '@/features/products/components/FeaturedSection';
-import { DebouncedSearchInput } from '@/shared/components/DebouncedSearchInput';
+import { useProducts } from '@/features/products/hooks/useProducts';
+
+import { Breadcrumbs } from '@/shared/components/layout/Breadcrumbs';
+import { Container } from '@/shared/components/layout/Container';
+import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { useLang } from '@/shared/context/LanguageContext';
 import { useUrlState } from '@/shared/hooks/useUrlState';
 
+import type { Brand } from '@/features/brand/types/brand.types';
 import type {
   Product,
   ProductFilters as IProductFilters,
 } from '@/features/product/model/types/product.types';
 import type { ProductVariant } from '@/features/product-variants/model/types/productVariant.types';
-import type { Brand } from '@/features/brand/types/brand.types';
 
-import { useProducts } from '../products/hooks/useProducts';
-import { useCategories } from '../category/api/useCategories';
-import { useLang } from '@/shared/context/LanguageContext';
-import { Breadcrumbs } from '@/shared/components/layout/Breadcrumbs';
-import { Container } from '@/shared/components/layout/Container';
-import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { useCart } from '@/features/cart/hooks/useCart';
+import { ShopPagination } from './components/ShopPagination';
+import { ShopSearchInput } from './components/ShopSearchInput';
+import { ShopToolbar } from './components/ShopToolbar';
 
 const DEFAULT_FILTERS: IProductFilters = {
   category_id: undefined,
   brand: undefined,
+  brand_id: undefined,
   min_price: undefined,
   max_price: undefined,
   sort: 'created_at',
@@ -36,219 +38,205 @@ const DEFAULT_FILTERS: IProductFilters = {
   limit: 12,
 };
 
+const SORT_COLUMNS = ['created_at', 'id', 'min_price'] as const;
+const EMPTY_FEATURED: Product<string>[] = [];
+const EMPTY_BRANDS: Brand<string>[] = [];
+
+function isValidCartPayload(
+  variant: ProductVariant<string> | undefined,
+  quantity: number,
+): variant is ProductVariant<string> {
+  if (!variant) return false;
+
+  const variantId = Number(variant.id);
+  const price = Number(variant.price);
+
+  return (
+    Number.isSafeInteger(variantId) &&
+    variantId > 0 &&
+    Number.isFinite(price) &&
+    price >= 0 &&
+    Number.isSafeInteger(quantity) &&
+    quantity > 0
+  );
+}
+
 export const ShopPage: React.FC = () => {
+  const { t } = useTranslation('shop');
+  const { isRTL } = useLang();
+  const { addToCart } = useCart();
 
   const [quickViewProduct, setQuickViewProduct] =
     useState<Product<string> | null>(null);
-
-  const { t } = useTranslation('shop');
-  const { isRTL } = useLang();
-
-  const { addToCart } = useCart()
+  const [pendingSearch, setPendingSearch] = useState<string | null>(null);
 
   const [filters, setFilters] =
     useUrlState<IProductFilters>(DEFAULT_FILTERS);
 
-  const { data, isLoading } = useProducts(filters);
+  const normalizedFilters = useMemo<IProductFilters>(() => {
+    const sort = SORT_COLUMNS.includes(
+      filters.sort as (typeof SORT_COLUMNS)[number],
+    )
+      ? filters.sort
+      : 'created_at';
+    const order = filters.order === 'asc' ? 'asc' : 'desc';
+
+    return {
+      ...DEFAULT_FILTERS,
+      ...filters,
+      sort,
+      order,
+      page: Math.max(1, Number(filters.page) || 1),
+      limit: Math.max(1, Number(filters.limit) || 12),
+    };
+  }, [filters]);
+
+  const { data, isLoading, isFetching } = useProducts(normalizedFilters);
   const { data: categories = [] } = useCategories();
+
+  const activeSearch = (normalizedFilters.search ?? '').trim();
+  const isSearching =
+    isFetching || (pendingSearch !== null && pendingSearch !== activeSearch);
 
   const products = data?.items ?? [];
   const totalPages = data?.pagination?.last_page ?? 1;
   const totalProducts = data?.pagination?.total ?? 0;
+  const currentPage = normalizedFilters.page ?? 1;
 
-  const featuredProducts: Product<string>[] = [];
-  const brands: Brand<string>[] = [];
+  const handleSearchChange = useCallback(
+    (searchValue: string) => {
+      const nextTrimmed = searchValue.trim();
 
-  const handleAddToCart = async (
-    product: Product<string>,
-    variant?: ProductVariant<string>,
-    quantity = 1,
-  ) => {
-    if (!variant) {
-      return;
-    }
-
-    const variantId = Number(variant.id);
-    const price = Number(variant.price);
-
-    if (
-      !Number.isSafeInteger(variantId) ||
-      variantId <= 0 ||
-      !Number.isFinite(price) ||
-      price < 0 ||
-      !Number.isSafeInteger(quantity) ||
-      quantity <= 0
-    ) {
-      return;
-    }
-
-    try {
-      await addToCart({
-        product_variant_id: variantId,
-        quantity,
-        product: {
-          name: product.name,
-          thumbnail: product.thumbnail ?? null,
-        },
-        variant: {
-          price,
-          sku: variant.sku,
-          color: variant.attributes?.color ?? null,
-          size: variant.attributes?.size ?? null,
-        },
+      setPendingSearch(nextTrimmed || null);
+      setFilters({
+        search: searchValue,
+        page: 1,
       });
-    } catch (error) {
-      console.error(
-        t('errors.addToCart', 'حدث خطأ أثناء إضافة المنتج للسلة'),
-        error,
-      );
-    }
-  };
+    },
+    [setFilters],
+  );
 
-  const handleResetFilters = () => {
+  const handleFiltersChange = useCallback(
+    (newFilters: IProductFilters) => {
+      setFilters(newFilters);
+    },
+    [setFilters],
+  );
+
+  const handlePageChange = useCallback(
+    (page: number) => {
+      setFilters({ page }, { resetPage: false });
+    },
+    [setFilters],
+  );
+
+  const handleResetFilters = useCallback(() => {
+    setPendingSearch(null);
     setFilters({ ...DEFAULT_FILTERS });
-  };
+  }, [setFilters]);
 
-  const PrevIcon = isRTL ? ChevronRight : ChevronLeft;
-  const NextIcon = isRTL ? ChevronLeft : ChevronRight;
+  const handleAddToCart = useCallback(
+    async (
+      product: Product<string>,
+      variant?: ProductVariant<string>,
+      quantity = 1,
+    ) => {
+      if (!isValidCartPayload(variant, quantity)) {
+        return;
+      }
+
+      try {
+        await addToCart({
+          product_variant_id: Number(variant.id),
+          quantity,
+          product: {
+            name: product.name,
+            thumbnail: product.thumbnail ?? null,
+          },
+          variant: {
+            price: Number(variant.price),
+            sku: variant.sku,
+            color: variant.attributes?.color ?? null,
+            size: variant.attributes?.size ?? null,
+          },
+        });
+      } catch (error) {
+        console.error(
+          t('errors.addToCart', 'حدث خطأ أثناء إضافة المنتج للسلة'),
+          error,
+        );
+      }
+    },
+    [addToCart, t],
+  );
 
   return (
     <main className="min-h-screen bg-surface pb-12">
-      {featuredProducts.length > 0 && (
+      {EMPTY_FEATURED.length > 0 && (
         <FeaturedSection
-          products={featuredProducts}
+          products={EMPTY_FEATURED}
           onAddToCart={handleAddToCart}
           onQuickView={setQuickViewProduct}
           onToggleWishlist={() => {}}
         />
       )}
 
-      {/* Container الرئيسي مع متغير العرض المتوافق مع الهيكل العام */}
       <Container className="pt-6">
         <Breadcrumbs
           items={[{ label: t('title', 'متجر المنتجات') }]}
           className="mb-4"
         />
-                
+
         <PageHeader
-          title={t("title")}
-          description={t("subtitle")}
+          title={t('title')}
+          description={t('subtitle')}
           actions={
-            <DebouncedSearchInput
-              value={filters.search ?? ""}
-              onChange={(searchValue) => {
-                setFilters({
-                  search: searchValue,
-                  page: 1,
-                });
-              }}
-              placeholder={t("searchPlaceholder", "ابحث عن منتج...")}
-              className="w-full sm:w-72"
+            <ShopSearchInput
+              value={normalizedFilters.search ?? ''}
+              isLoading={isSearching}
+              onChange={handleSearchChange}
             />
           }
         />
 
+        <ShopToolbar
+          filters={normalizedFilters}
+          categories={categories}
+          brands={EMPTY_BRANDS}
+          productsCount={products.length}
+          totalProducts={totalProducts}
+          isSearching={isSearching}
+          onChange={handleFiltersChange}
+          onReset={handleResetFilters}
+        />
 
-        {/* Filter toolbar and Sidebar integration */}
-        <div className="mb-6 flex items-center justify-between gap-3 rounded-panel border border-border bg-surface p-3 shadow-sm">
-          {/* ProductFilters مدمج هنا ليظهر زر الفلاتر في الشريط العلوي */}
-          <ProductFilters
-            filters={filters}
-            onChange={(newFilters) => setFilters(newFilters)}
-            disabledSearch={true}
-            onReset={handleResetFilters}
-            categories={categories}
-            brands={brands}
-          />
-
-          <div className="text-xs text-text-muted">
-            {t('showingProducts', 'المنتجات المعروضة:')}{' '}
-            <span className="font-semibold text-text-primary">
-              {t('productsCount', '{{count}} من أصل {{total}}', {
-                count: products.length,
-                total: totalProducts,
-              })}
-            </span>
-          </div>
-        </div>
-
-        {/* Products section */}
         <section
           aria-label={t('productsSection', 'المنتجات')}
-          className="min-w-0 flex-1"
+          className="relative min-w-0 flex-1"
         >
-          <ProductGrid
-            products={products}
-            isLoading={isLoading}
-            onAddToCart={handleAddToCart}
-            onQuickView={setQuickViewProduct}
-            onToggleWishlist={() => {}}
-          />
+          <div
+            className={
+              isFetching && !isLoading
+                ? 'opacity-60 transition-opacity duration-150'
+                : 'transition-opacity duration-150'
+            }
+          >
+            <ProductGrid
+              products={products}
+              isLoading={isLoading}
+              onAddToCart={handleAddToCart}
+              onQuickView={setQuickViewProduct}
+              onToggleWishlist={() => {}}
+            />
+          </div>
 
-          {!isLoading && totalPages > 1 && (
-            <nav
-              aria-label={t('pagination.label', 'التنقل بين صفحات المنتجات')}
-              className="mt-8 flex flex-wrap items-center justify-center gap-2"
-            >
-              <button
-                type="button"
-                disabled={(filters.page ?? 1) <= 1}
-                onClick={() =>
-                  setFilters(
-                    { page: (filters.page ?? 1) - 1 },
-                    { resetPage: false },
-                  )
-                }
-                aria-label={t('pagination.previous', 'الصفحة السابقة')}
-                className="flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <PrevIcon aria-hidden="true" className="h-4 w-4" />
-              </button>
-
-              {Array.from(
-                { length: totalPages },
-                (_, index) => index + 1,
-              ).map((page) => {
-                const isCurrentPage = (filters.page ?? 1) === page;
-
-                return (
-                  <button
-                    key={page}
-                    type="button"
-                    onClick={() =>
-                      setFilters({ page }, { resetPage: false })
-                    }
-                    aria-label={t('pagination.goToPage', {
-                      page,
-                      defaultValue: `الانتقال إلى الصفحة ${page}`,
-                    })}
-                    aria-current={isCurrentPage ? 'page' : undefined}
-                    className={`flex h-9 w-9 items-center justify-center rounded-control text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                      isCurrentPage
-                        ? 'bg-primary text-text-inverse'
-                        : 'border border-border bg-surface text-text-primary hover:bg-surface-hover'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                disabled={(filters.page ?? 1) >= totalPages}
-                onClick={() =>
-                  setFilters(
-                    { page: (filters.page ?? 1) + 1 },
-                    { resetPage: false },
-                  )
-                }
-                aria-label={t('pagination.next', 'الصفحة التالية')}
-                className="flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <NextIcon aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </nav>
+          {!isLoading && (
+            <ShopPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              isRTL={isRTL}
+              onPageChange={handlePageChange}
+            />
           )}
         </section>
       </Container>

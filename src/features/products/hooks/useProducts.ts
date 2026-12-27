@@ -31,48 +31,46 @@ export interface ProductsQueryResult {
 }
 
 export const useProducts = (params?: ProductFilters) => {
-    const { lang } = useLang();
+  const { lang } = useLang();
 
-    return useQuery<
-        ProductListResponse<string>,
-        Error,
-        ProductsQueryResult
-    >({
-        queryKey: [
-            "products",
-            params?.category_id,
-            params?.brand_id,
-            params?.brand,
-            params?.min_price,
-            params?.max_price,
-            params?.search,
-            params?.sort,
-            params?.order,
-            params?.page,
-            params?.limit,
-            lang,
-        ],
+  return useQuery<
+    ProductListResponse<string>,
+    Error,
+    ProductsQueryResult
+  >({
+    queryKey: [
+      "products",
+      params?.category_id,
+      params?.brand_id,
+      params?.brand,
+      params?.min_price,
+      params?.max_price,
+      params?.search,
+      params?.sort,
+      params?.order,
+      params?.page,
+      params?.limit,
+      lang,
+    ],
+    queryFn: ({ signal }) =>
+      productPublicService.getProducts(params, lang, signal),
+    select: (response): ProductsQueryResult => {
+      const payload = response?.data;
 
-        queryFn: () => productPublicService.getProducts(params, lang),
-
-        select: (response): ProductsQueryResult => {
-            const payload = response?.data;
-
-            return {
-                items: payload?.items ?? [],
-                pagination: payload?.pagination ?? {
-                    current_page: 1,
-                    last_page: 1,
-                    per_page: 12,
-                    total: 0,
-                    type: "server",
-                },
-            };
+      return {
+        items: payload?.items ?? [],
+        pagination: payload?.pagination ?? {
+          current_page: 1,
+          last_page: 1,
+          per_page: 12,
+          total: 0,
+          type: "server",
         },
-
-        placeholderData: keepPreviousData,
-        staleTime: 1000 * 60 * 5,
-    });
+      };
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
+  });
 };
 
 export const useProductBySlug = (slug: string, enabled = true) => {
