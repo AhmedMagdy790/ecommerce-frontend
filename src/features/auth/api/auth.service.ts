@@ -33,6 +33,17 @@ export const authServices = {
     >(payload);
   },
 
+  resendVerificationEmail(payload?: { email?: string }) {
+    return authApi.resendVerificationEmail<
+      SuccessApiResponse<null>,
+      { email?: string } | undefined
+    >(payload);
+  },
+
+  verifyEmail(verifyUrl: string) {
+    return authApi.verifyEmail<SuccessApiResponse<null>>(verifyUrl);
+  },
+
   logout(accessToken: string) {
     return authApi.logout<SuccessApiResponse<null>>(accessToken);
   },

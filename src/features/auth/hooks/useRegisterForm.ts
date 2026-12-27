@@ -1,17 +1,19 @@
 // src/features/auth/hooks/useRegisterForm.ts
 
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
+
 import { useAuthStore } from "../model/store/useAuthStore";
 import type { RegisterDto } from "../model/types/auth.dto";
 import { registerSchema } from "../model/schema/registerSchema";
 import { getErrorMessage } from "@/shared/utils/handleServerError";
 
-
 export const useRegisterForm = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const { createAcount, isLoading } = useAuthStore();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -28,23 +30,23 @@ export const useRegisterForm = () => {
     mode: "onTouched",
   });
 
-  const { handleSubmit } = methods;
-
   const onFormSubmit = async (data: RegisterDto) => {
     setSubmitError(null);
 
     try {
       await createAcount(data);
+      navigate("/", { replace: true });
     } catch (error: unknown) {
-      const message = getErrorMessage(error, t("An unexpected error occurred"));
-      setSubmitError(message);
+      setSubmitError(
+        getErrorMessage(error, t("An unexpected error occurred"))
+      );
     }
   };
 
   return {
     methods,
-    onSubmit: handleSubmit(onFormSubmit),
+    onSubmit: methods.handleSubmit(onFormSubmit),
     isLoading,
-    submitError
+    submitError,
   };
 };

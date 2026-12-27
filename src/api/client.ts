@@ -88,7 +88,6 @@ export const adminApi = {
 
   // Product Snapshot
   publishProductSnapshots: <T = any, D = Record<string, any>>( data?: D ) => request<T>( () => axiosInstance.post( API_ENDPOINTS.admin.productSnapshots.publish, data ?? {} ), { showSuccess: true, invalidate: "shop:snapshots:", } ),
-
   // CMS Snapshots (Cloudflare R2)
   getCmsSnapshotOptions: <T = any>(opts?: { force?: boolean }) => request<T>( () => axiosInstance.get(API_ENDPOINTS.admin.cmsSnapshots.options), { cacheKey: "cms:snapshots:options", ttlMs: 60_000, force: opts?.force, } ),
   syncCmsSnapshots: <T = any, D = Record<string, any>>(data?: D) => request<T>( () => axiosInstance.post(API_ENDPOINTS.admin.cmsSnapshots.sync, data ?? {}), { showSuccess: true, invalidate: "cms:snapshots:", } ),
@@ -198,10 +197,14 @@ export const adminApi = {
   toggleMenuStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.navigation.status(id)), { showSuccess: true }),
   getLocations: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.navigation.getLocations())),
 
+  
   // NavMenuItems
   createMenuItem: <T = any, D = Record<string, any>>(menuId: string | number, data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.navigation.items.store(menuId), data), { showSuccess: true }),
   updateMenuItem: <T = any, D = Record<string, any>>(itemId: string | number, data: D) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.navigation.items.update(itemId), data), { showSuccess: true }),
   deleteMenuItem: <T = any>(itemId: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.navigation.items.destroy(itemId)), { showSuccess: true }),
+  
+  // NavMenus SnapShot
+  publishNavigationSnapshots: <T = any, D = Record<string, any>>( data?: D ) => request<T>( () => axiosInstance.post( API_ENDPOINTS.admin.navigationSnapshots.publish, data ?? {} ), { showSuccess: true, invalidate: "shop:snapshots:", } ),
 
   // Sections
   getSections: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.sections.list, { params })),
@@ -254,6 +257,8 @@ export const authApi = {
   resetPassword: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.resetPassword, data)),
   loginWithGoogle: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.google, data)),
   register: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.register, data)),
+  resendVerificationEmail: <T = any, D = { email?: string } | undefined>( data?: D ) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.resendVerification, data ?? {}) ),
+  verifyEmail: <T = any>(verifyUrl: string) => request<T>(() => axiosInstance.get(verifyUrl)),
   logout: <T = any>(accessToken: string) => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.logout, {}, { headers: { Authorization: `Bearer ${accessToken}` } })),
   me: <T = any>() => request<T>(() => axiosInstance.get(API_ENDPOINTS.auth.me)),
   refresh: <T = any>() => request<T>(() => axiosInstance.post(API_ENDPOINTS.auth.refresh)),

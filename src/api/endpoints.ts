@@ -11,6 +11,8 @@ export const API_ENDPOINTS = {
     me: "/auth/me",
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
+    resendVerification: "/auth/email/verification-notification",
+    verifyEmail: "/auth/email/verify",
   },
 
   settings: {
@@ -265,6 +267,9 @@ export const API_ENDPOINTS = {
         update: (itemId: string | number) => `/admin/navigation/items/${itemId}`,
         destroy: (itemId: string | number) => `/admin/navigation/items/${itemId}`,
       },
+    },
+    navigationSnapshots: {
+      publish: "/admin/navigation/snapshots/publish",
     },
     sections: {
       list: "/admin/sections",

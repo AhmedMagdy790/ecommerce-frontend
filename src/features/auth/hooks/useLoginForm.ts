@@ -7,7 +7,7 @@ import { loginSchema, type LoginFormData } from "../model/schema/loginSchema";
 import { getErrorMessage } from "@/shared/utils/handleServerError";
 
 export const useLoginForm = () => {
-  const { t } = useTranslation();
+  const { t } = useTranslation("auth");
 
   const login = useAuthStore((state) => state.login);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,14 +23,21 @@ export const useLoginForm = () => {
   });
 
   const onFormSubmit = async (data: LoginFormData) => {
+    if (isSubmitting) return;
+
     setSubmitError(null);
     setIsSubmitting(true);
 
     try {
       await login(data);
+      methods.reset();
     } catch (err: unknown) {
-
-      setSubmitError(getErrorMessage(err, t("login.error")));
+      setSubmitError(
+        getErrorMessage(
+          err,
+          t("login.error", "Invalid email or password. Please try again.")
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }

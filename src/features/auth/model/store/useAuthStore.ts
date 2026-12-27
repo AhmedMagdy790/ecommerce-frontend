@@ -191,6 +191,38 @@ export const useAuthStore = create<IAuthState>()(
             }
         },
 
+        resendVerificationEmail: async (payload?: { email?: string }) => {
+            set({ isLoading: true });
+
+            try {
+                await authServices.resendVerificationEmail(payload);
+            } finally {
+                set({ isLoading: false });
+            }
+        },
+
+        verifyEmail: async (verifyUrl: string) => {
+            const operationVersion = authOperationVersion;
+            set({ isLoading: true });
+
+            try {
+                await authServices.verifyEmail(verifyUrl);
+
+                if (!isCurrentAuthOperation(operationVersion)) {
+                    return;
+                }
+
+                // Refresh user data if authenticated so email_verified_at is up to date
+                if (get().isAuthenticated) {
+                    await get().fetchUser();
+                }
+            } finally {
+                if (isCurrentAuthOperation(operationVersion)) {
+                    set({ isLoading: false });
+                }
+            }
+        },
+
         loginWithGoogle: async (credential: string) => {
             const operationVersion = ++authOperationVersion;
             refreshPromise = null;
