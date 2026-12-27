@@ -1,26 +1,16 @@
-// src/components/layout/Footer.tsx
-
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useLang } from "@/shared/context/LanguageContext";
 import { useMenuLinks } from "@/features/cms/navigation/dashboard/hook/useMenuLinks";
-
-type FooterLinkItem = {
-  id: number;
-  title: string;
-  href: string;
-  isActive: boolean;
-  isExternal: boolean;
-  sortOrder?: number;
-  children?: FooterLinkItem[];
-};
+import type { NavLinkItem } from "@/features/cms/navigation/model/types/navigation.types";
 
 const Footer = () => {
   const { isRTL } = useLang();
   const { menuLinks, isLoading } = useMenuLinks("footer");
   const { t } = useTranslation("footer");
 
-  const links: FooterLinkItem[] = menuLinks?.items ?? [];
+  const items: NavLinkItem[] =
+    menuLinks?.isActive === false ? [] : (menuLinks?.items ?? []);
 
   const supportPaths = new Set([
     "/pages/help",
@@ -35,7 +25,9 @@ const Footer = () => {
     "/pages/terms-and-conditions",
   ]);
 
-  const activeLinks = links.filter((link) => link.isActive);
+  const activeLinks = items
+    .filter((link) => link.isActive)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   const supportLinks = activeLinks.filter((link) =>
     supportPaths.has(link.href),
@@ -124,27 +116,30 @@ const Footer = () => {
                   {t("loading", "جارٍ التحميل...")}
                 </li>
               ) : (
-                column.links.map((link) => (
-                  <li key={link.id}>
-                    {link.isExternal ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={linkClass}
-                      >
-                        {link.title}
-                      </a>
-                    ) : (
-                      <Link
-                        to={link.href}
-                        className={linkClass}
-                      >
-                        {link.title}
-                      </Link>
-                    )}
-                  </li>
-                ))
+                column.links.map((link) => {
+
+                  return (
+                    <li key={link.id}>
+                      {link.isExternal ? (
+                        <a
+                          href={link.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={linkClass}
+                        >
+                          {link.title}
+                        </a>
+                      ) : (
+                        <Link
+                          to={link.href}
+                          className={linkClass}
+                        >
+                          {link.title}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })
               )}
             </ul>
           </div>

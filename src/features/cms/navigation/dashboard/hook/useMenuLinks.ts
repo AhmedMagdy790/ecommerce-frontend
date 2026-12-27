@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLang } from "@/shared/context/LanguageContext";
-import type { NavMenu } from "../../../../navigation/model/types/navigation.types";
+import type { MappedNavMenu } from "../../model/types/navigation.types";
 import { navigationKeys } from "../../api/navigation.keys";
 import { navigationPublicService } from "../../api/navigationPublicService";
 
-const emptyMenu = (location: string): NavMenu => ({
+const emptyMenu = (location: string): MappedNavMenu => ({
   id: 0,
   name: location,
   location,
@@ -22,7 +22,7 @@ export const useMenuLinks = (location: string = "header") => {
     gcTime: 1000 * 60 * 60 * 24,
   });
 
-  const menuLinks: NavMenu = query.data ?? emptyMenu(location);
+  const menuLinks: MappedNavMenu = query.data ?? emptyMenu(location);
 
   return {
     ...query,

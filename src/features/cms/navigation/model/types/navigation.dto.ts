@@ -13,7 +13,7 @@ export type UpdateNavMenuItemDto = Partial<CreateNavMenuItemDto>;
 
 export interface MenuItemDTO {
   id: number;
-  title: TranslatedText | string;
+  title: string;
   url?: string | null;
   slug?: string | null;
   page?: { slug?: string | null } | null;

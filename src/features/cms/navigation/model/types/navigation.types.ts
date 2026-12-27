@@ -74,7 +74,7 @@ export type NavigationSnapshotReport = SnapshotReport;
 
 export interface MenuItemDTO {
   id: number;
-  title: TranslatedText | string;
+  title: string;
   url?: string | null;
   slug?: string | null;
   page?: { slug?: string | null } | null;
@@ -85,7 +85,7 @@ export interface MenuItemDTO {
 
 export interface NavMenuDTO {
   id: number;
-  name: TranslatedText | string;
+  name: string;
   location: string;
   is_active: boolean;
   items?: MenuItemDTO[];
@@ -100,7 +100,7 @@ export interface MenuApiResponse {
 
 export interface NavLinkItem {
   id: number;
-  title: TranslatedText | string;
+  title: string;
   href: string;
   isExternal: boolean;
   isActive: boolean;

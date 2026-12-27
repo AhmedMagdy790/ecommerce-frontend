@@ -1,21 +1,20 @@
-
 import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 
 import { useLang } from "@/shared/context/LanguageContext";
 import type {
+  MappedNavMenu,
   NavLinkItem,
-  NavMenu,
-} from "@/features/navigation/model/types/navigation.types";
+} from "@/features/cms/navigation/model/types/navigation.types";
+import type { TranslatedText } from "@/shared/types/types";
 
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
-  links: NavMenu;
+  links?: MappedNavMenu | null;
   isLoading: boolean;
   currentSlug?: string;
 }
-
 
 const USER_LINKS = [
   {
@@ -40,13 +39,22 @@ const USER_LINKS = [
   },
 ] as const;
 
-
 function normalizePath(path: string): string {
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
 
   if (pathname === "/") return "/";
 
   return `/${pathname.replace(/^\/+|\/+$/g, "")}`;
+}
+
+function resolveTitle(
+  title: TranslatedText | string,
+  isRTL: boolean
+): string {
+  if (typeof title === "string") return title;
+  return isRTL
+    ? title.ar || title.en || ""
+    : title.en || title.ar || "";
 }
 
 export default function MobileMenu({
@@ -76,7 +84,12 @@ export default function MobileMenu({
 
   if (!isOpen) return null;
 
-  const navItems = links?.items ?? [];
+  const navItems =
+    links?.isActive === false
+      ? []
+      : [...(links?.items ?? [])]
+          .filter((item) => item.isActive)
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   const normalizedCurrentSlug = currentSlug
     ? normalizePath(currentSlug)
@@ -85,9 +98,7 @@ export default function MobileMenu({
   const isCustomActive = (item: NavLinkItem): boolean => {
     if (!normalizedCurrentSlug) return false;
 
-    return (
-      normalizePath(item.href) === normalizedCurrentSlug
-    );
+    return normalizePath(item.href) === normalizedCurrentSlug;
   };
 
   const getButtonStyles = (isActive: boolean): string =>
@@ -111,9 +122,7 @@ export default function MobileMenu({
           ].join(" "),
     ].join(" ");
 
-  const fontFamily = isRTL
-    ? "var(--font-arabic)"
-    : "var(--font-sans)";
+  const fontFamily = isRTL ? "var(--font-arabic)" : "var(--font-sans)";
 
   return (
     <div
@@ -143,6 +152,7 @@ export default function MobileMenu({
         ) : (
           navItems.map((item) => {
             const customActive = isCustomActive(item);
+            const label = resolveTitle(item.title, isRTL);
 
             if (item.isExternal) {
               return (
@@ -155,7 +165,7 @@ export default function MobileMenu({
                   className={getButtonStyles(false)}
                   style={{ fontFamily }}
                 >
-                  <span>{item.title}</span>
+                  <span>{label}</span>
                 </a>
               );
             }
@@ -171,7 +181,7 @@ export default function MobileMenu({
                 }
                 style={{ fontFamily }}
               >
-                <span>{item.title}</span>
+                <span>{label}</span>
               </NavLink>
             );
           })
@@ -184,9 +194,7 @@ export default function MobileMenu({
               key={link.href}
               to={link.href}
               onClick={onClose}
-              className={({ isActive }) =>
-                getButtonStyles(isActive)
-              }
+              className={({ isActive }) => getButtonStyles(isActive)}
               style={{ fontFamily }}
             >
               <span>{isRTL ? link.name.ar : link.name.en}</span>
