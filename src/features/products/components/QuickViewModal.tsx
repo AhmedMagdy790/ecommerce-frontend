@@ -57,8 +57,8 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
     () =>
       Array.isArray(product.variants)
         ? (product.variants as VariantWithInventory[]).filter(
-            (v) => v.status === "active" && v.is_available === true,
-          )
+          (v) => v.status === "active" && v.is_available === true,
+        )
         : [],
     [product.variants],
   );
@@ -151,7 +151,7 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[99999999] flex items-center justify-center overflow-y-auto p-3 sm:p-5"
+      className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center sm:p-5"
       dir={isRTL ? "rtl" : "ltr"}
     >
       {/* Backdrop */}
@@ -162,29 +162,32 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
         onClick={onClose}
       />
 
-      {/* Modal */}
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-view-title"
-        className="relative z-[101] my-auto w-full max-w-4xl overflow-hidden rounded-panel border border-border bg-surface shadow-xl"
+        className="relative z-10 mx-2 mb-6 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl sm:mx-0 sm:mb-0 sm:max-h-[86dvh] sm:rounded-panel"
       >
+        {/* Drag handle للموبايل */}
+        <div className="flex shrink-0 justify-center pt-2 pb-1 sm:hidden" aria-hidden="true">
+          <span className="h-1.5 w-10 rounded-full bg-border" />
+        </div>
+
         {/* Close */}
         <button
           type="button"
           onClick={onClose}
           aria-label={t("close", "Close")}
-          className={`absolute top-3 z-10 h-10 w-10 ${
-            isRTL ? "left-3" : "right-3"
-          } ${actionButtonClass}`}
+          className={`absolute top-2.5 z-20 h-9 w-9 sm:top-3 sm:h-10 sm:w-10 ${isRTL ? "left-2.5 sm:left-3" : "right-2.5 sm:right-3"
+            } ${actionButtonClass}`}
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto overscroll-contain touch-pan-y md:grid-cols-2">
           {/* Gallery */}
-          <div className="flex min-w-0 flex-col bg-surface-secondary p-4 sm:p-6">
-            <div className="relative aspect-square w-full overflow-hidden rounded-panel bg-surface">
+          <div className="flex min-w-0 flex-col bg-surface-secondary p-3 sm:p-6">
+            <div className="relative h-44 w-full overflow-hidden rounded-panel bg-surface sm:h-auto sm:aspect-square">
               <img
                 src={currentImage}
                 alt={productName}
@@ -207,11 +210,10 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
                         number: index + 1,
                       })}
                       aria-pressed={isSelected}
-                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-control border-2 transition-opacity ${
-                        isSelected
+                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-control border-2 transition-opacity ${isSelected
                           ? "border-primary ring-2 ring-primary/20"
                           : "border-border opacity-70 hover:opacity-100"
-                      }`}
+                        }`}
                     >
                       <img
                         src={imgUrl}
@@ -227,7 +229,7 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
           </div>
 
           {/* Details */}
-          <div className="flex min-w-0 flex-col justify-between gap-6 p-5 sm:p-7">
+          <div className="flex min-w-0 flex-col justify-between gap-6 p-4 sm:p-7">
             <div>
               {(product.brand?.name || product.category?.name) && (
                 <p className="text-xs text-text-muted">
@@ -286,11 +288,10 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
                           type="button"
                           onClick={() => selectVariant(variant)}
                           aria-pressed={isSelected}
-                          className={`inline-flex items-center gap-1.5 rounded-control border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                            isSelected
+                          className={`inline-flex items-center gap-1.5 rounded-control border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${isSelected
                               ? "border-primary bg-primary/10 text-primary"
                               : "border-border bg-surface text-text-secondary hover:bg-surface-hover"
-                          }`}
+                            }`}
                         >
                           {isSelected && <Check className="h-3.5 w-3.5" />}
                           <span>{variantLabel}</span>
@@ -364,7 +365,7 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
             </div>
 
             {/* Actions */}
-            <div className="space-y-3 border-t border-border pt-4">
+            <div className="sticky bottom-0 -mx-4 space-y-3 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-4 sm:pb-0 sm:backdrop-blur-none">
               <div className="flex items-center gap-2">
                 {onAddToCart && (
                   <button
@@ -388,9 +389,8 @@ const QuickViewContent: React.FC<QuickViewContentProps> = ({
                     onClick={() => onToggleWishlist(product)}
                     aria-label={wishlistLabel}
                     aria-pressed={isWishlisted}
-                    className={`${actionButtonClass} h-11 w-11 shrink-0 ${
-                      isWishlisted ? "text-error" : ""
-                    }`}
+                    className={`${actionButtonClass} h-11 w-11 shrink-0 ${isWishlisted ? "text-error" : ""
+                      }`}
                   >
                     <Heart
                       className="h-5 w-5"
