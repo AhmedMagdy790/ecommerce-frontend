@@ -8,7 +8,7 @@ import NavbarActions from "./NavbarActions";
 import MobileMenu from "./MobileMenu";
 import MobileMenuButton from "./MobileMenuButton";
 
-import { useMenuLinks } from "@/features/navigation/hooks/useMenuLinks";
+import { useMenuLinks } from "@/features/cms/navigation/dashboard/hook/useMenuLinks";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);

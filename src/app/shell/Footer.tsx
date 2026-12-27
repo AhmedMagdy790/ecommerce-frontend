@@ -3,7 +3,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useLang } from "@/shared/context/LanguageContext";
-import { useMenuLinks } from "@/features/navigation/hooks/useMenuLinks";
+import { useMenuLinks } from "@/features/cms/navigation/dashboard/hook/useMenuLinks";
 
 type FooterLinkItem = {
   id: number;

@@ -4,7 +4,7 @@ import { useLang } from "@/shared/context/LanguageContext";
 import type {
   NavLinkItem,
   NavMenu,
-} from "@/features/navigation/types/navigation.types";
+} from "@/features/navigation/model/types/navigation.types";
 
 interface DesktopMenuProps {
   links: NavMenu;
