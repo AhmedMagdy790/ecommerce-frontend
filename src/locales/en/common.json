@@ -449,5 +449,8 @@
     "inactive": "Inactive"
   },
   "selectRow": "Select row",
-  "invalidLink": "Invalid link"
+  "invalidLink": "Invalid link",
+  "selected_items": "Selected items",
+  "clear_selection": "Clear selection",
+  "no_results_description": "No records match the current search or filters."
 }

@@ -446,5 +446,8 @@
     "inactive": "غير نشط"
   },
   "selectRow": "تحديد الصف",
-  "invalidLink": "رابط غير صالح"
+  "invalidLink": "رابط غير صالح",
+  "selected_items": "العناصر المحددة",
+  "clear_selection": "إلغاء التحديد",
+  "no_results_description": "لا توجد نتائج مطابقة للبحث أو الفلاتر الحالية."
 }
