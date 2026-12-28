@@ -1,5 +1,6 @@
-// src/features/cms/page/model/hooks/useCmsSnapshots.ts
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import pageServices, {
   type CmsSnapshotPayload,
 } from "../../api/page.service";
@@ -29,9 +30,14 @@ export function useCmsSnapshots(hookOpts?: UseCmsSnapshotsOptions) {
 
   const invalidateRelated = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: cmsSnapshotKeys.all }),
-      queryClient.invalidateQueries({ queryKey: ["cms", "pages"] }),
+      queryClient.invalidateQueries({
+        queryKey: cmsSnapshotKeys.all,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["cms", "pages"],
+      }),
     ]);
+
     hookOpts?.onSuccess?.();
   };
 
@@ -51,51 +57,91 @@ export function useCmsSnapshots(hookOpts?: UseCmsSnapshotsOptions) {
     onSuccess: invalidateRelated,
   });
 
-  const publishPageMutation = useMutation({
-    mutationFn: async ({
-      slug,
-      payload,
-    }: {
-      slug: string;
-      payload?: Omit<CmsSnapshotPayload, "slugs">;
-    }) => {
-      const res = await pageServices.publishPageSnapshot(slug, payload);
-      return res.data.report;
+  // Reset the previous operation before starting a new one.
+  const syncSnapshots = useCallback(
+    (payload?: CmsSnapshotPayload) => {
+      publishMutation.reset();
+      return syncMutation.mutateAsync(payload);
     },
-    onSuccess: invalidateRelated,
-  });
+    [syncMutation.mutateAsync, publishMutation.reset]
+  );
 
-  const lastReport =
-    syncMutation.data ?? publishMutation.data ?? publishPageMutation.data ?? null;
+  const publishSnapshots = useCallback(
+    (payload?: CmsSnapshotPayload) => {
+      syncMutation.reset();
+      return publishMutation.mutateAsync(payload);
+    },
+    [publishMutation.mutateAsync, syncMutation.reset]
+  );
+
+  const lastReport = syncMutation.data ?? publishMutation.data ?? null;
 
   const isSubmitting =
-    syncMutation.isPending ||
-    publishMutation.isPending ||
-    publishPageMutation.isPending;
+    syncMutation.isPending || publishMutation.isPending;
 
   const error =
     syncMutation.error ??
     publishMutation.error ??
-    publishPageMutation.error ??
     optionsQuery.error ??
     null;
+
+  const resetReports = useCallback(() => {
+    syncMutation.reset();
+    publishMutation.reset();
+  }, [syncMutation.reset, publishMutation.reset]);
 
   return {
     options: optionsQuery.data ?? null,
     isLoadingOptions: optionsQuery.isFetching,
     refetchOptions: optionsQuery.refetch,
 
-    syncSnapshots: syncMutation.mutateAsync,
-    publishSnapshots: publishMutation.mutateAsync,
-    publishPage: publishPageMutation.mutateAsync,
+    syncSnapshots,
+    publishSnapshots,
 
     report: lastReport,
     isSubmitting,
     error,
-    resetReports: () => {
-      syncMutation.reset();
-      publishMutation.reset();
-      publishPageMutation.reset();
+    resetReports,
+  };
+}
+
+export function useCmsSnapshotsModalController(params: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: () => void;
+}) {
+  const { isOpen, onClose, onSuccess } = params;
+
+  const snapshots = useCmsSnapshots({
+    enabled: isOpen,
+    onSuccess,
+  });
+
+  const handleClose = useCallback(() => {
+    if (snapshots.isSubmitting) return;
+
+    snapshots.resetReports();
+    onClose();
+  }, [snapshots.isSubmitting, snapshots.resetReports, onClose]);
+
+  const handleRefetchOptions = useCallback(() => {
+    void snapshots.refetchOptions();
+  }, [snapshots.refetchOptions]);
+
+  return {
+    modalProps: {
+      isOpen,
+      onClose: handleClose,
+      options: snapshots.options,
+      isLoadingOptions: snapshots.isLoadingOptions,
+      isSubmitting: snapshots.isSubmitting,
+      error: snapshots.error,
+      report: snapshots.report,
+      onRefetchOptions: handleRefetchOptions,
+      onSync: snapshots.syncSnapshots,
+      onPublishPage: snapshots.publishSnapshots,
     },
+
+    publishSnapshots: snapshots.publishSnapshots,
   };
 }

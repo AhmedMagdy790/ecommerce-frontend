@@ -1,4 +1,3 @@
-
 import { createCustomActions } from "@/shared/store/createCustomActions";
 import { createAsyncAction } from "@/shared/store/asyncAction";
 
@@ -25,6 +24,7 @@ export interface ShippingRateCustomActions {
   bulkStore(
     payload: BulkCreateShippingRateDto
   ): Promise<void>;
+  clearBulkStoreError(): void;
 }
 
 type ShippingRateFeatureState =
@@ -49,6 +49,12 @@ export const createShippingRateActions = createCustomActions<
   return {
     isBulkSubmitting: false,
     bulkStoreError: null,
+
+    clearBulkStoreError() {
+      set((state) => {
+        state.bulkStoreError = null;
+      });
+    },
 
     async bulkStore(payload) {
       await executeBulk(

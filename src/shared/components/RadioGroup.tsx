@@ -15,6 +15,7 @@ interface RadioGroupProps {
   value?: string | number | null;
   onChange: (value: string | number | "") => void;
   name?: string;
+  disabled?: boolean;
   containerClassName?: string;
   optionClassName?: string;
   direction?: "row" | "column";
@@ -31,6 +32,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
       value,
       onChange,
       name = "radio-group",
+      disabled = false,
       containerClassName = "",
       optionClassName = "",
       direction = "column",
@@ -45,12 +47,14 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
         className={`flex flex-col gap-2 w-full ${containerClassName}`}
       >
         {label && (
-          <label className="text-xs font-semibold text-[var(--color-text-secondary)] px-1">
+          <span className="text-xs font-semibold text-[var(--color-text-secondary)] px-1">
             {label}
-          </label>
+          </span>
         )}
 
         <div
+          role="radiogroup"
+          aria-disabled={disabled}
           className={`flex ${
             direction === "row"
               ? "flex-row flex-wrap gap-3"
@@ -58,11 +62,14 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
           }`}
         >
           {options.map((option) => {
+            const isOptionDisabled = disabled || Boolean(option.disabled);
             const isSelected =
               value !== undefined &&
               value !== null &&
               value !== "" &&
               String(value) === String(option.value);
+
+            const inputId = `${name}-${String(option.value)}`;
 
             let variantStyles = "";
 
@@ -86,7 +93,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
               `;
             } else if (variant === "pill") {
               variantStyles = `
-                rounded-full px-5 py-2.5 border items-center justify-center transition-all cursor-pointer
+                rounded-full px-5 py-2.5 border items-center justify-center transition-all
                 ${
                   isSelected
                     ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white shadow-md"
@@ -105,7 +112,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
             }
 
             const handleSelect = () => {
-              if (option.disabled) return;
+              if (isOptionDisabled) return;
 
               if (allowDeselect && isSelected) {
                 onChange("");
@@ -115,42 +122,78 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
               onChange(option.value);
             };
 
+            if (variant === "pill") {
+              return (
+                <button
+                  key={String(option.value)}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={isOptionDisabled}
+                  onClick={handleSelect}
+                  className={`
+                    relative flex gap-3 transition-all duration-[var(--duration-fast)]
+                    ${isOptionDisabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+                    ${variantStyles}
+                    ${optionClassName}
+                  `}
+                >
+                  <div className="flex-1 flex items-center gap-3">
+                    {option.icon && (
+                      <div className="flex-shrink-0 text-current">
+                        {option.icon}
+                      </div>
+                    )}
+                    <span
+                      className={`text-sm ${
+                        isSelected
+                          ? "font-semibold text-white"
+                          : "font-medium text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      {option.label}
+                    </span>
+                  </div>
+                </button>
+              );
+            }
+
             return (
               <label
-                key={option.value}
-                className={`
-                  relative flex gap-3 transition-all duration-[var(--duration-fast)]
-                  ${option.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                  ${variantStyles}
-                  ${optionClassName}
-                `}
+                key={String(option.value)}
+                htmlFor={inputId}
                 onClick={(event) => {
-                  if (option.disabled) {
+                  if (isOptionDisabled) {
                     event.preventDefault();
                     return;
                   }
 
                   if (allowDeselect && isSelected) {
                     event.preventDefault();
-                    handleSelect();
+                    onChange("");
                   }
                 }}
+                className={`
+                  relative flex gap-3 transition-all duration-[var(--duration-fast)]
+                  ${isOptionDisabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+                  ${variantStyles}
+                  ${optionClassName}
+                `}
               >
-                {variant !== "pill" && (
-                  <input
-                    type="radio"
-                    name={name}
-                    value={option.value}
-                    checked={isSelected}
-                    disabled={option.disabled}
-                    onChange={() => {
-                      if (!isSelected) {
-                        onChange(option.value);
-                      }
-                    }}
-                    className="mt-1 h-4 w-4 accent-[var(--color-primary)] cursor-pointer disabled:cursor-not-allowed"
-                  />
-                )}
+                <input
+                  id={inputId}
+                  type="radio"
+                  name={name}
+                  value={String(option.value)}
+                  checked={isSelected}
+                  disabled={isOptionDisabled}
+                  onChange={() => {
+                    if (!isSelected) {
+                      onChange(option.value);
+                    }
+                  }}
+                  className="mt-1 h-4 w-4 accent-[var(--color-primary)] cursor-pointer disabled:cursor-not-allowed"
+                />
 
                 <div className="flex-1 flex items-center gap-3">
                   {option.icon && (
@@ -160,17 +203,11 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
                   )}
 
                   <div className="flex-1 flex flex-col">
-                    <span
-                      className={`text-sm ${
-                        variant === "pill" && isSelected
-                          ? "font-semibold text-white"
-                          : "font-medium text-[var(--color-text-primary)]"
-                      }`}
-                    >
+                    <span className="text-sm font-medium text-[var(--color-text-primary)]">
                       {option.label}
                     </span>
 
-                    {option.description && variant !== "pill" && (
+                    {option.description && (
                       <span className="text-xs text-[var(--color-text-muted)] mt-0.5">
                         {option.description}
                       </span>

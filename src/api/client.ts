@@ -91,9 +91,8 @@ export const adminApi = {
   // CMS Snapshots (Cloudflare R2)
   getCmsSnapshotOptions: <T = any>(opts?: { force?: boolean }) => request<T>( () => axiosInstance.get(API_ENDPOINTS.admin.cmsSnapshots.options), { cacheKey: "cms:snapshots:options", ttlMs: 60_000, force: opts?.force, } ),
   syncCmsSnapshots: <T = any, D = Record<string, any>>(data?: D) => request<T>( () => axiosInstance.post(API_ENDPOINTS.admin.cmsSnapshots.sync, data ?? {}), { showSuccess: true, invalidate: "cms:snapshots:", } ),
-  publishCmsSnapshots: <T = any, D = Record<string, any>>(data?: D) => request<T>( () => axiosInstance.post(API_ENDPOINTS.admin.cmsSnapshots.publish, data ?? {}), { showSuccess: true, invalidate: "cms:snapshots:", } ),
-  publishCmsPageSnapshot: <T = any, D = Record<string, any>>( slug: string, data?: D ) => request<T>( () => axiosInstance.post( API_ENDPOINTS.admin.cmsSnapshots.publishPage(slug), data ?? {} ), { showSuccess: true, invalidate: "cms:snapshots:", } ),
-  
+  publishCmsSnapshots: <T = any, D = Record<string, any>>( data?: D ) => request<T>( () => axiosInstance.post( API_ENDPOINTS.admin.cmsSnapshots.publish, data ?? {} ), { showSuccess: true, invalidate: "cms:snapshots:", } ),
+
   // Variants
   getVariants: <T = any, P = Record<string, any>>(params?: P) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.variants.index, { params })),
   createVariant: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.variants.store, data)),

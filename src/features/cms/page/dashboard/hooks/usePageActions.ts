@@ -40,8 +40,11 @@ export function usePageActions() {
 
   const handlePublishPageSnapshot = useCallback(
     async (slug: string, locales?: string[]) => {
-      if (!slug) return;
-      return pageServices.publishPageSnapshot(slug, {
+      const normalizedSlug = slug.trim();
+      if (!normalizedSlug) return;
+
+      return pageServices.publishSnapshots({
+        slugs: [normalizedSlug],
         locales,
         force: true,
         fresh_cache: true,

@@ -53,6 +53,10 @@ export const useShippingRateStore = createFeatureStore<
     },
     onCreated: ShippingRateStatsHooks.onCreated,
     onDeleted: ShippingRateStatsHooks.onDeleted,
+
+    onToggled: (item, nextStatus, previousStatus) => {
+      ShippingRateStatsHooks.onToggled(item, previousStatus ?? !nextStatus);
+    },
   },
 
   customActions: createShippingRateActions,

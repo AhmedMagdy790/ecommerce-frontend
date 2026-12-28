@@ -159,6 +159,12 @@ interface FeatureStoreConfig<
     onTrashed?: (id: EntityId, previousItem?: TModel) => void;
     onRestored?: (item: TModel) => void;
     onForceDeleted?: (id: EntityId, previousItem?: TModel) => void;
+
+    onToggled?: (
+      item: TModel,
+      nextStatus: TToggleStatus,
+      previousStatus?: TToggleStatus,
+    ) => void;
   };
 
   toggle?: {
@@ -406,7 +412,17 @@ export function createFeatureStore<
 
                 setStatus: config.toggle.setStatus,
 
-                onChanged: config.toggle.onChanged,
+                onChanged: (item, nextStatus) => {
+                  const currentItem = get().items?.find(
+                    (entry) => entry.id === item.id,
+                  );
+                  const previousStatus = currentItem
+                    ? config.toggle?.getStatus(currentItem)
+                    : undefined;
+
+                  config.toggle?.onChanged?.(item, nextStatus);
+                  config.hooks?.onToggled?.(item, nextStatus, previousStatus);
+                },
 
                 errorMessage: config.toggle.errorMessage,
               })(set, get, store)

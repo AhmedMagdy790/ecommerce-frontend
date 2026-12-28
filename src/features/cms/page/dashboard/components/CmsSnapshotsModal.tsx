@@ -1,99 +1,103 @@
 import { useMemo, useState } from "react";
-import { RefreshCwIcon, RotateCcwIcon, UploadCloudIcon } from "lucide-react";
+import {
+  RefreshCwIcon,
+  RotateCcwIcon,
+  UploadCloudIcon,
+} from "lucide-react";
+
 import BaseModal from "@/shared/components/BaseModal";
 import { Button } from "@/shared/components/Button";
-import type {
-  CmsSnapshotOptionsResponse,
-  CmsSnapshotPayload,
-  CmsSnapshotReport,
-} from "../../api/page.service";
 import CustomSelect from "@/shared/components/CustomSelect";
+import { RadioGroup, type RadioOption } from "@/shared/components/RadioGroup";
+import { getErrorMessage } from "@/shared/utils/handleServerError";
+import { Checkbox } from "@/shared/components/ui/Checkbox";
+
+import { useCmsSnapshots } from "../hooks/useCmsSnapshots";
 
 interface CmsSnapshotsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  options: CmsSnapshotOptionsResponse | null;
-  isLoadingOptions: boolean;
-  isSubmitting: boolean;
-  error?: unknown;
-  report: CmsSnapshotReport | null;
-  onRefetchOptions?: () => void;
-  onSync: (payload?: CmsSnapshotPayload) => Promise<CmsSnapshotReport>;
-  onPublishPage: (params: {
-    slug: string;
-    payload?: Omit<CmsSnapshotPayload, "slugs">;
-  }) => Promise<CmsSnapshotReport>;
+  onSuccess?: () => void;
 }
 
 export function CmsSnapshotsModal({
   isOpen,
   onClose,
-  options,
-  isLoadingOptions,
-  isSubmitting,
-  error,
-  report,
-  onRefetchOptions,
-  onSync,
-  onPublishPage,
+  onSuccess,
 }: CmsSnapshotsModalProps) {
-  const [selectedSlug, setSelectedSlug] = useState<string>("");
-  const [selectedLocales, setSelectedLocales] = useState<string[]>([]);
+  const {
+    options,
+    isLoadingOptions,
+    refetchOptions,
+    syncSnapshots,
+    publishSnapshots,
+    report,
+    isSubmitting,
+    error,
+    resetReports,
+  } = useCmsSnapshots({
+    enabled: isOpen,
+    onSuccess,
+  });
+
+  const [selectedSlug, setSelectedSlug] = useState("");
+  const [selectedLocale, setSelectedLocale] = useState("");
   const [force, setForce] = useState(false);
   const [freshCache, setFreshCache] = useState(true);
 
   const handleClose = () => {
     if (isSubmitting) return;
+
     setSelectedSlug("");
-    setSelectedLocales([]);
+    setSelectedLocale("");
     setForce(false);
     setFreshCache(true);
+
+    resetReports();
     onClose();
   };
 
-  const toggleLocale = (locale: string) => {
-    setSelectedLocales((prev) =>
-      prev.includes(locale) ? prev.filter((l) => l !== locale) : [...prev, locale]
-    );
+  const handleSyncClick = async () => {
+    await syncSnapshots({
+      slugs: selectedSlug ? [selectedSlug] : undefined,
+      locales: selectedLocale ? [selectedLocale] : undefined,
+      fresh_cache: freshCache,
+      force,
+    });
   };
 
-  const handleSyncClick = async () => {
-    await onSync({
+  const handlePublishClick = async () => {
+    await publishSnapshots({
       slugs: selectedSlug ? [selectedSlug] : undefined,
-      locales: selectedLocales.length ? selectedLocales : undefined,
-      force,
+      locales: selectedLocale ? [selectedLocale] : undefined,
+      force: true,
       fresh_cache: freshCache,
     });
   };
 
-  const handlePublishSingleClick = async () => {
-    if (!selectedSlug) return;
-    await onPublishPage({
-      slug: selectedSlug,
-      payload: {
-        locales: selectedLocales.length ? selectedLocales : undefined,
-        force: true,
-        fresh_cache: freshCache,
-      },
-    });
-  };
+  const localeOptions = useMemo<RadioOption[]>(() => {
+    return (options?.locales ?? []).map((locale) => ({
+      label: locale.toUpperCase(),
+      value: locale,
+    }));
+  }, [options?.locales]);
 
   const slugOptions = useMemo(() => {
     const list =
       options?.slugs.map((item) => ({
-        label: `${item.slug} ${item.is_active ? "(نشطة)" : "(غير نشطة)"}`,
+        label: `${item.slug} ${
+          item.is_active ? "(نشطة)" : "(غير نشطة)"
+        }`,
         value: item.slug,
       })) ?? [];
 
-    return [{ label: "كل الصفحات", value: "" }, ...list];
+    return [
+      { label: "كل الصفحات النشطة", value: "" },
+      ...list,
+    ];
   }, [options?.slugs]);
 
-  const errorMessage =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-      ? error
-      : null;
+  const errorMessage = getErrorMessage(error, "");
 
   return (
     <BaseModal
@@ -101,37 +105,37 @@ export function CmsSnapshotsModal({
       isLoading={isSubmitting}
       closeModal={handleClose}
       title="مزامنة ونشر Snapshots (Cloudflare R2)"
-      description="إدارة مزامنة الصفحات وحذف الملفات اليتيمة أو نشر صفحة محددة"
+      description="إدارة نشر الصفحات ومزامنة ملفات Cloudflare R2 وتنظيف الملفات القديمة"
       maxWidth="max-w-xl"
       action={
         <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-          {onRefetchOptions ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isLoadingOptions || isSubmitting}
-              onClick={onRefetchOptions}
-              className="flex items-center gap-2"
-            >
-              <RotateCcwIcon
-                className={`w-4 h-4 ${isLoadingOptions ? "animate-spin" : ""}`}
-              />
-              <span>تحديث القائمة</span>
-            </Button>
-          ) : (
-            <span />
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isLoadingOptions || isSubmitting}
+            onClick={() => void refetchOptions()}
+            className="flex items-center gap-2"
+          >
+            <RotateCcwIcon
+              className={`w-4 h-4 ${
+                isLoadingOptions ? "animate-spin" : ""
+              }`}
+            />
+            <span>تحديث القائمة</span>
+          </Button>
 
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
-              disabled={isSubmitting || !selectedSlug}
-              onClick={handlePublishSingleClick}
+              disabled={isSubmitting}
+              onClick={handlePublishClick}
               className="flex items-center gap-2"
             >
               <UploadCloudIcon className="w-4 h-4" />
-              <span>نشر الصفحة المحددة</span>
+              <span>
+                {selectedSlug ? "نشر الصفحة المحددة" : "نشر كل الصفحات"}
+              </span>
             </Button>
 
             <Button
@@ -141,9 +145,13 @@ export function CmsSnapshotsModal({
               className="flex items-center gap-2"
             >
               <RefreshCwIcon
-                className={`w-4 h-4 ${isSubmitting ? "animate-spin" : ""}`}
+                className={`w-4 h-4 ${
+                  isSubmitting ? "animate-spin" : ""
+                }`}
               />
-              <span>{isSubmitting ? "جاري المزامنة..." : "مزامنة R2 (Sync)"}</span>
+              <span>
+                {isSubmitting ? "جاري التنفيذ..." : "مزامنة R2 (Sync)"}
+              </span>
             </Button>
           </div>
         </div>
@@ -157,75 +165,68 @@ export function CmsSnapshotsModal({
         )}
 
         {isLoadingOptions ? (
-          <p className="text-sm opacity-75">جاري تحميل الخيارات...</p>
+          <p className="text-sm opacity-75">
+            جاري تحميل الخيارات...
+          </p>
         ) : (
           <>
             <CustomSelect
-              label="الصفحة (اختياري للمزامنة الكاملة، مطلوب للنشر الفردي)"
-              placeholder="اختر الصفحة..."
+              label="الصفحة"
+              placeholder="كل الصفحات النشطة"
               disabled={isSubmitting}
               options={slugOptions}
-              value={selectedSlug || ""}
+              value={selectedSlug}
               onChange={(val) => setSelectedSlug(String(val ?? ""))}
             />
 
-            {options?.locales?.length ? (
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm font-medium">اللغات</span>
-                  {selectedLocales.length > 0 && (
+            {localeOptions.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">اللغة</span>
+
+                  {selectedLocale && (
                     <button
                       type="button"
-                      onClick={() => setSelectedLocales([])}
+                      disabled={isSubmitting}
+                      onClick={() => setSelectedLocale("")}
                       className="text-xs underline opacity-75"
                     >
-                      مسح التحديد
+                      كل اللغات
                     </button>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {options.locales.map((locale) => {
-                    const active = selectedLocales.includes(locale);
-                    return (
-                      <button
-                        key={locale}
-                        type="button"
-                        disabled={isSubmitting}
-                        onClick={() => toggleLocale(locale)}
-                        className={`px-3 py-1 rounded-md text-sm border transition-colors ${
-                          active
-                            ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]"
-                            : "hover:bg-black/5"
-                        }`}
-                      >
-                        {locale}
-                      </button>
-                    );
-                  })}
-                </div>
+
+                <RadioGroup
+                  name="cms-snapshot-locale"
+                  direction="row"
+                  variant="pill"
+                  allowDeselect
+                  disabled={isSubmitting}
+                  options={localeOptions}
+                  value={selectedLocale}
+                  onChange={(val) =>
+                    setSelectedLocale(String(val ?? ""))
+                  }
+                />
               </div>
-            ) : null}
+            )}
 
             <div className="flex flex-wrap gap-5 text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={force}
-                  disabled={isSubmitting}
-                  onChange={(e) => setForce(e.target.checked)}
-                />
-                <span>تجاوز المقارنة (Force)</span>
-              </label>
+              <Checkbox
+                id="cms-snapshot-force"
+                checked={force}
+                disabled={isSubmitting}
+                onChange={(e) => setForce(e.target.checked)}
+                label="تجاوز المقارنة (Force)"
+              />
 
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={freshCache}
-                  disabled={isSubmitting}
-                  onChange={(e) => setFreshCache(e.target.checked)}
-                />
-                <span>تحديث الكاش (Fresh Cache)</span>
-              </label>
+              <Checkbox
+                id="cms-snapshot-fresh-cache"
+                checked={freshCache}
+                disabled={isSubmitting}
+                onChange={(e) => setFreshCache(e.target.checked)}
+                label="تحديث الكاش (Fresh Cache)"
+              />
             </div>
           </>
         )}
@@ -235,10 +236,14 @@ export function CmsSnapshotsModal({
             <div className="flex flex-wrap gap-4 font-medium">
               <span>Uploaded: {report.uploaded.length}</span>
               <span>Skipped: {report.skipped.length}</span>
+
               <span className={report.failed.length ? "text-red-500" : ""}>
                 Failed: {report.failed.length}
               </span>
-              {report.deleted && <span>Deleted: {report.deleted.length}</span>}
+
+              {report.deleted !== undefined && (
+                <span>Deleted: {report.deleted.length}</span>
+              )}
             </div>
 
             {report.failed.length > 0 && (
@@ -246,6 +251,13 @@ export function CmsSnapshotsModal({
                 Failed keys: {report.failed.join(", ")}
               </div>
             )}
+
+            {report.inactive_slugs &&
+              report.inactive_slugs.length > 0 && (
+                <div className="text-amber-600 break-all">
+                  Inactive pages: {report.inactive_slugs.join(", ")}
+                </div>
+              )}
           </div>
         )}
       </div>

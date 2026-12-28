@@ -37,8 +37,6 @@ export default function PagePage() {
     handleStatusChange,
     togglingId,
 
-    // من useCmsSnapshots
-    snapshots,
   } = usePagePage();
 
   const handleDeleteRow = useCallback(
@@ -107,12 +105,6 @@ export default function PagePage() {
       <CmsSnapshotsModal
         isOpen={isSnapshotsOpen}
         onClose={() => setIsSnapshotsOpen(false)}
-        options={snapshots.options}
-        isLoadingOptions={snapshots.isLoadingOptions}
-        isSubmitting={snapshots.isSubmitting}
-        report={snapshots.report}
-        onSync={snapshots.syncSnapshots}
-        onPublishPage={snapshots.publishPage}
       />
     </div>
   );

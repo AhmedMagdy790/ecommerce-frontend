@@ -28,9 +28,13 @@ export interface CmsSnapshotPayload {
 
 export interface CmsSnapshotReport {
   uploaded: string[];
-  skipped: Array<{ path: string; reason: string }>;
+  skipped: Array<{
+    path: string;
+    reason: string;
+  }>;
   failed: string[];
   deleted?: string[];
+  inactive_slugs?: string[];
 }
 
 export const pageServices = {
@@ -76,7 +80,7 @@ export const pageServices = {
     return adminApi.deletePage<SuccessApiResponse<null>>(id);
   },
 
-  // R2 CMS Snapshots (التحكم اليدوي من Dashboard)
+  // R2 CMS Snapshots
   getSnapshotOptions(opts?: { force?: boolean }) {
     return adminApi.getCmsSnapshotOptions<
       SuccessApiResponse<CmsSnapshotOptionsResponse>
@@ -95,13 +99,6 @@ export const pageServices = {
       SuccessApiResponse<{ report: CmsSnapshotReport }>,
       CmsSnapshotPayload
     >(payload);
-  },
-
-  publishPageSnapshot(slug: string, payload?: Omit<CmsSnapshotPayload, "slugs">) {
-    return adminApi.publishCmsPageSnapshot<
-      SuccessApiResponse<{ slug: string; report: CmsSnapshotReport }>,
-      Omit<CmsSnapshotPayload, "slugs">
-    >(slug, payload);
   },
 };
 

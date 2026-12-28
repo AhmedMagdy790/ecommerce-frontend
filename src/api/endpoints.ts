@@ -148,10 +148,8 @@ export const API_ENDPOINTS = {
       options: "/admin/cms/snapshots/options",
       sync: "/admin/cms/snapshots/sync",
       publish: "/admin/cms/snapshots/publish",
-      publishPage: (slug: string) =>
-        `/admin/cms/snapshots/pages/${encodeURIComponent(slug)}/publish`,
     },
-
+    
     variants: {
       index: "/admin/variants",
       store: "/admin/variants",
