@@ -445,5 +445,6 @@
     "active": "نشط",
     "inactive": "غير نشط"
   },
-  "selectRow": "تحديد الصف"
+  "selectRow": "تحديد الصف",
+  "invalidLink": "رابط غير صالح"
 }

@@ -5,10 +5,12 @@ import PageLoading from "@/pages/Home/components/ui/PageLoading";
 import PageError from "@/pages/Home/components/ui/PageError";
 import SEO from "@/shared/components/seo/SEO";
 import { useCmsPage } from "./hooks/useCmsPage";
+import { useTranslation } from "react-i18next";
 
 export default function DynamicCmsPage() {
   const { slug } = useParams();
   const { lang } = useLang();
+  const { t } = useTranslation("common")
 
   const pageSlug = location.pathname === "/" ? "home" : slug;
 
@@ -17,7 +19,7 @@ export default function DynamicCmsPage() {
   if (!pageSlug) {
     return (
       <PageError
-        message={lang === "ar" ? "الرابط غير صالح" : "Invalid link"}
+        message={t("invalidLink")}
         onRetry={refetch}
       />
     );

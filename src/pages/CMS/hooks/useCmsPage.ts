@@ -5,7 +5,7 @@ import type { Page } from "@/features/cms/page/model/types/page.types";
 import type { SuccessApiResponse } from "@/shared/types/api.types";
 
 
-export function useCmsPage(slug: string | undefined) {
+export function useCmsPage(slug?: string | undefined) {
   const { lang } = useLang();
 
   return useQuery({
