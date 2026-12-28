@@ -11,7 +11,7 @@ export const API_ENDPOINTS = {
     me: "/auth/me",
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
-    resendVerification: "/auth/email/verification-notification",
+    resendVerification: "/auth/email/resend",
     verifyEmail: "/auth/email/verify",
   },
 

@@ -35,7 +35,11 @@ export const useRegisterForm = () => {
 
     try {
       await createAcount(data);
-      navigate("/", { replace: true });
+
+      navigate("/auth/check-email", {
+        replace: true,
+        state: { email: data.email, justRegistered: true },
+      });
     } catch (error: unknown) {
       setSubmitError(
         getErrorMessage(error, t("An unexpected error occurred"))
