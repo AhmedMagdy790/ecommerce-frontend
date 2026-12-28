@@ -161,7 +161,7 @@ export const adminApi = {
 
   // Cities
   getCities: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.cities.index(), { params })),
-  getCitiesListByCountry: <T = any>(countryId: string | number) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.cities.listByCountry(countryId))),
+  getCitiesListByCountry: <T = any>( countryId: string | number, options?: Pick<RequestOptions, "force" | "signal" | "ttlMs"> ) => request<T>( () => axiosInstance.get(API_ENDPOINTS.admin.cities.listByCountry(countryId), { signal: options?.signal, }), { cacheKey: `admin:cities:list-by-country:${countryId}`, ttlMs: options?.ttlMs ?? 60_000, force: options?.force, signal: options?.signal, } ),
   createCity: <T = any, D = Record<string, any>>(data: D) => request<T>(() => axiosInstance.post(API_ENDPOINTS.admin.cities.store, data)),
   updateCity: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.put(API_ENDPOINTS.admin.cities.update(id), data)),
   deleteCity: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.cities.destroy(id))),

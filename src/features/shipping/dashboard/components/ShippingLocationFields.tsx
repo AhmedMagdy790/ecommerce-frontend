@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import CustomSelect from "@/shared/components/CustomSelect";
 import { Input } from "@/shared/components/ui/Input";
+import { resolveSelectEntityId } from "@/shared/utils/id";
 import type {
   ShippingRateFormData,
   ShippingRateFormInput,
@@ -40,14 +41,12 @@ export default function ShippingLocationFields({
 }: ShippingLocationFieldsProps) {
   const { t } = useTranslation();
 
-  console.log("isBulkMode", isBulkMode)
-
   const {
     countryOptions,
     cityOptions,
     isCountriesLoading,
     isCitiesLoading,
-  } = useShippingRateOptions(countryId ?? undefined);
+  } = useShippingRateOptions(countryId);
 
   const rawCityIdsError = (
     errors as FieldErrors<
@@ -74,18 +73,7 @@ export default function ShippingLocationFields({
           }
           options={countryOptions}
           value={countryId ?? ""}
-          onChange={(value) => {
-            const nextCountryId =
-              value === null || value === "" ? null : Number(value);
-
-            onCountryChange(
-              nextCountryId !== null &&
-                Number.isInteger(nextCountryId) &&
-                nextCountryId > 0
-                ? nextCountryId
-                : null,
-            );
-          }}
+          onChange={(value) => onCountryChange(resolveSelectEntityId(value))}
         />
 
         {!isBulkMode && (
@@ -103,16 +91,11 @@ export default function ShippingLocationFields({
                 }
                 options={cityOptions}
                 value={
-                  typeof field.value === "number" ? field.value : ""
+                  typeof field.value === "number" && field.value > 0
+                    ? field.value
+                    : ""
                 }
-                onChange={(value) => {
-                  const raw = Array.isArray(value) ? value[0] : value;
-                  const parsed = raw === "" || raw == null ? 0 : Number(raw);
-
-                  field.onChange(
-                    Number.isInteger(parsed) && parsed > 0 ? parsed : 0,
-                  );
-                }}
+                onChange={(value) => field.onChange(resolveSelectEntityId(value))}
               />
             )}
           />

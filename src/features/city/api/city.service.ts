@@ -14,8 +14,14 @@ export const cityService = {
     return adminApi.getCities<CityListResponse>(params);
   },
 
-  getByCountryList(countryId: number | string) {
-    return adminApi.getCitiesListByCountry<{ data: City<TranslatedText>[]}>(countryId);
+  getByCountryList(
+    countryId: number | string,
+    options?: { force?: boolean; signal?: AbortSignal; ttlMs?: number }
+  ) {
+    return adminApi.getCitiesListByCountry<{ data: City<TranslatedText>[] }>(
+      countryId,
+      options
+    );
   },
 
   create(payload: CityFormData) {
