@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -18,6 +18,23 @@ export default function LoginRequiredModal() {
   const closeLoginModal = useAuthModalStore(
     (state) => state.closeLoginModal
   );
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const setModalStatus = useAuthModalStore(
+    (state) => state.setModalStatus
+  );
+
+  useEffect(() => {
+    if (!isOpen || isAuthenticated) {
+      setModalStatus("closed");
+      return;
+    }
+
+    if (dialogRef.current?.isConnected) {
+      setModalStatus("open");
+    }
+  }, [isOpen, isAuthenticated, setModalStatus]);
 
   useEffect(() => {
     if (isAuthenticated && isOpen) {
@@ -54,7 +71,8 @@ export default function LoginRequiredModal() {
         }
       }}
     >
-      <div
+     <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Login"

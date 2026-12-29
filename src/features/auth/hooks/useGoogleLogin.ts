@@ -7,27 +7,41 @@ export const useGoogleLogin = () => {
         (state) => state.loginWithGoogle
     );
 
-    const isLoading = useAuthStore(
+    const isGoogleLoading = useAuthStore(
         (state) => state.isLoading
     );
 
     const [googleError, setGoogleError] = useState<string | null>(null);
 
-    const handleGoogleCredential = useCallback(async (credential: string) => {
-        setGoogleError(null);
+    const handleGoogleCredential = useCallback(
+        async (credential: string) => {
+            // Prevent duplicate requests.
+            if (useAuthStore.getState().isLoading) return;
 
-        try {
-            await loginWithGoogle(credential);
-        } catch (error: unknown) {
-            setGoogleError(
-                getErrorMessage(error, "Google login failed. Please try again.")
-            );
-        }
-    }, [loginWithGoogle]);
+            setGoogleError(null);
+
+            try {
+                await loginWithGoogle(credential);
+            } catch (error: unknown) {
+                setGoogleError(
+                    getErrorMessage(
+                        error,
+                        "Google login failed. Please try again."
+                    )
+                );
+            }
+        },
+        [loginWithGoogle]
+    );
+
+    const handleGoogleError = useCallback((message: string) => {
+        setGoogleError(message);
+    }, []);
 
     return {
         handleGoogleCredential,
-        isGoogleLoading: isLoading,
+        handleGoogleError,
+        isGoogleLoading,
         googleError,
     };
 };

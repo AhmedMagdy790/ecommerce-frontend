@@ -17,16 +17,21 @@ export const GoogleLoginButton = ({
   onError,
 }: GoogleLoginButtonProps) => {
   const { t } = useTranslation("auth");
-   const { t: tc } = useTranslation("common");
+  const { t: tc } = useTranslation("common");
 
   const buttonRef = useRef<HTMLDivElement>(null);
   const successRef = useRef(onCredentialSuccess);
   const errorRef = useRef(onError);
   const tRef = useRef(t);
 
-  const [isInitializing, setIsInitializing] = useState(true);
+  const credentialInProgressRef = useRef(false);
 
-  const isBusy = disabled || isSubmitting || isInitializing;
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [isCredentialSubmitting, setIsCredentialSubmitting] =
+    useState(false);
+
+  const isRequesting = isSubmitting || isCredentialSubmitting;
+  const isBusy = disabled || isInitializing || isRequesting;
 
   useEffect(() => {
     successRef.current = onCredentialSuccess;
@@ -41,6 +46,11 @@ export const GoogleLoginButton = ({
 
     if (!clientId || !buttonRef.current) {
       setIsInitializing(false);
+
+      errorRef.current?.(
+        tRef.current("googleNotReady", "Google sign-in is unavailable.")
+      );
+
       return;
     }
 
@@ -60,6 +70,7 @@ export const GoogleLoginButton = ({
           timeoutId = window.setTimeout(initializeGoogle, 100);
         } else {
           setIsInitializing(false);
+
           errorRef.current?.(
             tRef.current("googleNotReady", "Google sign-in is unavailable.")
           );
@@ -70,7 +81,10 @@ export const GoogleLoginButton = ({
 
       googleIdentity.initialize({
         client_id: clientId,
+
         callback: async (response) => {
+          if (credentialInProgressRef.current) return;
+
           if (!response.credential) {
             errorRef.current?.(
               tRef.current("googleLoginFailed", "Google sign-in failed.")
@@ -78,7 +92,24 @@ export const GoogleLoginButton = ({
             return;
           }
 
-          await successRef.current(response.credential);
+          credentialInProgressRef.current = true;
+          setIsCredentialSubmitting(true);
+
+          try {
+            await successRef.current(response.credential);
+          } catch (error) {
+            errorRef.current?.(
+              error instanceof Error
+                ? error.message
+                : tRef.current(
+                    "googleLoginFailed",
+                    "Google sign-in failed."
+                  )
+            );
+          } finally {
+            credentialInProgressRef.current = false;
+            setIsCredentialSubmitting(false);
+          }
         },
       });
 
@@ -122,17 +153,27 @@ export const GoogleLoginButton = ({
         }`}
       />
 
-      {isInitializing && (
-        <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-xl bg-card">
-          <LoaderCircle size={18} className="animate-spin text-primary" />
+      {(isInitializing || isRequesting) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-xl bg-card/90"
+        >
+          <LoaderCircle
+            size={18}
+            className="animate-spin text-primary"
+          />
+
           <span className="text-sm">
-            {tc("loading", "Loading...")}
+            {isInitializing
+              ? tc("loading", "Loading...")
+              : t("googleSigningIn", "Signing in...")}
           </span>
         </div>
       )}
 
-      {disabled && !isInitializing && (
-        <div className="absolute inset-0 cursor-not-allowed" />
+      {disabled && !isBusy && (
+        <div className="absolute inset-0 z-10 cursor-not-allowed" />
       )}
     </div>
   );

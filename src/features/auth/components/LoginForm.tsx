@@ -20,8 +20,12 @@ export const LoginForm = ({
   const { t: tc } = useTranslation("common");
 
   const { methods, onSubmit, isLoading, submitError } = useLoginForm();
-  const { handleGoogleCredential, googleError, isGoogleLoading } =
-    useGoogleLogin();
+  const {
+    handleGoogleCredential,
+    handleGoogleError,
+    googleError,
+    isGoogleLoading,
+  } = useGoogleLogin();
 
   const {
     register,
@@ -106,6 +110,7 @@ export const LoginForm = ({
             disabled={isAnyLoginLoading || isOpening}
             isSubmitting={isGoogleLoading}
             onCredentialSuccess={handleGoogleCredential}
+            onError={handleGoogleError}
           />
 
           {/* 3. Divider */}
