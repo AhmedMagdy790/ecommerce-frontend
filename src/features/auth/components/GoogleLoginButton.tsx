@@ -76,7 +76,7 @@ export const GoogleLoginButton = ({
       if (initializedClientRef.current !== clientId) {
         googleIdentity.initialize({
           client_id: clientId,
-          use_fedcm_for_button: false,
+          use_fedcm_for_button: true,
           itp_support: true,
           cancel_on_tap_outside: false,
           callback: async (response) => {

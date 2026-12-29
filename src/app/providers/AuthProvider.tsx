@@ -11,6 +11,7 @@ import type { User } from "@/features/users/model/types/user.types";
 import type { LoginFormData } from "@/features/auth/model/schema/loginSchema";
 import { useCartStore } from "@/features/cart/model/store/cart.store";
 import { useCheckoutSelectionStore } from "@/features/checkout/model/store/checkout-selection.store";
+import { useQueryClient } from "@tanstack/react-query";
 
 
 export interface AuthContextType {
@@ -30,6 +31,7 @@ interface Props {
 
 export function AuthProvider({ children }: Props) {
   const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isLoading = useAuthStore((state) => state.isLoading);
   const isInitialized = useAuthStore((state) => state.isInitialized);
@@ -50,10 +52,11 @@ export function AuthProvider({ children }: Props) {
     try {
       await storeLogout();
     } finally {
+      queryClient.clear();
       resetGuestCart();
       resetSelection();
     }
-  }, [storeLogout, resetGuestCart, resetSelection]);
+  }, [storeLogout, queryClient, resetGuestCart, resetSelection]);
 
   const refreshUser = useCallback(async () => {
     await fetchUser();

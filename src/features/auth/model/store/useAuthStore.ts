@@ -147,7 +147,7 @@ export const useAuthStore = create<IAuthState>()((set, get) => ({
       broadcastAuthEvent("LOGIN");
     } finally {
       if (isCurrentAuthOperation(operationVersion)) {
-        set({ isLoading: false });
+        set({ isLoading: false, isInitialized: true, isRefreshing: false });
       }
     }
   },
@@ -214,7 +214,7 @@ export const useAuthStore = create<IAuthState>()((set, get) => ({
       broadcastAuthEvent("LOGIN");
     } finally {
       if (isCurrentAuthOperation(operationVersion)) {
-        set({ isLoading: false });
+        set({ isLoading: false, isInitialized: true, isRefreshing: false });
       }
     }
   },
@@ -249,22 +249,11 @@ export const useAuthStore = create<IAuthState>()((set, get) => ({
   },
 
   createAcount: async (data: RegisterDto) => {
-    const operationVersion = ++authOperationVersion;
-    refreshPromise = null;
     set({ isLoading: true });
-
     try {
       await authServices.register(data);
-      if (!isCurrentAuthOperation(operationVersion)) {
-        throw new AppError(
-          ERROR_CODES.OPERATION_CANCELLED,
-          "Registration operation was cancelled",
-        );
-      }
     } finally {
-      if (isCurrentAuthOperation(operationVersion)) {
-        set({ isLoading: false });
-      }
+      set({ isLoading: false });
     }
   },
 

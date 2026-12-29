@@ -4,7 +4,7 @@ import { getErrorMessage } from "@/shared/utils/handleServerError";
 
 export const useGoogleLogin = (onSuccess?: () => void) => {
   const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
-  const isGoogleLoading = useAuthStore((state) => state.isLoading);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const [googleError, setGoogleError] = useState<string | null>(null);
 
@@ -17,6 +17,7 @@ export const useGoogleLogin = (onSuccess?: () => void) => {
       if (!credential || useAuthStore.getState().isLoading) return;
 
       setGoogleError(null);
+      setIsGoogleLoading(true);
 
       try {
         await loginWithGoogle(credential);
@@ -25,6 +26,8 @@ export const useGoogleLogin = (onSuccess?: () => void) => {
         setGoogleError(
           getErrorMessage(error, "Google login failed. Please try again."),
         );
+      } finally {
+        setIsGoogleLoading(false);
       }
     },
     [loginWithGoogle, onSuccess],
