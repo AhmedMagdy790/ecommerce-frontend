@@ -87,6 +87,7 @@ export const GoogleLoginButton = ({
 
       googleIdentity.initialize({
         client_id: clientId,
+        use_fedcm_for_button: true,
 
         callback: async (response) => {
           console.info("[Google Auth]", {
