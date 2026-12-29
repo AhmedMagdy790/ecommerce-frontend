@@ -1,9 +1,10 @@
 // src/features/shipping/components/ShippingRateModal.tsx
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Controller } from "react-hook-form";
 import { Clock, DollarSign, Truck, Weight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Input } from "@/shared/components/ui/Input";
 import BaseModel from "@/shared/components/BaseModal";
@@ -17,14 +18,17 @@ import ShippingLocationFields from "./ShippingLocationFields";
 
 interface IShippingRateModal extends IModal {
   rate?: ShippingRate<TranslatedText> | null;
+  defaultCourierId?: number | string | null;
 }
 
 export default function ShippingRateModal({
   isOpen,
   closeModal,
   rate,
+  defaultCourierId,
 }: IShippingRateModal) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
 
   const initialCountryId = rate?.city?.country_id ?? rate?.country?.id ?? null;
@@ -32,6 +36,21 @@ export default function ShippingRateModal({
     initialCountryId,
   );
   const [isBulkCities, setIsBulkCities] = useState(false);
+
+
+  const handleSaved = useCallback(
+    async (savedCourierId?: number | string | null) => {
+      const targetCourierId = savedCourierId ?? defaultCourierId;
+
+      await queryClient.invalidateQueries({
+        queryKey: targetCourierId
+          ? ["shipping", "rates", "by-courier", String(targetCourierId)]
+          : ["shipping", "rates", "by-courier"],
+        exact: false,
+      });
+    },
+    [queryClient, defaultCourierId],
+  );
 
   const {
     methods,
@@ -41,7 +60,13 @@ export default function ShippingRateModal({
     isEditMode,
     isBulkSubmitting,
     bulkStoreError,
-  } = useShippingRateForm(rate, closeModal, isOpen);
+  } = useShippingRateForm(
+    rate,
+    closeModal,
+    isOpen,
+    defaultCourierId,
+    handleSaved,
+  );
 
   const {
     control,
@@ -131,7 +156,6 @@ export default function ShippingRateModal({
       maxWidth="max-w-2xl"
     >
       <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-5 py-3">
-
         {(submitError || bulkStoreError) && (
           <div className="rounded-[var(--radius-md)] bg-[var(--color-error)] p-3 text-xs font-medium text-white">
             {submitError || bulkStoreError}
@@ -152,10 +176,11 @@ export default function ShippingRateModal({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handleBulkModeToggle(false)}
-                  className={`rounded px-2.5 py-1 transition ${!isBulkCities
+                  className={`rounded px-2.5 py-1 transition ${
+                    !isBulkCities
                       ? "bg-[var(--color-primary)] text-white"
                       : "text-[var(--color-text-secondary)]"
-                    }`}
+                  }`}
                 >
                   {t("shipping.singleCity", "Single City")}
                 </button>
@@ -163,10 +188,11 @@ export default function ShippingRateModal({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handleBulkModeToggle(true)}
-                  className={`rounded px-2.5 py-1 transition ${isBulkCities
+                  className={`rounded px-2.5 py-1 transition ${
+                    isBulkCities
                       ? "bg-[var(--color-primary)] text-white"
                       : "text-[var(--color-text-secondary)]"
-                    }`}
+                  }`}
                 >
                   {t("shipping.bulkCities", "Multiple Cities")}
                 </button>

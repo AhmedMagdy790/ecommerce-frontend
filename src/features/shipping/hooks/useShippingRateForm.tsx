@@ -21,7 +21,9 @@ import { mapShippingRateToForm } from "../dashboard/mappers/mapShippingRateForm"
 export const useShippingRateForm = (
   initialData?: ShippingRate<TranslatedText> | null,
   closeModal?: () => void,
-  isOpen?: boolean
+  isOpen?: boolean,
+  defaultCourierId?: number | string | null,
+  onSaved?: (courierId?: number | string | null) => void | Promise<void>
 ) => {
   const {
     create,
@@ -49,16 +51,27 @@ export const useShippingRateForm = (
 
   const isEditMode = Boolean(initialData?.id);
 
+  const parsedDefaultCourierId = useMemo(() => {
+    if (defaultCourierId == null || defaultCourierId === "") return 0;
+    const n = Number(defaultCourierId);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }, [defaultCourierId]);
+
   const modalSessionKey = isOpen
-    ? `edit-${initialData?.id ?? "new"}`
+    ? `edit-${initialData?.id ?? "new"}-${parsedDefaultCourierId}`
     : "closed";
 
   const sanitizedInitialValues = useMemo(
     () =>
       initialData
         ? mapShippingRateToForm(initialData)
-        : shippingRateDefaultValues,
-    [initialData]
+        : {
+            ...shippingRateDefaultValues,
+            ...(parsedDefaultCourierId
+              ? { shipping_courier_id: parsedDefaultCourierId }
+              : {}),
+          },
+    [initialData, parsedDefaultCourierId]
   );
 
   useEffect(() => {
@@ -71,20 +84,9 @@ export const useShippingRateForm = (
 
     initializedKeyRef.current = modalSessionKey;
 
-    const nextValues = isEditMode
-      ? sanitizedInitialValues
-      : shippingRateDefaultValues;
-
     clearErrors();
-    reset(nextValues);
-  }, [
-    isOpen,
-    modalSessionKey,
-    isEditMode,
-    sanitizedInitialValues,
-    clearErrors,
-    reset,
-  ]);
+    reset(sanitizedInitialValues);
+  }, [isOpen, modalSessionKey, sanitizedInitialValues, clearErrors, reset]);
 
   const submitRate = async (formData: ShippingRateFormData) => {
     if (isEditMode ? isSubmitting : isSubmitting || isBulkSubmitting) {
@@ -92,22 +94,32 @@ export const useShippingRateForm = (
     }
 
     try {
+      let targetCourierId: number | string | undefined = formData.shipping_courier_id;
+
       if (isEditMode && initialData?.id) {
-        // Edit: مدينة واحدة فقط
         const payload = shippingRateAdapter.toUpdateDto(formData);
         await update(initialData.id, payload);
+        targetCourierId =
+          (payload as { shipping_courier_id?: number | string }).shipping_courier_id ??
+          initialData.shipping_courier_id ??
+          targetCourierId;
       } else if (formData.city_ids?.length) {
-        // Bulk: عدة مدن
         const payload = shippingRateAdapter.toBulkCreateDto(formData);
         await bulkStore(payload);
+        targetCourierId =
+          (payload as { shipping_courier_id?: number | string }).shipping_courier_id ??
+          targetCourierId;
       } else {
-        // Single: مدينة واحدة
         const payload = shippingRateAdapter.toCreateDto(formData);
         await create(payload);
+        targetCourierId =
+          (payload as { shipping_courier_id?: number | string }).shipping_courier_id ??
+          targetCourierId;
       }
 
       reset(shippingRateDefaultValues);
       closeModal?.();
+      await onSaved?.(targetCourierId);
     } catch (error: unknown) {
       handleServerErrors(error, setError, [
         "country_id" as Path<ShippingRateFormInput>,

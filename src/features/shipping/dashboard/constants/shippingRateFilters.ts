@@ -29,6 +29,5 @@ export const getShippingRateFilters = (
         value: "0",
       },
     ],
-  },
-  // يمكنك إضافة حقول أخرى هنا مستقبلاً مثل فلترة حسب شركة الشحن (shipping_courier_id) أو المدينة (city_id)
+  }
 ];
