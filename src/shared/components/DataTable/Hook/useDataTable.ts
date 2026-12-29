@@ -102,6 +102,9 @@ export function useDataTable<
 
   const [isRefreshDisabled, setIsRefreshDisabled] = useState(false);
 
+  const isServerMode = paginationMode === "server" && Boolean(filterSideServer);
+  const currentPage = isServerMode ? serverPage : clientPage;
+
   if (initialPageSize !== prevInitialPageSize) {
     setPrevInitialPageSize(initialPageSize);
     setPageSize(initialPageSize);
@@ -124,11 +127,7 @@ export function useDataTable<
 
   const setSearchTerm = useCallback((nextSearch: SetStateAction<string>) => {
     setSearchTermState(nextSearch);
-    setServerPage(1);
-    setClientPage(1);
   }, []);
-
-  const currentPage = paginationMode === "server" ? serverPage : clientPage;
 
   const filterSideServerRef = useRef(filterSideServer);
   useEffect(() => {
@@ -143,12 +142,9 @@ export function useDataTable<
 
   const sendServerRequest = useCallback(
     (page: number, options?: ServerRequestOptions) => {
-      const fn = filterSideServerRef.current as
-        | ((
-            reqFilters: F & { search: string; page: number; per_page: number },
-            reqOptions?: ServerRequestOptions
-          ) => unknown)
-        | undefined;
+      console.log("requestFilters", debouncedSearch)
+      const fn = filterSideServerRef.current;
+
 
       if (!fn) return;
 
@@ -219,52 +215,62 @@ export function useDataTable<
   useEffect(() => {
     if (searchTerm === debouncedSearch) return;
 
+    const delay = searchTerm === "" ? 0 : 400;
+
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
-    }, 400);
+      setServerPage(1);
+      setClientPage(1);
+    }, delay);
 
     return () => clearTimeout(timer);
   }, [searchTerm, debouncedSearch]);
 
+
   useEffect(() => {
-    if (paginationMode !== "server") return;
-    sendServerRequest(serverPage);
-  }, [paginationMode, serverPage, sendServerRequest]);
+  if (!isServerMode) return;
+  sendServerRequest(serverPage);
+}, [isServerMode, serverPage, sendServerRequest]);
 
   const filteredData = useMemo(() => {
-    if (paginationMode === "server") {
+     console.log("isServerMode", isServerMode)
+    if (isServerMode) {
       return data;
     }
 
-    const result = filterItems(data, debouncedSearch, filters, searchableFields);
-    return result;
-  }, [data, debouncedSearch, filters, paginationMode, searchableFields]);
+     console.log("data", data)
+     console.log("debouncedSearch", debouncedSearch)
+     console.log("filters", filters)
+     console.log("searchableFields", searchableFields)
+
+    return filterItems(data, debouncedSearch, filters, searchableFields);
+  }, [data, debouncedSearch, filters, isServerMode, searchableFields]);
 
   const sortedData = useMemo(() => {
-    if (paginationMode === "server" || !sortConfig.key || !sortConfig.order) {
+    if (isServerMode || !sortConfig.key || !sortConfig.order) {
       return filteredData;
     }
 
     return [...filteredData].sort((a, b) =>
       compareValues(a[sortConfig.key!], b[sortConfig.key!], sortConfig.order)
     );
-  }, [filteredData, sortConfig, paginationMode]);
+  }, [filteredData, sortConfig, isServerMode]);
 
   const totalPages = useMemo(() => {
-    if (paginationMode === "server") {
+    if (isServerMode) {
       return meta?.last_page ?? 1;
     }
 
     return Math.ceil(sortedData.length / pageSize) || 1;
-  }, [paginationMode, meta?.last_page, sortedData.length, pageSize]);
+  }, [isServerMode, meta?.last_page, sortedData.length, pageSize]);
 
   const activeCurrentPage = currentPage;
 
   const activeTotalPages =
-    paginationMode === "server" ? meta?.last_page ?? 1 : totalPages;
+    isServerMode ? meta?.last_page ?? 1 : totalPages;
 
   const currentData = useMemo(() => {
-    if (paginationMode === "server") {
+    if (isServerMode) {
       return sortedData;
     }
 
@@ -272,7 +278,9 @@ export function useDataTable<
     const end = clientPage * pageSize;
 
     return sortedData.slice(start, end);
-  }, [paginationMode, sortedData, clientPage, pageSize]);
+  }, [isServerMode, sortedData, clientPage, pageSize]);
+
+
 
   const handlePageChange = useCallback(
     (page: number) => {
