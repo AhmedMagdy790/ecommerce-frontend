@@ -30,7 +30,6 @@ export const GoogleLoginButton = ({
   const [isCredentialSubmitting, setIsCredentialSubmitting] = useState(false);
 
   const isRequesting = isSubmitting || isCredentialSubmitting;
-  const isBusy = disabled || isInitializing || isRequesting;
 
   useEffect(() => {
     successRef.current = onCredentialSuccess;
@@ -138,28 +137,36 @@ export const GoogleLoginButton = ({
     };
   }, []);
 
+  const showSkeleton = isInitializing && !isRequesting;
+  const isHidden = isInitializing || isRequesting;
+
   return (
-    <div className="relative w-full">
+    <div className="relative min-h-11 w-full" aria-busy={isHidden}>
       <div
         ref={buttonRef}
-        aria-busy={isBusy}
-        className="flex min-h-11 w-full justify-center"
+        className={`flex min-h-11 w-full justify-center transition-opacity ${isHidden ? "invisible" : ""
+          } ${disabled ? "pointer-events-none opacity-60" : ""}`}
       />
 
-      {isBusy && (
+      {showSkeleton && (
         <div
           role="status"
-          aria-live="polite"
-          className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-xl bg-card/90"
+          aria-label={tc("loading", "Loading...")}
+          className="absolute inset-0 mx-auto max-w-[380px] animate-pulse rounded bg-border"
+        />
+      )}
+
+      {isRequesting && (
+        <div
+          role="status"
+          className="absolute inset-0 mx-auto flex max-w-[380px] items-center justify-center gap-2 rounded border border-border bg-card"
         >
           <LoaderCircle size={18} className="animate-spin text-primary" />
           <span className="text-sm">
-            {isInitializing
-              ? tc("loading", "Loading...")
-              : t("googleSigningIn", "Signing in...")}
+            {t("googleSigningIn", "Signing in...")}
           </span>
         </div>
       )}
     </div>
   );
-};
+}
