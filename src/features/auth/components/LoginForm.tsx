@@ -5,6 +5,7 @@ import { Mail, LockKeyhole, ArrowRight, LoaderCircle } from "lucide-react";
 import { useLoginForm } from "../hooks/useLoginForm";
 import { useGoogleLogin } from "../hooks/useGoogleLogin";
 import { GoogleLoginButton } from "./GoogleLoginButton";
+import { useAuthModalStore } from "../model/store/useAuthModalStore";
 
 interface LoginFormProps {
   variant?: "page" | "modal";
@@ -20,12 +21,14 @@ export const LoginForm = ({
   const { t: tc } = useTranslation("common");
 
   const { methods, onSubmit, isLoading, submitError } = useLoginForm();
+  const closeLoginModal = useAuthModalStore((state) => state.closeLoginModal);
+
   const {
     handleGoogleCredential,
     handleGoogleError,
     googleError,
     isGoogleLoading,
-  } = useGoogleLogin();
+  } = useGoogleLogin(isModal ? closeLoginModal : undefined);
 
   const {
     register,
