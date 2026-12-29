@@ -4,11 +4,15 @@ import { useCallback, useMemo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { FilterField } from "@/shared/components/DataTable/FiltterDataTable";
 import { useShippingRateStore } from "../model/store/shippingRate.store";
+import { useShippingRatesByCourier } from "./useShippingRatesByCourier";
 import type { ShippingRateFilters } from "../model/types/rate.types";
 import { getShippingRateFilters } from "../dashboard/constants/shippingRateFilters";
 
+interface UseShippingRateTableParams {
+  courierId?: number | string | null;
+}
 
-export function useShippingRateTable() {
+export function useShippingRateTable({ courierId = null }: UseShippingRateTableParams = {}) {
   const { t } = useTranslation("common");
 
   const {
@@ -24,24 +28,55 @@ export function useShippingRateTable() {
     setPage,
     items,
     fetchError,
-    isFetching: isLoading,
-    pagination,
+    isFetching: isStoreLoading,
+    pagination: storePagination,
     fetch,
-    reload
+    reload: storeReload,
   } = useShippingRateStore();
 
+  console.log("courierId", courierId)
+  const hasCourier = courierId != null && courierId !== "";
+
+  // إرجاع الصفحة للأولى عند تغيير الشركة المختارة
+  const prevCourierRef = useRef(courierId);
   useEffect(() => {
-    const params: ShippingRateFilters = {
+    if (prevCourierRef.current !== courierId) {
+      prevCourierRef.current = courierId;
+      setPage(1);
+    }
+  }, [courierId, setPage]);
+
+  const queryFilters = useMemo<Omit<ShippingRateFilters, "shipping_courier_id">>(
+    () => ({
+      page,
+      per_page: perPage,
+      search: search || undefined,
+      sort_by: sortBy || undefined,
+      sort_direction: sortDirection || undefined,
+      ...filters,
+    }),
+    [page, perPage, search, sortBy, sortDirection, filters]
+  );
+
+  const courierQuery = useShippingRatesByCourier({
+    courierId,
+    filters: queryFilters,
+    enabled: hasCourier,
+  });
+
+  useEffect(() => {
+    if (hasCourier) return;
+
+    fetch({
       page,
       per_page: perPage,
       search,
       sort_by: sortBy,
       sort_direction: sortDirection,
       ...filters,
-    };
-
-    fetch(params);
+    });
   }, [
+    hasCourier,
     page,
     perPage,
     search,
@@ -87,19 +122,28 @@ export function useShippingRateTable() {
     [page, perPage, search, setSearch, setPage, setPerPage, setFilters]
   );
 
-  // الفلاتر الخاصة بأسعار الشحن (مثل فلتر المدينة أو شركة الشحن أو الحالة)
   const shippingRateFilters: FilterField<ShippingRateFilters>[] = useMemo(
     () => getShippingRateFilters(t),
     [t]
   );
 
+  const reload = useCallback(() => {
+    if (hasCourier) {
+      return courierQuery.refetchShippingRates();
+    }
+    return storeReload();
+  }, [hasCourier, courierQuery, storeReload]);
+
   return {
-    fetchError,
-    isLoading,
-    currentData: items,
+    fetchError: hasCourier ? courierQuery.shippingRatesError : fetchError,
+    isLoading: hasCourier ? courierQuery.isShippingRatesLoading : isStoreLoading,
+    isFetching: hasCourier ? courierQuery.isShippingRatesFetching : isStoreLoading,
+    currentData: hasCourier ? courierQuery.shippingRates : items,
+    stats: hasCourier ? courierQuery.shippingRatesStats : null,
     shippingRateFilters,
-    pagination,
+    pagination: hasCourier ? courierQuery.shippingRatesPagination : storePagination,
     handleServerFilterOrPageChange,
-    reload
+    reload,
+    refetch: reload,
   };
 }

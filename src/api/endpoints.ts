@@ -292,6 +292,7 @@ export const API_ENDPOINTS = {
 
     shipping: {
       listRates: "/admin/shipping/rates",
+      getRatesByCourier: (courierId: string | number) => `/admin/shipping/rates/by-courier/${courierId}`,
       storeRate: (cityId: string | number) => `/admin/shipping/cities/${cityId}/rates`,
       updateRate: (cityId: string | number, rateId: string | number) =>`/admin/shipping/cities/${cityId}/rates/${rateId}`, 
       bulkStore: "/admin/shipping/rates/bulk",

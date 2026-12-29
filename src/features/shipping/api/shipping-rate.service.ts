@@ -17,6 +17,13 @@ export const shippingRateService = {
     return adminApi.getShippingRates<ShippingRateListResponse>(params);
   },
 
+  getByCourier(courierId: number | string, params?: ShippingRateFilters) {
+    return adminApi.getShippingRatesByCourier<ShippingRateListResponse>(
+      courierId,
+      params
+    );
+  },
+
   getByCity(cityId: number | string) {
     return adminApi.getCityShippingOptions<ShippingRateListResponse>(cityId);
   },

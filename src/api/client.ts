@@ -225,6 +225,7 @@ export const adminApi = {
 
   // Shipping
   getShippingRates: <T = any>(params?: Record<string, any>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.shipping.listRates, { params })),
+  getShippingRatesByCourier: <T = any>(courierId: string | number, params?: Record<string, unknown>) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.shipping.getRatesByCourier(courierId), {params })),
   deleteShippingRate: <T = any>(rateId: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.shipping.deleteRate(rateId))),
   toggleShippingRateStatus: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.shipping.toggleRateStatus(id))),
   getCityShippingOptions: <T = any>(cityId: string | number) => request<T>(() => axiosInstance.get(API_ENDPOINTS.admin.shipping.getCityOptions(cityId))),
