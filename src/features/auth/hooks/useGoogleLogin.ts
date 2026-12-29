@@ -7,12 +7,14 @@ export const useGoogleLogin = () => {
         (state) => state.loginWithGoogle
     );
 
-    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+    const isLoading = useAuthStore(
+        (state) => state.isLoading
+    );
+
     const [googleError, setGoogleError] = useState<string | null>(null);
 
     const handleGoogleCredential = useCallback(async (credential: string) => {
         setGoogleError(null);
-        setIsGoogleLoading(true);
 
         try {
             await loginWithGoogle(credential);
@@ -20,14 +22,12 @@ export const useGoogleLogin = () => {
             setGoogleError(
                 getErrorMessage(error, "Google login failed. Please try again.")
             );
-        } finally {
-            setIsGoogleLoading(false);
         }
     }, [loginWithGoogle]);
 
     return {
         handleGoogleCredential,
-        isGoogleLoading,
+        isGoogleLoading: isLoading,
         googleError,
     };
 };
