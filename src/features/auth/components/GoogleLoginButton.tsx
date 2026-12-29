@@ -79,10 +79,20 @@ export const GoogleLoginButton = ({
         return;
       }
 
+      console.info("[Google Auth]", {
+        event: "initialized",
+        clientIdConfigured: Boolean(clientId),
+        buttonContainerReady: Boolean(buttonRef.current),
+      });
+
       googleIdentity.initialize({
         client_id: clientId,
 
         callback: async (response) => {
+          console.info("[Google Auth]", {
+            event: "credential_received",
+            credentialExists: Boolean(response.credential),
+          });
           if (credentialInProgressRef.current) return;
 
           if (!response.credential) {
@@ -96,7 +106,9 @@ export const GoogleLoginButton = ({
           setIsCredentialSubmitting(true);
 
           try {
+            console.info("[Google Auth] Credential received. Sending to backend...");
             await successRef.current(response.credential);
+            console.info("[Google Auth] Backend request completed.");
           } catch (error) {
             errorRef.current?.(
               error instanceof Error
