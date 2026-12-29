@@ -27,11 +27,14 @@ declare global {
         id: {
           initialize: (config: {
             client_id: string;
+            use_fedcm_for_button?: boolean;
             callback: (response: {
               credential: string;
             }) => void;
           }) => void;
+
           prompt: () => void;
+
           renderButton: (
             parent: HTMLElement,
             options: {
