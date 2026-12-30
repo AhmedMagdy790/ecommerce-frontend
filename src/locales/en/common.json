@@ -384,9 +384,14 @@
     "updateStatusTitle": "Update order status",
     "orderNumber": "Order number",
     "columns": {
+      "paymentStatus": "Payment Status",
       "status": "Status"
     },
-    "selectStatus": "Select order status"
+    "selectStatus": "Select order status",
+     "actionsModalTitle": "Order Actions",
+    "updateStatusError": "Failed to update order status",
+    "lifecycleError": "Invalid order lifecycle transition",
+    "selectPaymentStatus": "Select payment status"
   },
   "order_status": {
     "pending": "Pending",

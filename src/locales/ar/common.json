@@ -382,9 +382,14 @@
     "updateStatusTitle": "تحديث حالة الطلب",
     "orderNumber": "رقم الطلب",
     "columns": {
+      "paymentStatus": "حالة الدفع",
       "status": "الحالة"
     },
-    "selectStatus": "اختر حالة الطلب"
+    "selectStatus": "اختر حالة الطلب",
+     "actionsModalTitle": "إجراءات الطلب",
+    "updateStatusError": "فشل تحديث حالة الطلب",
+    "lifecycleError": "انتقال غير صالح في دورة حياة الطلب",
+    "selectPaymentStatus": "اختر حالة الدفع"
   },
   "order_status": {
     "pending": "قيد الانتظار",

@@ -36,7 +36,10 @@
     "summary": "Order summary",
     "subtotal": "Subtotal",
     "shippingCost": "Shipping cost",
-    "discount": "Discount"
+    "discount": "Discount",
+    "city": "City",
+    "phone": "Phone",
+    "freeShipping": "Free shipping"
   },
 
   "details": {

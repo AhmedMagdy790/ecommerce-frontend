@@ -30,7 +30,11 @@
       "success": "Succeeded",
       "failed": "Failed",
       "cancelled": "Cancelled"
-    }
+    },
+    "priorSucceededNotice": "A previous payment succeeded or the order is paid/refunded; review payment status before creating a new attempt.",
+    "latest": "Latest",
+    "pendingNoReference": "No gateway reference has been issued yet, and this attempt cannot be resumed.",
+    "confirmViaWhatsApp": "Confirm via WhatsApp"
   },
   "tabs": {
     "info": {

@@ -36,7 +36,10 @@
     "summary": "ملخص الطلب",
     "subtotal": "المجموع الفرعي",
     "shippingCost": "تكلفة الشحن",
-    "discount": "الخصم"
+    "discount": "الخصم",
+    "city": "المدينة",
+    "phone": "رقم الهاتف",
+    "freeShipping": "شحن مجاني"
   },
 
   "details": {
