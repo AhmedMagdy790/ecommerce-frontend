@@ -42,6 +42,15 @@ export default function AddToCart({
   const [hasError, setHasError] = useState(false);
 
   const timeoutRef = useRef<number | null>(null);
+  const selectionKey = `${productId}:${variants?.size ?? ""}:${variants?.color ?? ""}`;
+  const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
+
+  if (selectionKey !== prevSelectionKey) {
+    setPrevSelectionKey(selectionKey);
+    setQuantity(1);
+    setIsAdded(false);
+    setHasError(false);
+  }
 
   useEffect(() => {
     return () => {

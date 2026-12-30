@@ -1,6 +1,6 @@
 // src/pages/ProductDetails/components/ProductInfo.tsx
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck, RotateCcw, Truck } from "lucide-react";
 import AddToCart from "./AddToCart";
@@ -17,29 +17,51 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
   const { isRTL } = useLang();
 
   const { addToCart, isAdding } = useCart();
-
+  
   const variantsList = product.variants.list;
   const availableSizes = product.variants.sizes;
   const availableColors = product.variants.colors;
 
-  const [selectedSize, setSelectedSize] = useState(availableSizes[0] ?? "");
-  const [selectedColor, setSelectedColor] = useState(availableColors[0] ?? "");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const firstAvailableVariant = useMemo(
+    () =>
+      variantsList.find(
+        (variant) => variant.status === "active" && variant.is_available
+      ),
+    [variantsList]
+  );
 
+  const [selectedSize, setSelectedSize] = useState(
+    firstAvailableVariant?.attributes?.size ?? availableSizes[0] ?? ""
+  );
+  const [selectedColor, setSelectedColor] = useState(
+    firstAvailableVariant?.attributes?.color ?? availableColors[0] ?? ""
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  
   const fontFamilyStyle = {
     fontFamily: isRTL ? "var(--font-arabic)" : "var(--font-sans)",
   };
 
-  const selectedVariant = variantsList.find((variant) => {
-    const attributes = variant.attributes;
+  const selectedVariant = useMemo(
+    () =>
+      variantsList.find((variant) => {
+        const attributes = variant.attributes;
+        const sizeMatches =
+          availableSizes.length === 0 ||
+          (attributes?.size ?? "") === selectedSize;
+        const colorMatches =
+          availableColors.length === 0 ||
+          (attributes?.color ?? "") === selectedColor;
 
-    return (
-      variant.status === "active" &&
-      variant.is_available &&
-      (availableSizes.length === 0 || attributes?.size === selectedSize) &&
-      (availableColors.length === 0 || attributes?.color === selectedColor)
-    );
-  });
+        return (
+          variant.status === "active" &&
+          variant.is_available &&
+          sizeMatches &&
+          colorMatches
+        );
+      }),
+    [variantsList, availableSizes.length, availableColors.length, selectedSize, selectedColor]
+  );
 
   const displayPrice =
     selectedVariant?.price ?? product.starting_at ?? product.price ?? null;
@@ -77,7 +99,7 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
       return false;
     }
 
-    return addToCart({
+    const ok = await addToCart({
       product_variant_id: selectedVariant.id,
       quantity: payload.quantity,
       product: {
@@ -91,6 +113,12 @@ export default function ProductInfo({ data: product }: ProductInfoProps) {
         size: selectedVariant.attributes?.size ?? null,
       },
     });
+
+    if (ok) {
+      setErrorMessage(null);
+    }
+
+    return ok;
   };
 
   return (

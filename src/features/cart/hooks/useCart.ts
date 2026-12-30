@@ -82,10 +82,11 @@ export function useCart() {
       )
     : guestTotalItems();
 
-  const findServerCartItem = (variantId: number | string) =>
+  const findServerCartItem = (idOrVariantId: number | string) =>
     serverCartItems.find(
       (item) =>
-        Number(item.product_variant_id) === Number(variantId)
+        Number(item.product_variant_id) === Number(idOrVariantId) ||
+        Number(item.id) === Number(idOrVariantId)
     );
 
   // Add to cart
@@ -183,9 +184,7 @@ export function useCart() {
     },
   });
 
-  const addToCart = async (
-    data: AddToCartInput
-  ): Promise<boolean> => {
+  const addToCart = async (data: AddToCartInput): Promise<boolean> => {
     if (!isInitialized) {
       toast.error(t("authChecking"));
       return false;
@@ -194,23 +193,25 @@ export function useCart() {
     if (!isAuthenticated) {
       guestAddToCart(data);
 
-      void cartService
-        .addToCart({
+      try {
+        await cartService.addToCart({
           product_variant_id: data.product_variant_id,
           quantity: data.quantity,
-        })
-        .catch((error) => {
-          console.error("[CART] Guest add failed:", error);
-          toast.error(t("addError"));
         });
-
-      return true;
+        return true;
+      } catch (error) {
+        console.error("[CART] Guest add failed:", error);
+        toast.error(t("addError"));
+        // اختياري: rollback محلي إذا كان السيرفر هو المصدر الأساسي للضيف
+        return false;
+      }
     }
 
     try {
       await addToCartMutation.mutateAsync(data);
       return true;
     } catch {
+      toast.error(t("addError"));
       return false;
     }
   };
