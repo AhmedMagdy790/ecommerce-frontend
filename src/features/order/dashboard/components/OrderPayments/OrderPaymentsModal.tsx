@@ -13,6 +13,8 @@ interface OrderPaymentsModalProps {
   isOpen: boolean;
   onClose: () => void;
   orderId: number | string;
+  orderNumber?: string;
+  paymentStatus?: string;
   attempts?: OrderPaymentAttempt[];
 }
 
@@ -26,6 +28,8 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
   isOpen,
   onClose,
   orderId,
+  orderNumber,
+  paymentStatus,
   attempts = [],
 }) => {
   const { t, i18n } = useTranslation("profile");
@@ -43,10 +47,32 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
     retryLoading,
     retryError,
   } = useRetryOrderPayment(orderId, isOpen);
+  
 
-  const latestAttempt = useMemo(() => {
-    return [...attempts].sort((a, b) => Number(b.id) - Number(a.id))[0];
+  const sortedAttempts = useMemo(() => {
+    return [...attempts].sort((a, b) => {
+      const idDiff = Number(b.id) - Number(a.id);
+      if (!Number.isNaN(idDiff) && idDiff !== 0) return idDiff;
+      return (b.created_at ?? "").localeCompare(a.created_at ?? "");
+    });
   }, [attempts]);
+
+  const latestAttempt = sortedAttempts[0];
+
+  const hasSucceededAttempt = useMemo(() => {
+    return sortedAttempts.some((attempt) => {
+      const s = attempt.status?.toLowerCase();
+      return s === "succeeded" || s === "success";
+    });
+  }, [sortedAttempts]);
+
+  const modalWhatsappNumber = useMemo(() => {
+    return (
+      latestAttempt?.whatsapp_number ??
+      sortedAttempts.find((a) => a.whatsapp_number)?.whatsapp_number ??
+      null
+    );
+  }, [latestAttempt, sortedAttempts]);
 
   const latestAttemptStatus = latestAttempt?.status?.toLowerCase() ?? "";
   const hasUnresolvedAttempt = UNRESOLVED_ATTEMPT_STATUSES.has(
@@ -54,11 +80,6 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
   );
 
   const previousGatewayId = latestAttempt?.payment_gateway_id ?? null;
-
-  const canContinueExistingPayment =
-    hasUnresolvedAttempt &&
-    latestAttempt?.can_resume === true &&
-    previousGatewayId != null;
 
   const defaultGatewayId = useMemo(() => {
     if (
@@ -93,18 +114,32 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
     selection,
   ]);
 
+  const normalizedPaymentStatus = paymentStatus?.toLowerCase() ?? "";
+  const isSettledOrRefunded =
+    hasSucceededAttempt ||
+    normalizedPaymentStatus === "paid" ||
+    normalizedPaymentStatus === "partially_refunded" ||
+    normalizedPaymentStatus === "refunded";
+
+  const canContinueExistingPayment =
+    !isSettledOrRefunded &&
+    hasUnresolvedAttempt &&
+    latestAttempt?.can_resume === true &&
+    previousGatewayId != null;
+
   const retryGatewayId = canContinueExistingPayment
     ? previousGatewayId
     : selectedGatewayId;
 
   const canRetry =
-    (canContinueExistingPayment && retryGatewayId != null) ||
-    (!hasUnresolvedAttempt &&
-      !gatewaysLoading &&
-      !gatewaysError &&
-      gateways.length > 0 &&
-      selectedGatewayId != null &&
-      gateways.some((gateway) => gateway.id === selectedGatewayId));
+    !isSettledOrRefunded &&
+    ((canContinueExistingPayment && retryGatewayId != null) ||
+      (!hasUnresolvedAttempt &&
+        !gatewaysLoading &&
+        !gatewaysError &&
+        gateways.length > 0 &&
+        selectedGatewayId != null &&
+        gateways.some((gateway) => gateway.id === selectedGatewayId)));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -209,7 +244,28 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
             ${retryLoading ? "pointer-events-none opacity-60" : ""}
           `}
         >
-          <PaymentAttemptsList attempts={attempts} />
+          {isSettledOrRefunded && (
+            <div
+              role="status"
+              className="
+                text-xs p-3 rounded-lg
+                bg-[var(--surface-secondary)]
+                text-[var(--text-secondary)]
+                border border-[var(--border)]
+              "
+            >
+              {t(
+                "paymentAttempts.priorSucceededNotice",
+                "توجد محاولة دفع ناجحة سابقة أو الطلب مدفوع/مسترد؛ راجع حالة الدفع قبل إنشاء محاولة جديدة.",
+              )}
+            </div>
+          )}
+
+          <PaymentAttemptsList
+            attempts={sortedAttempts}
+            orderId={orderNumber ?? orderId}
+            whatsappNumber={modalWhatsappNumber}
+          />
 
           <PaymentGatewaySelector
             gateways={gateways}
@@ -220,7 +276,7 @@ export const OrderPaymentsModal: FC<OrderPaymentsModalProps> = ({
             retryError={retryError}
             hasUnresolvedAttempt={hasUnresolvedAttempt}
             canContinueExistingPayment={canContinueExistingPayment}
-            disabled={retryLoading || hasUnresolvedAttempt}
+            disabled={retryLoading || hasUnresolvedAttempt || isSettledOrRefunded}
           />
         </div>
 

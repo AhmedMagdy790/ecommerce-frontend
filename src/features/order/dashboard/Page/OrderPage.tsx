@@ -1,5 +1,5 @@
 // src/features/order/dashboard/components/OrderPage.tsx
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { ClipboardListIcon, PlusIcon, Trash2, ArchiveRestore } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -12,7 +12,7 @@ import { useOrderPage } from "../hook/useOrderPage";
 import { OrderStats } from "../components/OrderStats";
 import { useLang } from "@/shared/context/LanguageContext";
 import OrderModal from "../components/OrderModal";
-import OrderStatusModal from "../components/OrderStatusModal";
+import OrderActionsModal from "../components/OrderActionsModal";
 import type { TranslatedText } from "@/shared/types/types";
 import { PageHeader, type PageHeaderAction } from "@/shared/components/PageHeader";
 
@@ -45,21 +45,18 @@ export default function OrderPage() {
     handleDelete,
     handleRestore,
     handleStatusChange,
+    handlePaymentStatusChange,
+    isToggling,
   } = useOrderPage();
-
-  const handleDeleteRow = useCallback(
-    (item: Order) => handleDelete(item.id),
-    [handleDelete]
-  );
-
-  const handleRestoreRow = useCallback(
-    (item: Order) => handleRestore(item.id),
-    [handleRestore]
-  );
 
   const columns = useMemo(
     () => getOrderColumns(t, lang, openStatusModal),
     [t, lang, openStatusModal]
+  );
+
+  const orderSearchableFields = useMemo(
+    () => ["user", "customer", "order_number", "payment"],
+    []
   );
 
   const headerActions = useMemo<PageHeaderAction[]>(
@@ -81,7 +78,7 @@ export default function OrderPage() {
         variant: "primary",
         hidden: Boolean(showTrashed),
         onClick: () => openCreateOrderModal(),
-      }
+      },
     ],
     [showTrashed, setShowTrashed, t, openCreateOrderModal]
   );
@@ -100,13 +97,12 @@ export default function OrderPage() {
         data={currentData}
         loading={isLoading}
         showTrashed={showTrashed}
+        searchableFields={orderSearchableFields}
         meta={pagination}
         paginationMode={pagination?.type || "server"}
         filterSideServer={handleServerFilterOrPageChange}
         columns={columns}
         filterFields={orderFilters}
-        onDelete={handleDeleteRow}
-        onRestore={handleRestoreRow}
       />
 
       {isDetailsModalOpen && (
@@ -118,12 +114,17 @@ export default function OrderPage() {
         />
       )}
 
-      <OrderStatusModal
+      <OrderActionsModal
         key={`${selectedOrder?.id ?? "none"}-${isStatusModalOpen ? "open" : "closed"}`}
         isOpen={isStatusModalOpen}
         closeModal={closeStatusModal}
         order={selectedOrder}
+        showTrashed={showTrashed}
         onStatusChange={handleStatusChange}
+        onPaymentStatusChange={handlePaymentStatusChange}
+        onDelete={handleDelete}
+        onRestore={handleRestore}
+        isSubmitting={isToggling}
       />
     </div>
   );

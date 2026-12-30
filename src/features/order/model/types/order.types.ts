@@ -1,29 +1,45 @@
+// /src/features/order/model/types/order.types.ts
 import type { TranslatedText } from "@/shared/types/types";
-import type {
-  OrderPaymentStatus,
-} from "@/shared/types/order.shared.types";
 import type { OrderResource } from "./order.resource";
 import type { PaginationFilters } from "@/shared/types/pagination";
+import type { OrderPaymentStatus } from "./order.payment.types";
 
 export type {
   OrderAmounts,
   OrderCustomer,
-  OrderPaymentStatus,
   OrderShipping,
   CustomerType,
 } from "@/shared/types/order.shared.types";
 
+
 export const OrderStatus = {
   PENDING: "pending",
-  CONFIRMED: "confirmed",
   PROCESSING: "processing",
   SHIPPED: "shipped",
-  DELIVERED: "delivered",
+  COMPLETED: "completed",
   CANCELLED: "cancelled",
-  REFUNDED: "refunded",
+  RETURNED: "returned",
 } as const;
 
 export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
+
+export const ORDER_STATUSES = Object.values(OrderStatus) as [
+  OrderStatus,
+  ...OrderStatus[],
+];
+
+export const OrderShippingStatus = {
+  UNSHIPPED: "unshipped",
+  PACKING: "packing",
+  SHIPPED: "shipped",
+  IN_TRANSIT: "in_transit",
+  DELIVERED: "delivered",
+  RETURNED: "returned",
+  FAILED: "failed",
+} as const;
+
+export type OrderShippingStatus =
+  (typeof OrderShippingStatus)[keyof typeof OrderShippingStatus];
 
 export interface OrderItem {
   id: number;
@@ -63,6 +79,7 @@ export type OrderStatsProps = {
 export interface OrderFilters extends PaginationFilters {
   search?: string;
   status?: OrderStatus | "" | "trashed";
+  shipping_status?: OrderShippingStatus | "";
   payment_status?: OrderPaymentStatus | "";
   payment_method?: string;
   city_id?: number | "";

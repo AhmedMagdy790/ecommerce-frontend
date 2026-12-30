@@ -32,20 +32,22 @@ export default function PaymentGatewaySelector({
       </h4>
 
       {retryError != null && (
-        <p className="text-xs text-[var(--error)]">
-          {retryError instanceof Error
-            ? retryError.message
-            : t("paymentAttempts.retryError")}
+        <p role="alert" className="text-xs text-[var(--error)]">
+          {t("paymentAttempts.retryError")}
         </p>
       )}
 
       {hasUnresolvedAttempt && (
-        <p className="
-          text-xs p-3 rounded-lg
-          bg-[var(--warning-bg)]
-          text-[var(--warning)]
-          border border-[var(--warning)]
-        ">
+        <p
+          role="status"
+          aria-live="polite"
+          className="
+            text-xs p-3 rounded-lg
+            bg-[var(--warning-bg)]
+            text-[var(--warning)]
+            border border-[var(--warning)]
+          "
+        >
           {t(
             canContinueExistingPayment
               ? "paymentAttempts.resumeExistingPayment"

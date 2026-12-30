@@ -8,6 +8,8 @@ import { getWhatsAppUrl } from "@/shared/utils/helper-whats";
 
 interface OrderTransferDetailsCardProps {
   payment: OrderPayment;
+  orderNumber?: string;
+  amountLabel?: string;
 }
 
 function isNumericValue(value: string | null | undefined): value is string {
@@ -16,8 +18,14 @@ function isNumericValue(value: string | null | undefined): value is string {
   return /^\+?\d+$/.test(normalized);
 }
 
+function isCopyableText(value: string | null | undefined): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 export function OrderTransferDetailsCard({
   payment,
+  orderNumber,
+  amountLabel,
 }: OrderTransferDetailsCardProps) {
   const { t } = useTranslation("order");
   const { isRTL } = useLang();
@@ -36,16 +44,24 @@ export function OrderTransferDetailsCard({
 
   if (payment.type !== "transfer" || !details) return null;
 
-  const handleCopy = async (key: string, rawValue: string) => {
-    const normalized = rawValue.replace(/[\s-]/g, "");
-    if (!isNumericValue(normalized)) return;
+  const handleCopy = async (
+    key: string,
+    rawValue: string,
+    mode: "numeric" | "text" = "numeric",
+  ) => {
+    const valueToCopy =
+      mode === "numeric" ? rawValue.replace(/[\s-]/g, "") : rawValue.trim();
+
+    if (mode === "numeric" ? !isNumericValue(valueToCopy) : !isCopyableText(valueToCopy)) {
+      return;
+    }
 
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(normalized);
+        await navigator.clipboard.writeText(valueToCopy);
       } else {
         const textarea = document.createElement("textarea");
-        textarea.value = normalized;
+        textarea.value = valueToCopy;
         textarea.setAttribute("readonly", "");
         textarea.style.position = "fixed";
         textarea.style.opacity = "0";
@@ -67,25 +83,42 @@ export function OrderTransferDetailsCard({
     }
   };
 
-  const renderCopyButton = (key: string, value: string | null | undefined, label: string) => {
-    if (!isNumericValue(value)) return null;
+  const renderCopyButton = (
+    key: string,
+    value: string | null | undefined,
+    label: string,
+    mode: "numeric" | "text" = "numeric",
+  ) => {
+    const isValid =
+      mode === "numeric" ? isNumericValue(value) : isCopyableText(value);
+    if (!isValid || !value) return null;
 
+    const safeValue: string = value;
     const isCopied = copiedKey === key;
 
     return (
       <button
         type="button"
-        onClick={() => void handleCopy(key, value)}
+        onClick={() => void handleCopy(key, safeValue, mode)}
         aria-label={
           isCopied
-            ? t("transfer.copiedField", { field: label, defaultValue: `Copied ${label}` })
-            : t("transfer.copyField", { field: label, defaultValue: `Copy ${label}` })
+            ? t("transfer.copiedField", {
+                field: label,
+                defaultValue: `Copied ${label}`,
+              })
+            : t("transfer.copyField", {
+                field: label,
+                defaultValue: `Copy ${label}`,
+              })
         }
         className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition hover:border-primary/40 hover:text-primary"
       >
         {isCopied ? (
           <>
-            <Check size={13} className="text-emerald-600 dark:text-emerald-400" />
+            <Check
+              size={13}
+              className="text-emerald-600 dark:text-emerald-400"
+            />
             <span>{t("copied", "Copied")}</span>
           </>
         ) : (
@@ -97,6 +130,20 @@ export function OrderTransferDetailsCard({
       </button>
     );
   };
+
+  const whatsappMessage = [
+    orderNumber ? `Order #${orderNumber}` : null,
+    payment.gateway_name ? `Gateway: ${payment.gateway_name}` : null,
+    details.wallet_number ? `Wallet: ${details.wallet_number}` : null,
+    amountLabel ? `Amount: ${amountLabel}` : null,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  // يعتمد على دعم (phone, message?) في getWhatsAppUrl؛ إن كان يقبل وسيطًا واحدًا فقط فاحذف whatsappMessage
+  const whatsappUrl = details.whatsapp_number
+    ? getWhatsAppUrl(details.whatsapp_number, whatsappMessage || undefined)
+    : null;
 
   return (
     <div
@@ -128,7 +175,8 @@ export function OrderTransferDetailsCard({
             {renderCopyButton(
               "wallet",
               details.wallet_number,
-              t("transfer.walletNumber", "Wallet Number")
+              t("transfer.walletNumber", "Wallet Number"),
+              "numeric",
             )}
           </div>
         )}
@@ -160,12 +208,13 @@ export function OrderTransferDetailsCard({
               {renderCopyButton(
                 "whatsapp",
                 details.whatsapp_number,
-                t("transfer.whatsappNumber", "WhatsApp")
+                t("transfer.whatsappNumber", "WhatsApp"),
+                "numeric",
               )}
 
-              {getWhatsAppUrl(details.whatsapp_number) && (
+              {whatsappUrl && (
                 <a
-                  href={getWhatsAppUrl(details.whatsapp_number)!}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("transfer.openWhatsApp", "Open WhatsApp")}
@@ -189,7 +238,12 @@ export function OrderTransferDetailsCard({
                 {details.ipa}
               </span>
             </div>
-            {renderCopyButton("ipa", details.ipa, t("transfer.ipa", "IPA"))}
+            {renderCopyButton(
+              "ipa",
+              details.ipa,
+              t("transfer.ipa", "IPA"),
+              "text",
+            )}
           </div>
         )}
       </div>
@@ -199,6 +253,10 @@ export function OrderTransferDetailsCard({
           {details.instructions}
         </p>
       )}
+
+      <span className="sr-only" role="status" aria-live="polite">
+        {copiedKey ? t("copied", "Copied") : ""}
+      </span>
     </div>
   );
 }

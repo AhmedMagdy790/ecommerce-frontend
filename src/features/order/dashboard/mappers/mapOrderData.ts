@@ -1,74 +1,78 @@
-import type { Order, OrderStatus } from "@/features/order/model/types/order.types";
-import type { OrderPaymentAttempt } from "../../model/types/order.resource";
+import {
+  ORDER_PAYMENT_STATUSES,
+  type OrderPaymentStatus,
+} from "@/features/order/model/types/order.payment.types";
+import type {
+  OrderAmountsDto,
+  OrderListItemDto,
+  OrderPaymentDto,
+} from "@/features/order/model/types/order.read.dto";
+import type { Order } from "@/features/order/model/types/order.types";
 
-interface RawOrder {
-  id: number;
-  order_number: string;
-  coupon_id: number | null;
-  status: OrderStatus;
+const PAYMENT_STATUS_SET = new Set<OrderPaymentStatus>(ORDER_PAYMENT_STATUSES);
 
-  customer: Order<string>["customer"];
+const normalizePaymentStatus = (value: unknown): OrderPaymentStatus => {
+  if (typeof value !== "string") {
+    return "unpaid";
+  }
 
-  payment: {
-    status: string;
-    method: string;
-    attempts?: OrderPaymentAttempt[];
-  };
+  const normalized = value.trim().toLowerCase();
 
-  amounts: {
-    sub_total: number;
-    shipping_cost: number;
-    discount_amount: number;
-    total_amount: number;
-    currency: string;
-  };
+  if (normalized === "pending") {
+    return "unpaid";
+  }
 
-  shipping: Order<string>["shipping"];
+  if (normalized === "cancelled") {
+    return "failed";
+  }
 
-  city: Order<string>["city"];
+  return PAYMENT_STATUS_SET.has(normalized as OrderPaymentStatus)
+    ? (normalized as OrderPaymentStatus)
+    : "unpaid";
+};
 
-  items?: Order<string>["items"];
-  items_count?: number;
-
-  notes: string | null;
-  cancel_reason: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-}
-
-// mapOrderData.ts
-export const mapOrderData = (raw: RawOrder): Order<string> => {
-  const payment = raw.payment ?? {
-    status: "unknown",
-    method: "",
-    attempts: [],
-  };
-
-  const amounts = raw.amounts ?? {
-    sub_total: 0,
-    shipping_cost: 0,
-    discount_amount: 0,
-    total_amount: 0,
-    currency: "EGP",
-  };
+const normalizePayment = (
+  payment?: OrderListItemDto["payment"]
+): Order<string>["payment"] => {
+  const source: OrderPaymentDto = payment ?? {};
+  const status = normalizePaymentStatus(source.status);
 
   return {
-    ...raw,
-
-    idempotency_key: null,
-    coupon: null,
-
-    payment: {
-      ...payment,
-      attempts: payment.attempts ?? [],
-    },
-
-    amounts,
-
-    items: raw.items ?? [],
-    items_count: raw.items_count ?? raw.items?.length ?? 0,
+    status,
+    method: source.method ?? null,
+    payment_id: source.payment_id ?? null,
+    attempts: source.attempts ?? [],
   };
 };
-export const mapOrdersList = (rawList: RawOrder[]): Order<string>[] => {
-  return rawList.map(mapOrderData);
+
+const normalizeAmounts = (
+  amounts?: OrderListItemDto["amounts"]
+): Order<string>["amounts"] => {
+  const source: OrderAmountsDto = amounts ?? {};
+
+  return {
+    sub_total: source.sub_total ?? 0,
+    shipping_cost: source.shipping_cost ?? 0,
+    discount_amount: source.discount_amount ?? 0,
+    total_amount: source.total_amount ?? 0,
+    currency: source.currency ?? "EGP",
+  };
+};
+
+export const mapOrderData = (dto: OrderListItemDto): Order<string> => {
+  const items = dto.items ?? [];
+
+  return {
+    ...dto,
+    idempotency_key: null,
+    coupon: null,
+    payment: normalizePayment(dto.payment),
+    amounts: normalizeAmounts(dto.amounts),
+    items,
+    items_count: dto.items_count ?? items.length,
+  };
+};
+
+export const mapOrdersList = (dtos: OrderListItemDto[]): Order<string>[] => {
+  return dtos.map(mapOrderData);
 };

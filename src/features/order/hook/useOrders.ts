@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { orderApi } from "@/api/client";
+import type { OrderListResponse } from "@/features/order/model/types/order.api";
 import type { Order } from "@/features/order/model/types/order.types";
+import { mapOrdersList } from "@/features/order/dashboard/mappers/mapOrderData";
 
 export interface OrdersFilters {
   page?: number;
@@ -17,14 +19,14 @@ export function useOrders(filters: OrdersFilters = {}) {
   } = useQuery<Order<string>[], Error>({
     queryKey: ["my-orders", filters],
     queryFn: async () => {
-      const response =
-        await orderApi.getMyOrders<{
-          data: { items: Order<string>[] };
-        }>();
+      const response = await orderApi.getMyOrders<OrderListResponse<string>>();
+      const rawItems = response.data?.items ?? [];
 
-      return response.data?.items ?? [];
+      return mapOrdersList(
+        rawItems
+      );
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime:1,
   });
 
   return {

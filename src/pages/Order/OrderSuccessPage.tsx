@@ -1,5 +1,3 @@
-// pages/Order/OrderSuccessPage.tsx
-
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -28,22 +26,19 @@ import { useCartStore } from "@/features/cart/model/store/cart.store";
 
 export default function OrderSuccessPage() {
   const { t } = useTranslation("order");
-  const { isRTL, lang } = useLang();
+  const { isRTL } = useLang();
   const { id } = useParams();
   const queryClient = useQueryClient();
 
   const isValidId = Boolean(id && id.trim() !== "");
   const { order: rawOrder, isLoading, error } = useOrderById(
-    isValidId ? id : undefined
+    isValidId ? id : undefined,
   );
 
   const order = useMemo(
     () => (rawOrder ? mapOrderToViewModel(rawOrder) : null),
-    [rawOrder]
+    [rawOrder],
   );
-
-    console.log("order mapOrderToViewModel", order)
-
 
   useEffect(() => {
     if (isLoading || !rawOrder || error) return;
@@ -76,34 +71,18 @@ export default function OrderSuccessPage() {
             <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
               <AlertCircle size={40} />
             </div>
-            <h1
-              className="text-2xl font-bold text-text-primary"
-              style={{
-                fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-              }}
-            >
-              {t("errors.orderNotFound", {
-                defaultValue: lang === "ar" ? "الطلب غير موجود" : "Order Not Found",
-              })}
+            <h1 className="text-2xl font-bold text-text-primary">
+              {t("errors.orderNotFound", "Order Not Found")}
             </h1>
-            <p
-              className="mt-3 text-sm text-text-secondary"
-              style={{
-                fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-              }}
-            >
-              {t("errors.invalidOrderSlug", {
-                defaultValue:
-                  lang === "ar"
-                    ? "رابط الطلب غير صالح أو أن الطلب غير مسجل لدينا."
-                    : "Invalid order link or the order is not registered.",
-              })}
+            <p className="mt-3 text-sm text-text-secondary">
+              {t(
+                "errors.invalidOrderSlug",
+                "Invalid order link or the order is not registered.",
+              )}
             </p>
             <div className="mt-8">
               <Button variant="outline" to="/shop" className="w-full">
-                {t("success.continueShopping", {
-                  defaultValue: lang === "ar" ? "العودة للتسوق" : "Continue Shopping",
-                })}
+                {t("success.continueShopping", "Continue Shopping")}
               </Button>
             </div>
           </div>
@@ -113,6 +92,7 @@ export default function OrderSuccessPage() {
   }
 
   const formatPrice = (val: number) => formatCurrency(val, order.currency);
+  const totalAmountLabel = formatPrice(order.totalAmount);
 
   return (
     <main
@@ -126,44 +106,22 @@ export default function OrderSuccessPage() {
             <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 ring-8 ring-emerald-500/5 dark:text-emerald-400">
               <CheckCircle size={44} />
             </div>
-            <h1
-              className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl"
-              style={{
-                fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-              }}
-            >
-              {t("success.title", {
-                defaultValue:
-                  lang === "ar" ? "تم إتمام طلبك بنجاح!" : "Order placed successfully!",
-              })}
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+              {t("success.title", "Order placed successfully!")}
             </h1>
-            <p
-              className="mt-2 text-sm text-text-secondary sm:text-base"
-              style={{
-                fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-              }}
-            >
-              {t("success.message", {
-                defaultValue:
-                  lang === "ar"
-                    ? "شكراً لك، يتم تجهيز طلبك الآن للشحن والتوصيل."
-                    : "Thank you, your order is now being processed for shipping.",
-              })}
+            <p className="mt-2 text-sm text-text-secondary sm:text-base">
+              {t(
+                "success.message",
+                "Thank you, your order is now being processed for shipping.",
+              )}
             </p>
           </div>
 
           {/* Order Meta Box (Number & Status) */}
           <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-card border border-border bg-surface-secondary p-4 sm:flex-row">
             <div>
-              <span
-                className="block text-xs font-medium text-text-secondary"
-                style={{
-                  fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-                }}
-              >
-                {t("success.orderNumber", {
-                  defaultValue: lang === "ar" ? "رقم الطلب" : "Order Number",
-                })}
+              <span className="block text-xs font-medium text-text-secondary">
+                {t("success.orderNumber", "Order Number")}
               </span>
               <span className="font-mono text-base font-bold tracking-wide text-text-primary">
                 #{order.orderNumber}
@@ -180,28 +138,19 @@ export default function OrderSuccessPage() {
             <div className="flex flex-col justify-between rounded-card border border-border bg-surface-secondary p-4">
               <div className="mb-2 flex items-center gap-2 font-bold text-primary">
                 <MapPin size={18} />
-                <span
-                  className="text-sm"
-                  style={{
-                    fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-                  }}
-                >
-                  {t("success.shippingAddress", {
-                    defaultValue: lang === "ar" ? "عنوان الشحن" : "Shipping Address",
-                  })}
+                <span className="text-sm">
+                  {t("success.shippingAddress", "Shipping Address")}
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-text-secondary sm:text-sm">
                 {order.shippingAddress}
               </p>
               {order.cityName && (
-                <span
-                  className="mt-2 text-xs font-semibold text-text-primary"
-                  style={{
-                    fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-                  }}
-                >
-                  {lang === "ar" ? "المدينة: " : "City: "} {order.cityName}
+                <span className="mt-2 text-xs font-semibold text-text-primary">
+                  {t("success.city", {
+                    city: order.cityName,
+                    defaultValue: order.cityName,
+                  })}
                 </span>
               )}
             </div>
@@ -210,15 +159,8 @@ export default function OrderSuccessPage() {
             <div className="flex flex-col justify-between rounded-card border border-border bg-surface-secondary p-4">
               <div className="mb-2 flex items-center gap-2 font-bold text-primary">
                 <CreditCard size={18} />
-                <span
-                  className="text-sm"
-                  style={{
-                    fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-                  }}
-                >
-                  {t("success.paymentMethod", {
-                    defaultValue: lang === "ar" ? "طريقة الدفع" : "Payment Method",
-                  })}
+                <span className="text-sm">
+                  {t("success.paymentMethod", "Payment Method")}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs sm:text-sm">
@@ -238,13 +180,11 @@ export default function OrderSuccessPage() {
                 </span>
               </div>
               {order.customerPhone && (
-                <span
-                  className="mt-2 text-xs font-medium text-text-secondary"
-                  style={{
-                    fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-                  }}
-                >
-                  {lang === "ar" ? "هاتف التواصل: " : "Phone: "} {order.customerPhone}
+                <span className="mt-2 text-xs font-medium text-text-secondary">
+                  {t("success.phone", {
+                    phone: order.customerPhone,
+                    defaultValue: order.customerPhone,
+                  })}
                 </span>
               )}
             </div>
@@ -252,56 +192,41 @@ export default function OrderSuccessPage() {
 
           {/* Manual Transfer Details Component */}
           {order.payment && (
-            <OrderTransferDetailsCard payment={order.payment} />
+            <OrderTransferDetailsCard
+              payment={order.payment}
+              orderNumber={order.orderNumber}
+              amountLabel={totalAmountLabel}
+            />
           )}
 
           {/* Financial Breakdown (Financial Summary) */}
           <div className="mt-6 space-y-3 rounded-card border border-border bg-surface-secondary p-5">
-            <div
-              className="flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-text-primary"
-              style={{
-                fontFamily: lang === "ar" ? "var(--font-arabic)" : "var(--font-sans)",
-              }}
-            >
+            <div className="flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-text-primary">
               <Package size={18} className="text-primary" />
-              <span>
-                {t("success.summary", {
-                  defaultValue: lang === "ar" ? "ملخص الحساب" : "Financial Summary",
-                })}
-              </span>
+              <span>{t("success.summary", "Financial Summary")}</span>
             </div>
 
             <OrderSummaryRow
-              label={t("success.subtotal", {
-                defaultValue: lang === "ar" ? "المجموع الفرعي" : "Subtotal",
-              })}
+              label={t("success.subtotal", "Subtotal")}
               value={formatPrice(order.subTotal)}
             />
             <OrderSummaryRow
-              label={t("success.shippingCost", {
-                defaultValue: lang === "ar" ? "رسوم الشحن" : "Shipping Cost",
-              })}
+              label={t("success.shippingCost", "Shipping Cost")}
               value={
                 order.isShippingFree || order.shippingCost === 0
-                  ? lang === "ar"
-                    ? "مجاني"
-                    : "Free"
+                  ? t("success.freeShipping", "Free")
                   : formatPrice(order.shippingCost)
               }
             />
             {order.discountAmount > 0 && (
               <OrderSummaryRow
-                label={t("success.discount", {
-                  defaultValue: lang === "ar" ? "الخصم" : "Discount",
-                })}
+                label={t("success.discount", "Discount")}
                 value={`-${formatPrice(order.discountAmount)}`}
               />
             )}
             <OrderSummaryRow
-              label={t("success.total", {
-                defaultValue: lang === "ar" ? "الإجمالي الكلي" : "Total",
-              })}
-              value={formatPrice(order.totalAmount)}
+              label={t("success.total", "Total")}
+              value={totalAmountLabel}
               className="border-t border-border pt-3 text-base font-bold text-primary"
             />
           </div>
@@ -313,15 +238,11 @@ export default function OrderSuccessPage() {
               icon={<ShoppingBag size={18} />}
               className="flex-1 py-3"
             >
-              {t("success.viewOrder", {
-                defaultValue: lang === "ar" ? "تفاصيل الطلب" : "View Order Details",
-              })}
+              {t("success.viewOrder", "View Order Details")}
             </Button>
 
             <Button variant="outline" to="/shop" className="flex-1 py-3">
-              {t("success.continueShopping", {
-                defaultValue: lang === "ar" ? "متابعة التسوق" : "Continue Shopping",
-              })}
+              {t("success.continueShopping", "Continue Shopping")}
             </Button>
           </div>
         </div>

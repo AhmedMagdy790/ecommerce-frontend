@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle } from "lucide-react";
 
-import { useOrders } from "../hooks/useOrders";
+import { useOrders } from "../../../features/order/hook/useOrders";
 import { mapOrdersList } from "@/features/order/dashboard/mappers/mapOrderData";
 import type { Order } from "@/features/order/model/types/order.types";
 import { OrderPaymentsModal } from "@/features/order/dashboard/components/OrderPayments/OrderPaymentsModal";
@@ -19,6 +19,8 @@ export default function OrdersSection() {
   const [selectedOrder, setSelectedOrder] = useState<Order<string> | null>(null);
 
   const orders = useMemo(() => mapOrdersList(rawOrders), [rawOrders]);
+
+  console.log("orders", orders)
 
   if (isLoading) {
     return <OrdersSkeleton label={t("sections.orders.loading")} />;
@@ -64,6 +66,8 @@ export default function OrdersSection() {
           isOpen
           onClose={() => setSelectedOrder(null)}
           orderId={selectedOrder.id}
+          orderNumber={selectedOrder.order_number}
+          paymentStatus={selectedOrder.payment?.status}
           attempts={selectedOrder.payment?.attempts ?? []}
         />
       )}

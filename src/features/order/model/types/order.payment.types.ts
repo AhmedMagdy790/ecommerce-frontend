@@ -1,10 +1,15 @@
+// /src/features/order/model/types/order.payment.ts
 export type OrderPaymentType = "online" | "offline" | "transfer";
 
-export type OrderPaymentStatus =
-  | "pending"
-  | "paid"
-  | "failed"
-  | "cancelled";
+export const ORDER_PAYMENT_STATUSES = [
+  "unpaid",
+  "paid",
+  "failed",
+  "partially_refunded",
+  "refunded",
+] as const;
+
+export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number];
 
 export type OrderTransferDetails = {
   wallet_number: string | null;

@@ -1,7 +1,9 @@
+// /src/features/order/model/types/order.resource.ts
 import type { City } from "@/features/city/model/types/city.types";
 import type { TranslatedText } from "@/shared/types/types";
 import type { OrderItem, OrderStatus } from "./order.types";
 import type { Coupon } from "@/features/coupon/types/coupon.types";
+import type { OrderPayment, OrderPaymentStatus } from "./order.payment.types";
 
 // Customer
 export interface OrderCustomer {
@@ -18,25 +20,39 @@ export interface OrderUser {
   name: string;
 }
 
+// Payment Attempt Status
+export type PaymentAttemptStatus =
+  | "pending"
+  | "processing"
+  | "requires_action"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "refunded";
+
 // Payment Attempt
+// order.resource.ts
 export interface OrderPaymentAttempt {
-  id: number;
-  payment_gateway_id: number | null;
-  provider_payment_id: string | null;
-  can_resume: boolean;
-  gateway: string | null;
-  gateway_slug: string | null;
-  amount: number;
+  id: number | string;
+  payment_gateway_id?: number | null;
+  provider_payment_id?: string | null;
+  can_resume?: boolean;
+  is_manual_transfer?: boolean;
+  whatsapp_number?: string | null;
+  gateway?: string | null;
+  gateway_slug?: string | null;
+  amount: number | string;
   currency: string;
   status: string;
-  failure_reason: string | null;
-  created_at: string | null;
+  failure_reason?: string | null;
+  created_at?: string | null;
 }
 
-// Payment
-export interface OrderPayment {
-  status: string;
-  method: string;
+// Payment summary inside OrderResource (avoids colliding with shared OrderPayment)
+export interface OrderResourcePayment extends Partial<OrderPayment> {
+  status: OrderPaymentStatus;
+  method?: string | null;
+  payment_id?: string | null;
   attempts?: OrderPaymentAttempt[];
 }
 
@@ -61,7 +77,7 @@ export interface OrderShipping {
   courier_id: number | null;
   courier?: OrderShippingCourier | null;
   address: string | null;
-  address2: string | null;
+  address2?: string | null;
   tracking_number: string | null;
 }
 
@@ -69,7 +85,7 @@ export interface OrderShipping {
 export interface OrderRelations<TText = TranslatedText | string> {
   customer: OrderCustomer;
   user?: OrderUser | null;
-  payment: OrderPayment;
+  payment: OrderResourcePayment;
   amounts: OrderAmounts;
   city: City<TText> | null;
   coupon?: Coupon | null;

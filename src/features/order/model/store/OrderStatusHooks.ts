@@ -5,29 +5,22 @@ import type { TranslatedText } from "@/shared/types/types";
 
 export const orderStatsStore = createEntityStatsStore<OrderStatsData>();
 
+const STATUS_TO_STATS_KEY: Record<string, keyof OrderStatsData> = {
+  pending: "pending",
+  processing: "processing",
+  shipped: "shipped",
+  cancelled: "cancelled",
+  completed: "completed",
+  delivered: "completed",
+  refunded: "returned",
+  returned: "returned",
+};
+
 const statusToStatsKey = (
-  status: OrderStatus
+  status: OrderStatus | string
 ): keyof OrderStatsData | null => {
-  switch (status) {
-    case "pending":
-    case "processing":
-    case "shipped":
-    case "cancelled":
-      return status;
-
-    case "delivered":
-      return "completed";
-
-    case "refunded":
-      return "returned";
-
-    case "confirmed":
-
-      return null;
-
-    default:
-      return null;
-  }
+  const normalized = String(status).trim().toLowerCase();
+  return STATUS_TO_STATS_KEY[normalized] ?? null;
 };
 
 export const orderStatusHooks = {

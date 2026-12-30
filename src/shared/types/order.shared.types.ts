@@ -3,11 +3,6 @@ import type { City } from "@/features/city/model/types/city.types";
 import type { ShippingCourier } from "@/features/shipping/model/types/shipping.types";
 import type { User } from "@/features/users/model/types/user.types";
 
-export type OrderPaymentStatus =
-  | "paid"
-  | "unpaid"
-  | "failed"
-  | "refunded";
 
 export type CustomerType = "guest" | "registered" | "retail";
 

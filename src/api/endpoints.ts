@@ -177,8 +177,10 @@ export const API_ENDPOINTS = {
       destroy: (id: string | number) => `/admin/orders/${id}`,
       forceDelete: (id: string | number) => `/admin/orders/${id}/force`,
       restore: (id: string | number) => `/admin/orders/${id}/restore`,
+      paymentStatus: (id: string | number) => `/admin/orders/${id}/payment-status`,
       status: (id: string | number) => `/admin/orders/${id}/status`,
     },
+    
     customers: {
       list: "/admin/customers",
       store: "/admin/customers",

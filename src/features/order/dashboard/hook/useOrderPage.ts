@@ -11,6 +11,7 @@ export function useOrderPage() {
   const detailsModal = useModal<Order<TranslatedText>>();
   const statusModal = useModal<Order<TranslatedText>>();
 
+
   return {
     ...table,
     ...actions,

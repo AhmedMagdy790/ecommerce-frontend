@@ -120,6 +120,7 @@ export const adminApi = {
   deleteOrder: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.orders.destroy(id))),
   forceDeleteOrder: <T = any>(id: string | number) => request<T>(() => axiosInstance.delete(API_ENDPOINTS.admin.orders.forceDelete(id))),
   restoreOrder: <T = any>(id: string | number) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.orders.restore(id))),
+  updateOrderPaymentStatus: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.orders.paymentStatus(id), data)),
   updateOrderStatus: <T = any, D = Record<string, any>>(id: string | number, data: D) => request<T>(() => axiosInstance.patch(API_ENDPOINTS.admin.orders.status(id), data)),
 
   // Customers

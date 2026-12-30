@@ -1,9 +1,30 @@
-import type {
-  OrderPayment,
-  OrderPaymentStatus,
-  OrderPaymentType,
-  OrderTransferDetails,
+import {
+  ORDER_PAYMENT_STATUSES,
+  type OrderPayment,
+  type OrderPaymentStatus,
+  type OrderPaymentType,
+  type OrderTransferDetails,
 } from "@/features/order/model/types/order.payment.types";
+
+const VALID_PAYMENT_STATUSES = new Set<OrderPaymentStatus>(
+  ORDER_PAYMENT_STATUSES,
+);
+
+function normalizePaymentType(
+  type: RawOrderPayment["type"],
+): OrderPaymentType | null {
+  if (!type) return null;
+  const normalized = String(type).trim().toLowerCase() as OrderPaymentType;
+  return VALID_PAYMENT_TYPES.has(normalized) ? normalized : null;
+}
+
+function normalizePaymentStatus(
+  status: RawOrderPayment["status"],
+): OrderPaymentStatus {
+  if (!status) return "unpaid";
+  const normalized = String(status).trim().toLowerCase() as OrderPaymentStatus;
+  return VALID_PAYMENT_STATUSES.has(normalized) ? normalized : "unpaid";
+}
 
 type RawOrderPayment = {
   gateway_name?: string | null;
@@ -22,32 +43,9 @@ const VALID_PAYMENT_TYPES = new Set<OrderPaymentType>([
   "transfer",
 ]);
 
-const VALID_PAYMENT_STATUSES = new Set<OrderPaymentStatus>([
-  "pending",
-  "paid",
-  "failed",
-  "cancelled",
-]);
-
 function toSafeNumber(value: unknown, fallback = 0): number {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
-}
-
-function normalizePaymentType(
-  type: RawOrderPayment["type"],
-): OrderPaymentType | null {
-  if (!type) return null;
-  const normalized = String(type).toLowerCase() as OrderPaymentType;
-  return VALID_PAYMENT_TYPES.has(normalized) ? normalized : null;
-}
-
-function normalizePaymentStatus(
-  status: RawOrderPayment["status"],
-): OrderPaymentStatus {
-  if (!status) return "pending";
-  const normalized = String(status).toLowerCase() as OrderPaymentStatus;
-  return VALID_PAYMENT_STATUSES.has(normalized) ? normalized : "pending";
 }
 
 function normalizeTransferDetails(
